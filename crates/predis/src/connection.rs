@@ -15,6 +15,7 @@ use std::{fmt, slice};
 use php_value::{Key, PhpArray, PhpString, Value, ops};
 use redis::{ConnectionAddr, IntoConnectionInfo, RedisConnectionInfo};
 
+use crate::aggregate::{MasterSlaveReplication, RedisCluster, SentinelReplication};
 use crate::command::Command;
 use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::{Parameters, string_of, union};
@@ -49,12 +50,144 @@ pub fn create(parameters: &Value, defaults: &PhpArray) -> Result<StreamConnectio
 }
 
 /// A connection shared by the clients made from one another (upstream
-/// objects are shared by handle).
+/// objects are shared by handle), and by an aggregate connection and the
+/// clients of its nodes.
 #[expect(
     clippy::disallowed_types,
     reason = "a client made from another one (symfony/cache's copy with exceptions off) shares its connection, as PHP objects are shared"
 )]
-pub type SharedConnection = sync::Arc<StreamConnection>;
+pub type SharedConnection = sync::Arc<Connection>;
+
+/// `Predis\Connection\ConnectionInterface`: one server, or an aggregate
+/// of servers.
+#[derive(Debug)]
+pub enum Connection {
+    /// `StreamConnection`: one server.
+    Node(StreamConnection),
+    /// `Cluster\RedisCluster`.
+    Cluster(RedisCluster),
+    /// `Replication\MasterSlaveReplication`.
+    Replication(MasterSlaveReplication),
+    /// `Replication\SentinelReplication`.
+    Sentinel(SentinelReplication),
+}
+
+impl Connection {
+    /// The server of a node connection.
+    pub const fn node(&self) -> Option<&StreamConnection> {
+        match self {
+            Self::Node(node) => Some(node),
+            _ => None,
+        }
+    }
+
+    /// `instanceof ClusterInterface`.
+    pub const fn is_cluster(&self) -> bool {
+        matches!(self, Self::Cluster(_))
+    }
+
+    /// `instanceof ReplicationInterface`.
+    pub const fn is_replication(&self) -> bool {
+        matches!(self, Self::Replication(_) | Self::Sentinel(_))
+    }
+
+    /// `connect()`.
+    ///
+    /// # Errors
+    ///
+    /// The `ConnectionException` of a failed connection.
+    pub fn connect(&self) -> Result<(), Exception> {
+        match self {
+            Self::Node(c) => c.connect(),
+            Self::Cluster(c) => c.connect(),
+            Self::Replication(c) => c.connect(),
+            Self::Sentinel(c) => c.connect(),
+        }
+    }
+
+    /// `disconnect()`.
+    pub fn disconnect(&self) {
+        match self {
+            Self::Node(c) => c.disconnect(),
+            Self::Cluster(c) => c.disconnect(),
+            Self::Replication(c) => c.disconnect(),
+            Self::Sentinel(c) => c.disconnect(),
+        }
+    }
+
+    /// `isConnected()`.
+    pub fn is_connected(&self) -> bool {
+        match self {
+            Self::Node(c) => c.is_connected(),
+            Self::Cluster(c) => c.is_connected(),
+            Self::Replication(c) => c.is_connected(),
+            Self::Sentinel(c) => c.is_connected(),
+        }
+    }
+
+    /// `switchToMaster()` of a replication; nothing for the others.
+    ///
+    /// # Errors
+    ///
+    /// As the replication's `switchToMaster()`.
+    pub fn switch_to_master(&self) -> Result<(), Exception> {
+        match self {
+            Self::Replication(c) => c.switch_to_master(),
+            Self::Sentinel(c) => c.switch_to_master(),
+            _ => Ok(()),
+        }
+    }
+
+    /// `executeCommand($command)`: the reply, not parsed.
+    ///
+    /// # Errors
+    ///
+    /// A `ConnectionException` when the connection fails, or what the
+    /// aggregate throws.
+    pub fn execute(&self, command: &Command) -> Result<Response, Exception> {
+        match self {
+            Self::Node(c) => c.execute(command),
+            Self::Cluster(c) => c.execute(command),
+            Self::Replication(c) => c.execute(command),
+            Self::Sentinel(c) => c.execute(command),
+        }
+    }
+
+    /// The commands of a pipeline: written together on one server; on a
+    /// replication, on the master (`Pipeline::getConnection()` switches
+    /// to it); on a cluster, one after the other.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::execute`].
+    pub fn execute_all(&self, commands: &[Command]) -> Result<Vec<Response>, Exception> {
+        match self {
+            Self::Node(c) => c.execute_all(commands),
+            Self::Cluster(c) => commands.iter().map(|command| c.execute(command)).collect(),
+            Self::Replication(c) => {
+                c.switch_to_master()?;
+                commands.iter().map(|command| c.execute(command)).collect()
+            }
+            Self::Sentinel(c) => {
+                c.switch_to_master()?;
+                commands.iter().map(|command| c.execute(command)).collect()
+            }
+        }
+    }
+
+    /// `getIterator()` of a cluster: its nodes; a connection that is not
+    /// a cluster is its own only node.
+    ///
+    /// # Errors
+    ///
+    /// As the cluster's `askSlotMap()`.
+    pub fn nodes(self: &SharedConnection) -> Result<Vec<SharedConnection>, Exception> {
+        match &**self {
+            Self::Cluster(c) => c.nodes(),
+            _ => Ok(vec![SharedConnection::clone(self)]),
+        }
+    }
+}
 
 /// `Predis\Connection\StreamConnection`.
 pub struct StreamConnection {
@@ -194,9 +327,9 @@ impl StreamConnection {
     /// `onConnectionError($message)`: a `ConnectionException` whose
     /// message ends with the parameters.
     fn connection_error(&self, message: &str) -> Exception {
-        Exception::new(
-            ExceptionClass::Connection,
+        Exception::connection(
             format!("{message} [{}]", self.parameters),
+            identifier(&self.parameters),
         )
     }
 

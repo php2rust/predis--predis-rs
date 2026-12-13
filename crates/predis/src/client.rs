@@ -1,13 +1,16 @@
-//! Port of Predis\Client for one server: commands by id (`__call()`),
-//! raw commands, and pipelines. A list of connection parameters (for the
-//! `cluster`, `replication` and `aggregate` options) is not ported yet.
+//! Port of Predis\Client.
+//!
+//! Commands by id (`__call()`), raw commands, and pipelines; a list of
+//! connection parameters makes the aggregate connection of the `cluster`
+//! (`redis`) or `replication` (`predis`, `sentinel`) option.
 //!
 //! Upstream: predis/predis src/Client.php src/ClientInterface.php src/Pipeline/Pipeline.php
 
 use php_value::{Key, PhpArray, Value};
 
+use crate::aggregate::{MasterSlaveReplication, RedisCluster, SentinelReplication};
 use crate::command::Command;
-use crate::connection::{self, SharedConnection};
+use crate::connection::{self, Connection, SharedConnection};
 use crate::exception::{Exception, ExceptionClass};
 use crate::options::Options;
 use crate::response::Response;
@@ -40,29 +43,17 @@ impl Client {
                 ));
             }
         };
+        let node = |c| SharedConnection::new(Connection::Node(c));
         let connection = match parameters {
-            Value::Null => {
-                connection::create(&Value::Array(PhpArray::new()), &options.parameters())?
-            }
-            Value::String(_) => connection::create(parameters, &options.parameters())?,
+            Value::Null => node(connection::create(
+                &Value::Array(PhpArray::new()),
+                &options.parameters(),
+            )?),
+            Value::String(_) => node(connection::create(parameters, &options.parameters())?),
             Value::Array(array) if array.get(&Key::Int(0)).is_none() => {
-                connection::create(parameters, &options.parameters())?
+                node(connection::create(parameters, &options.parameters())?)
             }
-            Value::Array(_) => {
-                if ["cluster", "replication", "aggregate"]
-                    .iter()
-                    .any(|o| options.get(o).is_some_and(Value::is_truthy))
-                {
-                    return Err(Exception::new(
-                        ExceptionClass::NotSupported,
-                        "Aggregate connections are not ported yet",
-                    ));
-                }
-                return Err(Exception::new(
-                    ExceptionClass::InvalidArgument,
-                    "Array of connection parameters requires `cluster`, `replication` or `aggregate` client option",
-                ));
-            }
+            Value::Array(array) => aggregate(&options, array)?,
             _ => {
                 return Err(Exception::new(
                     ExceptionClass::InvalidArgument,
@@ -72,7 +63,7 @@ impl Client {
         };
         Ok(Self {
             options,
-            connection: SharedConnection::new(connection),
+            connection,
         })
     }
 
@@ -212,4 +203,105 @@ impl Client {
             .map(|(command, response)| self.on_response(command, response))
             .collect()
     }
+}
+
+/// The option's value as PHP's `gettype()` names it.
+const fn type_name(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "NULL",
+        Value::Bool(_) => "boolean",
+        Value::Int(_) => "integer",
+        Value::Float(_) => "double",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        _ => "object",
+    }
+}
+
+/// The `cluster` or `replication` option as a string.
+fn option_string(options: &Options, name: &str, class: &str) -> Result<String, Exception> {
+    match options.get(name) {
+        Some(Value::String(s)) => Ok(s.to_string_lossy().into_owned()),
+        Some(other) => Err(Exception::new(
+            ExceptionClass::InvalidArgument,
+            format!(
+                "Predis\\Configuration\\Option\\{class} expects either a string or a callable value, {} given",
+                type_name(other)
+            ),
+        )),
+        None => Ok(String::new()),
+    }
+}
+
+/// `createConnection()` with a list of parameters: the initializer of
+/// the `cluster` option, else of `replication`, with each node added
+/// (`Aggregate::aggregate()`; a Sentinel replication takes the list as
+/// its Sentinels).
+fn aggregate(options: &Options, nodes: &PhpArray) -> Result<SharedConnection, Exception> {
+    let defaults = options.parameters();
+    let nodes: Vec<Value> = nodes.iter().map(|(_, v)| v.clone()).collect();
+    let create = |node: &Value| -> Result<SharedConnection, Exception> {
+        Ok(SharedConnection::new(Connection::Node(connection::create(
+            node, &defaults,
+        )?)))
+    };
+    if options.defined("cluster") {
+        let cluster = option_string(options, "cluster", "Cluster")?;
+        return match cluster.as_str() {
+            "redis" | "redis-cluster" => {
+                let connection = RedisCluster::new(defaults.clone());
+                for node in &nodes {
+                    connection.add(create(node)?)?;
+                }
+                Ok(SharedConnection::new(Connection::Cluster(connection)))
+            }
+            "predis" => Err(Exception::new(
+                ExceptionClass::NotSupported,
+                "Client-side sharding (PredisCluster) is not ported",
+            )),
+            other => Err(Exception::new(
+                ExceptionClass::InvalidArgument,
+                format!(
+                    "Predis\\Configuration\\Option\\Cluster expects either `predis`, `redis` or `redis-cluster` as valid string values, `{other}` given"
+                ),
+            )),
+        };
+    }
+    if options.defined("replication") {
+        let replication = option_string(options, "replication", "Replication")?;
+        return match replication.as_str() {
+            "sentinel" | "redis-sentinel" => {
+                let service = options
+                    .get("service")
+                    .and_then(Value::to_php_string)
+                    .map_or_default(|s| s.to_string_lossy().into_owned());
+                Ok(SharedConnection::new(Connection::Sentinel(
+                    SentinelReplication::new(&service, &nodes, defaults.clone())?,
+                )))
+            }
+            "predis" => {
+                let connection = MasterSlaveReplication::new();
+                for node in &nodes {
+                    connection.add(create(node)?)?;
+                }
+                Ok(SharedConnection::new(Connection::Replication(connection)))
+            }
+            other => Err(Exception::new(
+                ExceptionClass::InvalidArgument,
+                format!(
+                    "Predis\\Configuration\\Option\\Replication expects either `predis`, `sentinel` or `redis-sentinel` as valid string values, `{other}` given"
+                ),
+            )),
+        };
+    }
+    if options.defined("aggregate") {
+        return Err(Exception::new(
+            ExceptionClass::NotSupported,
+            "The aggregate option (a callable) is not ported",
+        ));
+    }
+    Err(Exception::new(
+        ExceptionClass::InvalidArgument,
+        "Array of connection parameters requires `cluster`, `replication` or `aggregate` client option",
+    ))
 }

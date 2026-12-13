@@ -10,17 +10,21 @@
 //!
 //! Upstream: none
 
+pub mod aggregate;
 pub mod client;
+pub mod cluster;
 pub mod command;
 pub mod connection;
 pub mod exception;
 pub mod options;
 pub mod parameters;
 pub mod processor;
+pub mod replication;
 pub mod response;
 
 pub use client::Client;
 pub use command::Command;
+pub use connection::{Connection, SharedConnection};
 pub use exception::{Exception, ExceptionClass};
 pub use options::Options;
 pub use parameters::Parameters;

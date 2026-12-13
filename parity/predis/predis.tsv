@@ -107,26 +107,26 @@ tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSettingCusto
 tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSupportedCommands	pending	
 tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSupportsKeyTags	pending	
 tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testUnsettingCommandHandler	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testAllKeysCommandsWithMoreKeys	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testAllKeysCommandsWithOneKey	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testFakeKeyCommandsWithOneKey	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testFirstKeyCommands	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testInterleavedKeysCommandsWithMoreKeys	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testInterleavedKeysCommandsWithOneKey	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForBlockingListCommandsWithMoreKeys	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForBlockingListCommandsWithOneKey	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForEvalCommand	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForEvalReadOnlyCommand	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForGeoradiusByMemberCommand	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForGeoradiusCommand	pending	
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testAllKeysCommandsWithMoreKeys	ported	crates/predis/tests/redis_strategy_test.rs::testAllKeysCommandsWithMoreKeys
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testAllKeysCommandsWithOneKey	ported	crates/predis/tests/redis_strategy_test.rs::testAllKeysCommandsWithOneKey
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testFakeKeyCommandsWithOneKey	ported	crates/predis/tests/redis_strategy_test.rs::testFakeKeyCommandsWithOneKey
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testFirstKeyCommands	ported	crates/predis/tests/redis_strategy_test.rs::testFirstKeyCommands
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testInterleavedKeysCommandsWithMoreKeys	ported	crates/predis/tests/redis_strategy_test.rs::testInterleavedKeysCommandsWithMoreKeys
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testInterleavedKeysCommandsWithOneKey	ported	crates/predis/tests/redis_strategy_test.rs::testInterleavedKeysCommandsWithOneKey
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForBlockingListCommandsWithMoreKeys	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForBlockingListCommandsWithMoreKeys
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForBlockingListCommandsWithOneKey	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForBlockingListCommandsWithOneKey
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForEvalCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForEvalCommand
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForEvalReadOnlyCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForEvalReadOnlyCommand
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForGeoradiusByMemberCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForGeoradiusByMemberCommand
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForGeoradiusCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForGeoradiusCommand
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForScriptCommand	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForSortCommand	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testReturnsNullOnUnsupportedCommand	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSettingCustomCommandHandler	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSupportedCommands	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSupportsKeyTags	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testThrowsExceptionOnGetDistributorMethod	pending	
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testUnsettingCommandHandler	pending	
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForSortCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForSortCommand
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testReturnsNullOnUnsupportedCommand	ported	crates/predis/tests/redis_strategy_test.rs::testReturnsNullOnUnsupportedCommand
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSettingCustomCommandHandler	ported	crates/predis/tests/redis_strategy_test.rs::testSettingCustomCommandHandler
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSupportedCommands	ported	crates/predis/tests/redis_strategy_test.rs::testSupportedCommands
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSupportsKeyTags	ported	crates/predis/tests/redis_strategy_test.rs::testSupportsKeyTags
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testThrowsExceptionOnGetDistributorMethod	ported	crates/predis/tests/redis_strategy_test.rs::testThrowsExceptionOnGetDistributorMethod
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testUnsettingCommandHandler	ported	crates/predis/tests/redis_strategy_test.rs::testUnsettingCommandHandler
 tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testCountReturnsAssignedSlotsInSlotMap	pending	
 tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testCountReturnsZeroOnEmptySlotMap	pending	
 tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetIteratorReturnsIteratorOverSlotMap	pending	
