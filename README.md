@@ -19,14 +19,14 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: the parts that symfony/cache uses: the client of one server (over the [redis](https://crates.io/crates/redis) crate), its parameters and options, pipelines, the key prefix, replies, and the commands the cache sends. Cluster, replication and Sentinel connections are not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: the parts that symfony/cache uses: the client (over the [redis](https://crates.io/crates/redis) crate) of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix, replies, and the commands the cache sends. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 106 | 4 | 3,410 |
-| **Total** | 3,520 | 106 | 4 | 3,410 |
+| predis/predis | 3,520 | 125 | 4 | 3,391 |
+| **Total** | 3,520 | 125 | 4 | 3,391 |
 
 ## Checks
 

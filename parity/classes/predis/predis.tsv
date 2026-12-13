@@ -6,21 +6,21 @@ src/ClientConfiguration.php	ClientConfiguration	20	pending
 src/ClientContextInterface.php	ClientContextInterface	41	pending	
 src/ClientException.php	ClientException	4	ported	crates/predis/src/exception.rs
 src/ClientInterface.php	ClientInterface	50	ported	crates/predis/src/client.rs
-src/Cluster/ClusterStrategy.php	ClusterStrategy	292	pending	
+src/Cluster/ClusterStrategy.php	ClusterStrategy	292	ported	crates/predis/src/cluster.rs
 src/Cluster/Distributor/DistributorInterface.php	DistributorInterface	12	pending	
 src/Cluster/Distributor/EmptyRingException.php	EmptyRingException	5	pending	
 src/Cluster/Distributor/HashRing.php	HashRing	139	pending	
 src/Cluster/Distributor/KetamaRing.php	KetamaRing	30	pending	
-src/Cluster/Hash/CRC16.php	CRC16	49	pending	
-src/Cluster/Hash/HashGeneratorInterface.php	HashGeneratorInterface	5	pending	
+src/Cluster/Hash/CRC16.php	CRC16	49	ported	crates/predis/src/cluster.rs
+src/Cluster/Hash/HashGeneratorInterface.php	HashGeneratorInterface	5	ported	crates/predis/src/cluster.rs
 src/Cluster/Hash/PhpiredisCRC16.php	PhpiredisCRC16	17	pending	
 src/Cluster/NullSlotRange.php	NullSlotRange	16	pending	
 src/Cluster/PredisStrategy.php	PredisStrategy	37	pending	
-src/Cluster/RedisStrategy.php	RedisStrategy	23	pending	
+src/Cluster/RedisStrategy.php	RedisStrategy	23	ported	crates/predis/src/cluster.rs
 src/Cluster/SimpleSlotMap.php	SimpleSlotMap	84	pending	
-src/Cluster/SlotMap.php	SlotMap	225	pending	
+src/Cluster/SlotMap.php	SlotMap	225	ported	crates/predis/src/aggregate.rs
 src/Cluster/SlotRange.php	SlotRange	51	pending	
-src/Cluster/StrategyInterface.php	StrategyInterface	9	pending	
+src/Cluster/StrategyInterface.php	StrategyInterface	9	ported	crates/predis/src/cluster.rs
 src/Collection/Iterator/CursorBasedIterator.php	CursorBasedIterator	101	pending	
 src/Collection/Iterator/HashKey.php	HashKey	22	pending	
 src/Collection/Iterator/Keyspace.php	Keyspace	14	pending	
@@ -485,10 +485,10 @@ src/Configuration/OptionInterface.php	OptionInterface	6	ported	crates/predis/src
 src/Configuration/Options.php	Options	64	ported	crates/predis/src/options.rs
 src/Configuration/OptionsInterface.php	OptionsInterface	9	ported	crates/predis/src/options.rs
 src/Connection/AbstractConnection.php	AbstractConnection	98	ported	crates/predis/src/connection.rs
-src/Connection/AggregateConnectionInterface.php	AggregateConnectionInterface	9	pending	
-src/Connection/Cluster/ClusterInterface.php	ClusterInterface	5	pending	
+src/Connection/AggregateConnectionInterface.php	AggregateConnectionInterface	9	ported	crates/predis/src/aggregate.rs
+src/Connection/Cluster/ClusterInterface.php	ClusterInterface	5	ported	crates/predis/src/aggregate.rs
 src/Connection/Cluster/PredisCluster.php	PredisCluster	118	pending	
-src/Connection/Cluster/RedisCluster.php	RedisCluster	358	pending	
+src/Connection/Cluster/RedisCluster.php	RedisCluster	358	ported	crates/predis/src/aggregate.rs
 src/Connection/CompositeConnectionInterface.php	CompositeConnectionInterface	8	pending	
 src/Connection/CompositeStreamConnection.php	CompositeStreamConnection	65	pending	
 src/Connection/ConnectionException.php	ConnectionException	5	ported	crates/predis/src/exception.rs
@@ -502,9 +502,9 @@ src/Connection/PhpiredisSocketConnection.php	PhpiredisSocketConnection	235	pendi
 src/Connection/PhpiredisStreamConnection.php	PhpiredisStreamConnection	135	pending	
 src/Connection/RelayConnection.php	RelayConnection	179	pending	
 src/Connection/RelayMethods.php	RelayMethods	48	pending	
-src/Connection/Replication/MasterSlaveReplication.php	MasterSlaveReplication	298	pending	
-src/Connection/Replication/ReplicationInterface.php	ReplicationInterface	11	pending	
-src/Connection/Replication/SentinelReplication.php	SentinelReplication	406	pending	
+src/Connection/Replication/MasterSlaveReplication.php	MasterSlaveReplication	298	ported	crates/predis/src/aggregate.rs
+src/Connection/Replication/ReplicationInterface.php	ReplicationInterface	11	ported	crates/predis/src/aggregate.rs
+src/Connection/Replication/SentinelReplication.php	SentinelReplication	406	ported	crates/predis/src/aggregate.rs
 src/Connection/StreamConnection.php	StreamConnection	236	ported	crates/predis/src/connection.rs
 src/Connection/WebdisConnection.php	WebdisConnection	185	pending	
 src/Monitor/Consumer.php	Consumer	94	pending	
@@ -535,9 +535,9 @@ src/PubSub/AbstractConsumer.php	AbstractConsumer	103	pending
 src/PubSub/Consumer.php	Consumer	90	pending	
 src/PubSub/DispatcherLoop.php	DispatcherLoop	85	pending	
 src/PubSub/RelayConsumer.php	RelayConsumer	59	pending	
-src/Replication/MissingMasterException.php	MissingMasterException	5	pending	
-src/Replication/ReplicationStrategy.php	ReplicationStrategy	183	pending	
-src/Replication/RoleException.php	RoleException	5	pending	
+src/Replication/MissingMasterException.php	MissingMasterException	5	ported	crates/predis/src/replication.rs
+src/Replication/ReplicationStrategy.php	ReplicationStrategy	183	ported	crates/predis/src/replication.rs
+src/Replication/RoleException.php	RoleException	5	ported	crates/predis/src/replication.rs
 src/Response/Error.php	Error	22	ported	crates/predis/src/response.rs
 src/Response/ErrorInterface.php	ErrorInterface	6	ported	crates/predis/src/response.rs
 src/Response/Iterator/MultiBulk.php	MultiBulk	34	pending	

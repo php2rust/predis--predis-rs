@@ -57,6 +57,9 @@ pub struct Exception {
     pub class: ExceptionClass,
     /// `getMessage()`.
     pub message: String,
+    /// `CommunicationException::getConnection()`: the `host:port` of the
+    /// connection that failed.
+    pub connection: Option<String>,
 }
 
 impl Exception {
@@ -65,6 +68,17 @@ impl Exception {
         Self {
             class,
             message: message.into(),
+            connection: None,
+        }
+    }
+
+    /// A `ConnectionException` of the connection `connection`
+    /// (`host:port`).
+    pub fn connection(message: impl Into<String>, connection: impl Into<String>) -> Self {
+        Self {
+            class: ExceptionClass::Connection,
+            message: message.into(),
+            connection: Some(connection.into()),
         }
     }
 

@@ -1,7 +1,19 @@
 # rust file	package	upstream path	reference
+crates/predis/src/aggregate.rs	predis/predis	src/Connection/Cluster/RedisCluster.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/aggregate.rs	predis/predis	src/Connection/Cluster/ClusterInterface.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/aggregate.rs	predis/predis	src/Connection/AggregateConnectionInterface.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/aggregate.rs	predis/predis	src/Connection/Replication/MasterSlaveReplication.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/aggregate.rs	predis/predis	src/Connection/Replication/SentinelReplication.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/aggregate.rs	predis/predis	src/Connection/Replication/ReplicationInterface.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/aggregate.rs	predis/predis	src/Cluster/SlotMap.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/client.rs	predis/predis	src/Client.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/client.rs	predis/predis	src/ClientInterface.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/client.rs	predis/predis	src/Pipeline/Pipeline.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/cluster.rs	predis/predis	src/Cluster/ClusterStrategy.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/cluster.rs	predis/predis	src/Cluster/RedisStrategy.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/cluster.rs	predis/predis	src/Cluster/StrategyInterface.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/cluster.rs	predis/predis	src/Cluster/Hash/CRC16.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/cluster.rs	predis/predis	src/Cluster/Hash/HashGeneratorInterface.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/command.rs	predis/predis	src/Command/Command.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/command.rs	predis/predis	src/Command/CommandInterface.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/command.rs	predis/predis	src/Command/RawCommand.php	07105e050622ed80bd60808367ced9e379f31530
@@ -60,6 +72,9 @@ crates/predis/src/parameters.rs	predis/predis	src/Connection/Parameters.php	0710
 crates/predis/src/parameters.rs	predis/predis	src/Connection/ParametersInterface.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/processor.rs	predis/predis	src/Command/Processor/KeyPrefixProcessor.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/processor.rs	predis/predis	src/Command/Processor/ProcessorInterface.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/replication.rs	predis/predis	src/Replication/ReplicationStrategy.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/replication.rs	predis/predis	src/Replication/MissingMasterException.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/replication.rs	predis/predis	src/Replication/RoleException.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/response.rs	predis/predis	src/Response/Status.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/response.rs	predis/predis	src/Response/Error.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/response.rs	predis/predis	src/Response/ErrorInterface.php	07105e050622ed80bd60808367ced9e379f31530
@@ -71,6 +86,7 @@ crates/predis/tests/get_test.rs	predis/predis	tests/Predis/Command/Redis/GET_Tes
 crates/predis/tests/key_prefix_processor_test.rs	predis/predis	tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/tests/mget_test.rs	predis/predis	tests/Predis/Command/Redis/MGET_Test.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/tests/parameters_test.rs	predis/predis	tests/Predis/Connection/ParametersTest.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/tests/redis_strategy_test.rs	predis/predis	tests/Predis/Cluster/RedisStrategyTest.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/tests/server_exception_test.rs	predis/predis	tests/Predis/Response/ServerExceptionTest.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/tests/set_test.rs	predis/predis	tests/Predis/Command/Redis/SET_Test.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/tests/setex_test.rs	predis/predis	tests/Predis/Command/Redis/SETEX_Test.php	07105e050622ed80bd60808367ced9e379f31530
