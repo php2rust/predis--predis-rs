@@ -361,25 +361,25 @@ tests/Predis/Command/CommandTest.php	CommandTest::testParseResponse	pending
 tests/Predis/Command/CommandTest.php	CommandTest::testSetAndGetSlot	pending	
 tests/Predis/Command/CommandTest.php	CommandTest::testSetArguments	pending	
 tests/Predis/Command/CommandTest.php	CommandTest::testSetRawArguments	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testApplyPrefixToCommand	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCanDefineNewCommandHandlers	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCanOverrideExistingCommandHandlers	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCanUndefineCommandHandlers	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCannotDefineCommandHandlerWithInvalidType	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testChangePrefix	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testConstructorWithPrefix	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testInstanceCanBeCastedToString	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixAll	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixEval	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixFirst	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixFirstTwo	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixInterleaved	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixMigrate	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixSkipLast	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixSort	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixZSetStore	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testProcessPrefixableCommandInterface	pending	
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testSkipNotPrefixableCommands	pending	
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testApplyPrefixToCommand	ported	crates/predis/tests/key_prefix_processor_test.rs::testApplyPrefixToCommand
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCanDefineNewCommandHandlers	ported	crates/predis/tests/key_prefix_processor_test.rs::testCanDefineNewCommandHandlers
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCanOverrideExistingCommandHandlers	ported	crates/predis/tests/key_prefix_processor_test.rs::testCanOverrideExistingCommandHandlers
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCanUndefineCommandHandlers	ported	crates/predis/tests/key_prefix_processor_test.rs::testCanUndefineCommandHandlers
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCannotDefineCommandHandlerWithInvalidType	n/a: setCommandHandler() takes a Strategy or None; the type refuses other values	
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testChangePrefix	ported	crates/predis/tests/key_prefix_processor_test.rs::testChangePrefix
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testConstructorWithPrefix	ported	crates/predis/tests/key_prefix_processor_test.rs::testConstructorWithPrefix
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testInstanceCanBeCastedToString	ported	crates/predis/tests/key_prefix_processor_test.rs::testInstanceCanBeCastedToString
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixAll	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixAll
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixEval	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixEval
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixFirst	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixFirst
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixFirstTwo	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixFirstTwo
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixInterleaved	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixInterleaved
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixMigrate	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixMigrate
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixSkipLast	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixSkipLast
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixSort	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixSort
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testPrefixZSetStore	ported	crates/predis/tests/key_prefix_processor_test.rs::testPrefixZSetStore
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testProcessPrefixableCommandInterface	n/a: mocks PrefixableCommandInterface; no command of this port implements it	
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testSkipNotPrefixableCommands	ported	crates/predis/tests/key_prefix_processor_test.rs::testSkipNotPrefixableCommands
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testAddMoreProcessors	pending	
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testAddProcessors	pending	
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testConstructor	pending	
@@ -772,12 +772,12 @@ tests/Predis/Command/Redis/DECR_Test.php	DECR_Test::testRawArguments	pending
 tests/Predis/Command/Redis/DECR_Test.php	DECR_Test::testReturnsTheValueOfTheKeyAfterDecrement	pending	
 tests/Predis/Command/Redis/DECR_Test.php	DECR_Test::testThrowsExceptionOnKeyValueNotInteger	pending	
 tests/Predis/Command/Redis/DECR_Test.php	DECR_Test::testThrowsExceptionOnWrongType	pending	
-tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testCommandId	pending	
-tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testFilterArguments	pending	
-tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testFilterArgumentsAsSingleArray	pending	
-tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testParseResponse	pending	
-tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testRawArguments	pending	
-tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testReturnsNumberOfDeletedKeys	pending	
+tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testCommandId	ported	crates/predis/tests/del_test.rs::testCommandId
+tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testFilterArguments	ported	crates/predis/tests/del_test.rs::testFilterArguments
+tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testFilterArgumentsAsSingleArray	ported	crates/predis/tests/del_test.rs::testFilterArgumentsAsSingleArray
+tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testParseResponse	ported	crates/predis/tests/del_test.rs::testParseResponse
+tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testRawArguments	ported	crates/predis/tests/del_test.rs::testRawArguments
+tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testReturnsNumberOfDeletedKeys	ported	crates/predis/tests/del_test.rs::testReturnsNumberOfDeletedKeys
 tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testAbortsTransactionAndRestoresNormalFlow	pending	
 tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testAbortsTransactionAndRestoresNormalFlowUsingRelay	pending	
 tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testCommandId	pending	
@@ -830,15 +830,15 @@ tests/Predis/Command/Redis/EXEC_Test.php	EXEC_Test::testRawArguments	pending
 tests/Predis/Command/Redis/EXEC_Test.php	EXEC_Test::testResponsesOfTransactionsAreNotParsed	pending	
 tests/Predis/Command/Redis/EXEC_Test.php	EXEC_Test::testReturnsEmptyArrayOnEmptyTransactions	pending	
 tests/Predis/Command/Redis/EXEC_Test.php	EXEC_Test::testThrowsExceptionWhenCallingOutsideTransaction	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testCommandId	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testFilterArguments	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testFilterArgumentsMultipleKeys	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testParseResponse	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testRawArguments	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeyDoNotExist	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeyDoesNotExist	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeyExists	pending	
-tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeysExist	pending	
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testCommandId	ported	crates/predis/tests/exists_test.rs::testCommandId
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testFilterArguments	ported	crates/predis/tests/exists_test.rs::testFilterArguments
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testFilterArgumentsMultipleKeys	ported	crates/predis/tests/exists_test.rs::testFilterArgumentsMultipleKeys
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testParseResponse	ported	crates/predis/tests/exists_test.rs::testParseResponse
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testRawArguments	ported	crates/predis/tests/exists_test.rs::testRawArguments
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeyDoNotExist	ported	crates/predis/tests/exists_test.rs::testReturnValueWhenKeyDoNotExist
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeyDoesNotExist	ported	crates/predis/tests/exists_test.rs::testReturnValueWhenKeyDoesNotExist
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeyExists	ported	crates/predis/tests/exists_test.rs::testReturnValueWhenKeyExists
+tests/Predis/Command/Redis/EXISTS_Test.php	EXISTS_Test::testReturnValueWhenKeysExist	ported	crates/predis/tests/exists_test.rs::testReturnValueWhenKeysExist
 tests/Predis/Command/Redis/EXPIREAT_Test.php	EXPIREAT_Test::testCanExpireKeys	pending	
 tests/Predis/Command/Redis/EXPIREAT_Test.php	EXPIREAT_Test::testCommandId	pending	
 tests/Predis/Command/Redis/EXPIREAT_Test.php	EXPIREAT_Test::testDeletesKeysOnPastUnixTime	pending	
@@ -999,17 +999,17 @@ tests/Predis/Command/Redis/GETSET_Test.php	GETSET_Test::testParseResponse	pendin
 tests/Predis/Command/Redis/GETSET_Test.php	GETSET_Test::testRawArguments	pending	
 tests/Predis/Command/Redis/GETSET_Test.php	GETSET_Test::testReturnsPreviousValueOfKey	pending	
 tests/Predis/Command/Redis/GETSET_Test.php	GETSET_Test::testThrowsExceptionOnWrongType	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testCommandId	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testFilterArguments	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testParseResponse	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testRawArguments	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsEmptyStringOnEmptyStrings	pending	
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testCommandId	ported	crates/predis/tests/get_test.rs::testCommandId
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testFilterArguments	ported	crates/predis/tests/get_test.rs::testFilterArguments
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testParseResponse	ported	crates/predis/tests/get_test.rs::testParseResponse
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testRawArguments	ported	crates/predis/tests/get_test.rs::testRawArguments
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsEmptyStringOnEmptyStrings	ported	crates/predis/tests/get_test.rs::testReturnsEmptyStringOnEmptyStrings
 tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsEmptyStringOnEmptyStringsUsingCluster	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsNullOnNonExistingKeys	pending	
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsNullOnNonExistingKeys	ported	crates/predis/tests/get_test.rs::testReturnsNullOnNonExistingKeys
 tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsNullOnNonExistingKeysUsingCluster	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsStringValue	pending	
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsStringValue	ported	crates/predis/tests/get_test.rs::testReturnsStringValue
 tests/Predis/Command/Redis/GET_Test.php	GET_Test::testReturnsStringValueUsingCluster	pending	
-tests/Predis/Command/Redis/GET_Test.php	GET_Test::testThrowsExceptionOnWrongType	pending	
+tests/Predis/Command/Redis/GET_Test.php	GET_Test::testThrowsExceptionOnWrongType	ported	crates/predis/tests/get_test.rs::testThrowsExceptionOnWrongType
 tests/Predis/Command/Redis/GET_Test.php	GET_Test::testThrowsExceptionOnWrongTypeUsingCluster	pending	
 tests/Predis/Command/Redis/HDEL_Test.php	HDEL_Test::testCommandId	pending	
 tests/Predis/Command/Redis/HDEL_Test.php	HDEL_Test::testDeletesSpecifiedFieldsFromHash	pending	
@@ -1461,14 +1461,14 @@ tests/Predis/Command/Redis/LTRIM_Test.php	LTRIM_Test::testThrowsExceptionOnWrong
 tests/Predis/Command/Redis/LTRIM_Test.php	LTRIM_Test::testTrimsListWithNegativeStartAndStop	pending	
 tests/Predis/Command/Redis/LTRIM_Test.php	LTRIM_Test::testTrimsListWithPositiveStartAndNegativeStop	pending	
 tests/Predis/Command/Redis/LTRIM_Test.php	LTRIM_Test::testTrimsListWithPositiveStartAndStop	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testCommandId	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testDoesNotThrowExceptionOnWrongType	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testFilterArguments	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testFilterArgumentsAsSingleArray	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testParseResponse	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testRawArguments	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testReturnsArrayOfValues	pending	
-tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testReturnsArrayWithNullValuesOnNonExistingKeys	pending	
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testCommandId	ported	crates/predis/tests/mget_test.rs::testCommandId
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testDoesNotThrowExceptionOnWrongType	ported	crates/predis/tests/mget_test.rs::testDoesNotThrowExceptionOnWrongType
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testFilterArguments	ported	crates/predis/tests/mget_test.rs::testFilterArguments
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testFilterArgumentsAsSingleArray	ported	crates/predis/tests/mget_test.rs::testFilterArgumentsAsSingleArray
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testParseResponse	ported	crates/predis/tests/mget_test.rs::testParseResponse
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testRawArguments	ported	crates/predis/tests/mget_test.rs::testRawArguments
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testReturnsArrayOfValues	ported	crates/predis/tests/mget_test.rs::testReturnsArrayOfValues
+tests/Predis/Command/Redis/MGET_Test.php	MGET_Test::testReturnsArrayWithNullValuesOnNonExistingKeys	ported	crates/predis/tests/mget_test.rs::testReturnsArrayWithNullValuesOnNonExistingKeys
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testCommandId	pending	
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testFilterArguments	pending	
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testFilterArgumentsRedis300	pending	
@@ -1753,15 +1753,15 @@ tests/Predis/Command/Redis/SETBIT_Test.php	SETBIT_Test::testThrowsExceptionOnInv
 tests/Predis/Command/Redis/SETBIT_Test.php	SETBIT_Test::testThrowsExceptionOnInvalidOffset	pending	
 tests/Predis/Command/Redis/SETBIT_Test.php	SETBIT_Test::testThrowsExceptionOnNegativeOffset	pending	
 tests/Predis/Command/Redis/SETBIT_Test.php	SETBIT_Test::testThrowsExceptionOnWrongType	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testCommandId	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testCreatesNewKeyAndSetsTTL	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testFilterArguments	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testKeyExpiresAfterTTL	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testParseResponse	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testRawArguments	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testThrowsExceptionOnNegativeTTL	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testThrowsExceptionOnNonIntegerTTL	pending	
-tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testThrowsExceptionOnZeroTTL	pending	
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testCommandId	ported	crates/predis/tests/setex_test.rs::testCommandId
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testCreatesNewKeyAndSetsTTL	ported	crates/predis/tests/setex_test.rs::testCreatesNewKeyAndSetsTTL
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testFilterArguments	ported	crates/predis/tests/setex_test.rs::testFilterArguments
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testKeyExpiresAfterTTL	ported	crates/predis/tests/setex_test.rs::testKeyExpiresAfterTTL
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testParseResponse	ported	crates/predis/tests/setex_test.rs::testParseResponse
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testRawArguments	ported	crates/predis/tests/setex_test.rs::testRawArguments
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testThrowsExceptionOnNegativeTTL	ported	crates/predis/tests/setex_test.rs::testThrowsExceptionOnNegativeTTL
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testThrowsExceptionOnNonIntegerTTL	ported	crates/predis/tests/setex_test.rs::testThrowsExceptionOnNonIntegerTTL
+tests/Predis/Command/Redis/SETEX_Test.php	SETEX_Test::testThrowsExceptionOnZeroTTL	ported	crates/predis/tests/setex_test.rs::testThrowsExceptionOnZeroTTL
 tests/Predis/Command/Redis/SETNX_Test.php	SETNX_Test::testCommandId	pending	
 tests/Predis/Command/Redis/SETNX_Test.php	SETNX_Test::testFilterArguments	pending	
 tests/Predis/Command/Redis/SETNX_Test.php	SETNX_Test::testParseResponse	pending	
@@ -1776,24 +1776,24 @@ tests/Predis/Command/Redis/SETRANGE_Test.php	SETRANGE_Test::testParseResponse	pe
 tests/Predis/Command/Redis/SETRANGE_Test.php	SETRANGE_Test::testRawArguments	pending	
 tests/Predis/Command/Redis/SETRANGE_Test.php	SETRANGE_Test::testThrowsExceptionOnInvalidOffset	pending	
 tests/Predis/Command/Redis/SETRANGE_Test.php	SETRANGE_Test::testThrowsExceptionOnWrongType	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testCommandId	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testFilterArguments	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testFilterArgumentsRedisWithModifiers	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testParseResponse	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testRawArguments	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetFalse	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetNull	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringDoesNotFailWithExplicitlySetNullArguments	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValue	pending	
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testCommandId	ported	crates/predis/tests/set_test.rs::testCommandId
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testFilterArguments	ported	crates/predis/tests/set_test.rs::testFilterArguments
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testFilterArgumentsRedisWithModifiers	ported	crates/predis/tests/set_test.rs::testFilterArgumentsRedisWithModifiers
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testParseResponse	ported	crates/predis/tests/set_test.rs::testParseResponse
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testRawArguments	ported	crates/predis/tests/set_test.rs::testRawArguments
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetFalse	ported	crates/predis/tests/set_test.rs::testSetFalse
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetNull	ported	crates/predis/tests/set_test.rs::testSetNull
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringDoesNotFailWithExplicitlySetNullArguments	ported	crates/predis/tests/set_test.rs::testSetStringDoesNotFailWithExplicitlySetNullArguments
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValue	ported	crates/predis/tests/set_test.rs::testSetStringValue
 tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueInClusterMode	pending	
 tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueUsingCluster	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierEX	pending	
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierEX	ported	crates/predis/tests/set_test.rs::testSetStringValueWithModifierEX
 tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierEXUsingCluster	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierNX	pending	
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierNX	ported	crates/predis/tests/set_test.rs::testSetStringValueWithModifierNX
 tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierNXUsingCluster	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierPX	pending	
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierPX	ported	crates/predis/tests/set_test.rs::testSetStringValueWithModifierPX
 tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierPXUsingCluster	pending	
-tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierXX	pending	
+tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierXX	ported	crates/predis/tests/set_test.rs::testSetStringValueWithModifierXX
 tests/Predis/Command/Redis/SET_Test.php	SET_Test::testSetStringValueWithModifierXXUsingCluster	pending	
 tests/Predis/Command/Redis/SHUTDOWN_Test.php	SHUTDOWN_Test::testCommandId	pending	
 tests/Predis/Command/Redis/SHUTDOWN_Test.php	SHUTDOWN_Test::testFilterArguments	pending	
@@ -3037,32 +3037,32 @@ tests/Predis/Connection/FactoryTest.php	FactoryTest::testSetClientNameAndVersion
 tests/Predis/Connection/FactoryTest.php	FactoryTest::testSettingDefaultParameters	pending	
 tests/Predis/Connection/FactoryTest.php	FactoryTest::testUndefineDefinedConnection	pending	
 tests/Predis/Connection/FactoryTest.php	FactoryTest::testUndefineUndefinedConnection	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testConstructWithArrayParameters	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testCreateWithArrayParameters	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testCreateWithUriString	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testDefaultValues	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testIsSet	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURI	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIThrowOnInvalidURI	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWhenQueryStringHasBracketsInFieldnames	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithEmbeddedIPV6AddressShouldStripBracketsFromHost	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithIncompletePairInQueryString	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithMoreThanOneEqualSignInQueryStringPairValue	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithRedisScheme	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithRedisSchemeMustPreserveRemainderOfPath	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithUnixDomainSocket	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithUnixDomainSocketOldWay	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testRedisSchemeDoesNotOverridesUsernameAndPasswordInQueryStringOnEmptyAuthFragment	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testRedisSchemeOverridesDatabaseInQueryString	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testRedisSchemeOverridesUsernameAndPasswordInQueryString	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testSerialization	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testSetParameters	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testSettingRelayOptions	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testToArray	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithDefaultParameters	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithIPv4	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithIPv6	pending	
-tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithUnixScheme	pending	
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testConstructWithArrayParameters	ported	crates/predis/tests/parameters_test.rs::testConstructWithArrayParameters
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testCreateWithArrayParameters	ported	crates/predis/tests/parameters_test.rs::testCreateWithArrayParameters
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testCreateWithUriString	ported	crates/predis/tests/parameters_test.rs::testCreateWithUriString
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testDefaultValues	ported	crates/predis/tests/parameters_test.rs::testDefaultValues
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testIsSet	ported	crates/predis/tests/parameters_test.rs::testIsSet
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURI	ported	crates/predis/tests/parameters_test.rs::testParsingURI
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIThrowOnInvalidURI	ported	crates/predis/tests/parameters_test.rs::testParsingURIThrowOnInvalidURI
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWhenQueryStringHasBracketsInFieldnames	ported	crates/predis/tests/parameters_test.rs::testParsingURIWhenQueryStringHasBracketsInFieldnames
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithEmbeddedIPV6AddressShouldStripBracketsFromHost	ported	crates/predis/tests/parameters_test.rs::testParsingURIWithEmbeddedIPV6AddressShouldStripBracketsFromHost
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithIncompletePairInQueryString	ported	crates/predis/tests/parameters_test.rs::testParsingURIWithIncompletePairInQueryString
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithMoreThanOneEqualSignInQueryStringPairValue	ported	crates/predis/tests/parameters_test.rs::testParsingURIWithMoreThanOneEqualSignInQueryStringPairValue
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithRedisScheme	ported	crates/predis/tests/parameters_test.rs::testParsingURIWithRedisScheme
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithRedisSchemeMustPreserveRemainderOfPath	ported	crates/predis/tests/parameters_test.rs::testParsingURIWithRedisSchemeMustPreserveRemainderOfPath
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithUnixDomainSocket	ported	crates/predis/tests/parameters_test.rs::testParsingURIWithUnixDomainSocket
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testParsingURIWithUnixDomainSocketOldWay	ported	crates/predis/tests/parameters_test.rs::testParsingURIWithUnixDomainSocketOldWay
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testRedisSchemeDoesNotOverridesUsernameAndPasswordInQueryStringOnEmptyAuthFragment	ported	crates/predis/tests/parameters_test.rs::testRedisSchemeDoesNotOverridesUsernameAndPasswordInQueryStringOnEmptyAuthFragment
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testRedisSchemeOverridesDatabaseInQueryString	ported	crates/predis/tests/parameters_test.rs::testRedisSchemeOverridesDatabaseInQueryString
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testRedisSchemeOverridesUsernameAndPasswordInQueryString	ported	crates/predis/tests/parameters_test.rs::testRedisSchemeOverridesUsernameAndPasswordInQueryString
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testSerialization	n/a: PHP serialize()/unserialize() of a Parameters object; the Rust value is cloned	
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testSetParameters	ported	crates/predis/tests/parameters_test.rs::testSetParameters
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testSettingRelayOptions	ported	crates/predis/tests/parameters_test.rs::testSettingRelayOptions
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testToArray	ported	crates/predis/tests/parameters_test.rs::testToArray
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithDefaultParameters	ported	crates/predis/tests/parameters_test.rs::testToStringWithDefaultParameters
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithIPv4	ported	crates/predis/tests/parameters_test.rs::testToStringWithIPv4
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithIPv6	ported	crates/predis/tests/parameters_test.rs::testToStringWithIPv6
+tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithUnixScheme	ported	crates/predis/tests/parameters_test.rs::testToStringWithUnixScheme
 tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testAcceptsTcpNodelayParameter	pending	
 tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testCanBeSerialized	pending	
 tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testConnectForcesConnection	pending	
@@ -3452,10 +3452,10 @@ tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::te
 tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSortCommand	pending	
 tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testUsingDisallowedCommandThrowsException	pending	
 tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testWriteRequests	pending	
-tests/Predis/Response/ErrorTest.php	ErrorTest::testErrorMessage	pending	
-tests/Predis/Response/ErrorTest.php	ErrorTest::testErrorType	pending	
-tests/Predis/Response/ErrorTest.php	ErrorTest::testResponseErrorClass	pending	
-tests/Predis/Response/ErrorTest.php	ErrorTest::testToString	pending	
+tests/Predis/Response/ErrorTest.php	ErrorTest::testErrorMessage	ported	crates/predis/tests/error_test.rs::testErrorMessage
+tests/Predis/Response/ErrorTest.php	ErrorTest::testErrorType	ported	crates/predis/tests/error_test.rs::testErrorType
+tests/Predis/Response/ErrorTest.php	ErrorTest::testResponseErrorClass	ported	crates/predis/tests/error_test.rs::testResponseErrorClass
+tests/Predis/Response/ErrorTest.php	ErrorTest::testToString	ported	crates/predis/tests/error_test.rs::testToString
 tests/Predis/Response/Iterator/MultiBulkTest.php	MultiBulkTest::testDropWithFalseConsumesResponseFromUnderlyingConnection	pending	
 tests/Predis/Response/Iterator/MultiBulkTest.php	MultiBulkTest::testDropWithTrueDropsUnderlyingConnection	pending	
 tests/Predis/Response/Iterator/MultiBulkTest.php	MultiBulkTest::testGarbageCollectorDropsUnderlyingConnection	pending	
@@ -3464,14 +3464,14 @@ tests/Predis/Response/Iterator/MultiBulkTupleTest.php	MultiBulkTupleTest::testGa
 tests/Predis/Response/Iterator/MultiBulkTupleTest.php	MultiBulkTupleTest::testInitiatedMultiBulkIteratorsAreNotValid	pending	
 tests/Predis/Response/Iterator/MultiBulkTupleTest.php	MultiBulkTupleTest::testIterableMultibulk	pending	
 tests/Predis/Response/Iterator/MultiBulkTupleTest.php	MultiBulkTupleTest::testMultiBulkWithOddSizesAreInvalid	pending	
-tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testErrorType	pending	
-tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testExceptionClass	pending	
-tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testExceptionMessage	pending	
-tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testToErrorResponse	pending	
-tests/Predis/Response/StatusTest.php	StatusTest::testStaticGetMethod	pending	
-tests/Predis/Response/StatusTest.php	StatusTest::testStaticGetMethodCachesOnlyCommonStatuses	pending	
-tests/Predis/Response/StatusTest.php	StatusTest::testStatusResponse	pending	
-tests/Predis/Response/StatusTest.php	StatusTest::testStatusToString	pending	
+tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testErrorType	ported	crates/predis/tests/server_exception_test.rs::testErrorType
+tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testExceptionClass	ported	crates/predis/tests/server_exception_test.rs::testExceptionClass
+tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testExceptionMessage	ported	crates/predis/tests/server_exception_test.rs::testExceptionMessage
+tests/Predis/Response/ServerExceptionTest.php	ServerExceptionTest::testToErrorResponse	ported	crates/predis/tests/server_exception_test.rs::testToErrorResponse
+tests/Predis/Response/StatusTest.php	StatusTest::testStaticGetMethod	ported	crates/predis/tests/status_test.rs::testStaticGetMethod
+tests/Predis/Response/StatusTest.php	StatusTest::testStaticGetMethodCachesOnlyCommonStatuses	n/a: checks object identity (assertSame on objects); Rust values have none	
+tests/Predis/Response/StatusTest.php	StatusTest::testStatusResponse	ported	crates/predis/tests/status_test.rs::testStatusResponse
+tests/Predis/Response/StatusTest.php	StatusTest::testStatusToString	ported	crates/predis/tests/status_test.rs::testStatusToString
 tests/Predis/Transaction/AbortedMultiExecExceptionTest.php	AbortedMultiExecExceptionTest::testExceptionClass	pending	
 tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanCheckOneOrMoreStateFlags	pending	
 tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanFlagSingleStates	pending	

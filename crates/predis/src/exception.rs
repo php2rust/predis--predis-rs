@@ -1,0 +1,89 @@
+//! Port of the Predis exceptions that the ported classes throw.
+//!
+//! Upstream: predis/predis src/PredisException.php src/ClientException.php src/NotSupportedException.php src/CommunicationException.php src/Connection/ConnectionException.php src/Response/ServerException.php
+
+use std::{error, fmt};
+
+use crate::response::Error;
+
+/// The class of an [`Exception`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExceptionClass {
+    /// `Predis\ClientException`.
+    Client,
+    /// `Predis\NotSupportedException`.
+    NotSupported,
+    /// `Predis\Connection\ConnectionException`.
+    Connection,
+    /// `Predis\Response\ServerException`.
+    Server,
+    /// `\InvalidArgumentException`.
+    InvalidArgument,
+}
+
+impl ExceptionClass {
+    /// The PHP class name.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Client => "Predis\\ClientException",
+            Self::NotSupported => "Predis\\NotSupportedException",
+            Self::Connection => "Predis\\Connection\\ConnectionException",
+            Self::Server => "Predis\\Response\\ServerException",
+            Self::InvalidArgument => "InvalidArgumentException",
+        }
+    }
+
+    /// `$exception instanceof $class`, for the class names of Predis'
+    /// hierarchy.
+    pub fn is_a(self, class: &str) -> bool {
+        let parents: &[&str] = match self {
+            Self::Client | Self::NotSupported => &["Predis\\PredisException"],
+            Self::Connection => &["Predis\\CommunicationException", "Predis\\PredisException"],
+            Self::Server => &[
+                "Predis\\PredisException",
+                "Predis\\Response\\ErrorInterface",
+                "Predis\\Response\\ResponseInterface",
+            ],
+            Self::InvalidArgument => &["LogicException"],
+        };
+        class == self.name() || class == "Exception" || parents.contains(&class)
+    }
+}
+
+/// A thrown Predis exception: its class and `getMessage()`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Exception {
+    /// The class.
+    pub class: ExceptionClass,
+    /// `getMessage()`.
+    pub message: String,
+}
+
+impl Exception {
+    /// A new exception of `class`.
+    pub fn new(class: ExceptionClass, message: impl Into<String>) -> Self {
+        Self {
+            class,
+            message: message.into(),
+        }
+    }
+
+    /// `ServerException::getErrorType()`: the first word of the message.
+    pub fn error_type(&self) -> &str {
+        self.message.split(' ').next().unwrap_or_default()
+    }
+
+    /// `ServerException::toErrorResponse()`: the error reply with this
+    /// message.
+    pub fn to_error_response(&self) -> Error {
+        Error::new(self.message.clone())
+    }
+}
+
+impl fmt::Display for Exception {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl error::Error for Exception {}

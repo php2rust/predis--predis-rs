@@ -1,11 +1,11 @@
 # predis/predis at 07105e050622ed80bd60808367ced9e379f31530: upstream file	classes	code lines	status	rust files
 autoload.php	-	2	pending	
 src/Autoloader.php	Autoloader	27	pending	
-src/Client.php	Client	298	pending	
+src/Client.php	Client	298	ported	crates/predis/src/client.rs
 src/ClientConfiguration.php	ClientConfiguration	20	pending	
 src/ClientContextInterface.php	ClientContextInterface	41	pending	
-src/ClientException.php	ClientException	4	pending	
-src/ClientInterface.php	ClientInterface	50	pending	
+src/ClientException.php	ClientException	4	ported	crates/predis/src/exception.rs
+src/ClientInterface.php	ClientInterface	50	ported	crates/predis/src/client.rs
 src/Cluster/ClusterStrategy.php	ClusterStrategy	292	pending	
 src/Cluster/Distributor/DistributorInterface.php	DistributorInterface	12	pending	
 src/Cluster/Distributor/EmptyRingException.php	EmptyRingException	5	pending	
@@ -70,19 +70,19 @@ src/Command/Argument/TimeSeries/InfoArguments.php	InfoArguments	15	pending
 src/Command/Argument/TimeSeries/MGetArguments.php	MGetArguments	4	pending	
 src/Command/Argument/TimeSeries/MRangeArguments.php	MRangeArguments	14	pending	
 src/Command/Argument/TimeSeries/RangeArguments.php	RangeArguments	33	pending	
-src/Command/Command.php	Command	58	pending	
-src/Command/CommandInterface.php	CommandInterface	12	pending	
-src/Command/Factory.php	Factory	56	pending	
+src/Command/Command.php	Command	58	ported	crates/predis/src/command.rs
+src/Command/CommandInterface.php	CommandInterface	12	ported	crates/predis/src/command.rs
+src/Command/Factory.php	Factory	56	ported	crates/predis/src/command.rs
 src/Command/FactoryInterface.php	FactoryInterface	6	pending	
 src/Command/PrefixableCommandInterface.php	PrefixableCommandInterface	5	pending	
-src/Command/Processor/KeyPrefixProcessor.php	KeyPrefixProcessor	424	pending	
+src/Command/Processor/KeyPrefixProcessor.php	KeyPrefixProcessor	424	ported	crates/predis/src/processor.rs
 src/Command/Processor/ProcessorChain.php	ProcessorChain	71	pending	
-src/Command/Processor/ProcessorInterface.php	ProcessorInterface	6	pending	
-src/Command/RawCommand.php	RawCommand	52	pending	
+src/Command/Processor/ProcessorInterface.php	ProcessorInterface	6	ported	crates/predis/src/processor.rs
+src/Command/RawCommand.php	RawCommand	52	ported	crates/predis/src/command.rs
 src/Command/RawFactory.php	RawFactory	12	pending	
-src/Command/Redis/ACL.php	ACL	24	pending	
+src/Command/Redis/ACL.php	ACL	24	ported	crates/predis/src/command.rs
 src/Command/Redis/APPEND.php	APPEND	9	pending	
-src/Command/Redis/AUTH.php	AUTH	9	pending	
+src/Command/Redis/AUTH.php	AUTH	9	ported	crates/predis/src/command.rs
 src/Command/Redis/AbstractCommand/BZPOPBase.php	BZPOPBase	23	pending	
 src/Command/Redis/BGREWRITEAOF.php	BGREWRITEAOF	13	pending	
 src/Command/Redis/BGSAVE.php	BGSAVE	13	pending	
@@ -140,27 +140,27 @@ src/Command/Redis/CuckooFilter/CFLOADCHUNK.php	CFLOADCHUNK	9	pending
 src/Command/Redis/CuckooFilter/CFMEXISTS.php	CFMEXISTS	9	pending	
 src/Command/Redis/CuckooFilter/CFRESERVE.php	CFRESERVE	33	pending	
 src/Command/Redis/CuckooFilter/CFSCANDUMP.php	CFSCANDUMP	9	pending	
-src/Command/Redis/DBSIZE.php	DBSIZE	9	pending	
+src/Command/Redis/DBSIZE.php	DBSIZE	9	ported	crates/predis/src/command.rs
 src/Command/Redis/DECR.php	DECR	9	pending	
 src/Command/Redis/DECRBY.php	DECRBY	9	pending	
-src/Command/Redis/DEL.php	DEL	14	pending	
+src/Command/Redis/DEL.php	DEL	14	ported	crates/predis/src/command.rs
 src/Command/Redis/DISCARD.php	DISCARD	9	pending	
 src/Command/Redis/DUMP.php	DUMP	9	pending	
-src/Command/Redis/ECHO_.php	ECHO_	9	pending	
-src/Command/Redis/EVALSHA.php	EVALSHA	12	pending	
+src/Command/Redis/ECHO_.php	ECHO_	9	ported	crates/predis/src/command.rs
+src/Command/Redis/EVALSHA.php	EVALSHA	12	ported	crates/predis/src/command.rs
 src/Command/Redis/EVALSHA_RO.php	EVALSHA_RO	8	pending	
-src/Command/Redis/EVAL_.php	EVAL_	13	pending	
+src/Command/Redis/EVAL_.php	EVAL_	13	ported	crates/predis/src/command.rs
 src/Command/Redis/EVAL_RO.php	EVAL_RO	12	pending	
 src/Command/Redis/EXEC.php	EXEC	9	pending	
-src/Command/Redis/EXISTS.php	EXISTS	9	pending	
-src/Command/Redis/EXPIRE.php	EXPIRE	11	pending	
+src/Command/Redis/EXISTS.php	EXISTS	9	ported	crates/predis/src/command.rs
+src/Command/Redis/EXPIRE.php	EXPIRE	11	ported	crates/predis/src/command.rs
 src/Command/Redis/EXPIREAT.php	EXPIREAT	11	pending	
 src/Command/Redis/EXPIRETIME.php	EXPIRETIME	9	pending	
 src/Command/Redis/FAILOVER.php	FAILOVER	29	pending	
 src/Command/Redis/FCALL.php	FCALL	12	pending	
 src/Command/Redis/FCALL_RO.php	FCALL_RO	19	pending	
-src/Command/Redis/FLUSHALL.php	FLUSHALL	9	pending	
-src/Command/Redis/FLUSHDB.php	FLUSHDB	9	pending	
+src/Command/Redis/FLUSHALL.php	FLUSHALL	9	ported	crates/predis/src/command.rs
+src/Command/Redis/FLUSHDB.php	FLUSHDB	9	ported	crates/predis/src/command.rs
 src/Command/Redis/FUNCTIONS.php	FUNCTIONS	23	pending	
 src/Command/Redis/GEOADD.php	GEOADD	18	pending	
 src/Command/Redis/GEODIST.php	GEODIST	9	pending	
@@ -170,7 +170,7 @@ src/Command/Redis/GEORADIUS.php	GEORADIUS	40	pending
 src/Command/Redis/GEORADIUSBYMEMBER.php	GEORADIUSBYMEMBER	8	pending	
 src/Command/Redis/GEOSEARCH.php	GEOSEARCH	85	pending	
 src/Command/Redis/GEOSEARCHSTORE.php	GEOSEARCHSTORE	45	pending	
-src/Command/Redis/GET.php	GET	9	pending	
+src/Command/Redis/GET.php	GET	9	ported	crates/predis/src/command.rs
 src/Command/Redis/GETBIT.php	GETBIT	9	pending	
 src/Command/Redis/GETDEL.php	GETDEL	9	pending	
 src/Command/Redis/GETEX.php	GETEX	37	pending	
@@ -207,7 +207,7 @@ src/Command/Redis/HVALS.php	HVALS	9	pending
 src/Command/Redis/INCR.php	INCR	9	pending	
 src/Command/Redis/INCRBY.php	INCRBY	9	pending	
 src/Command/Redis/INCRBYFLOAT.php	INCRBYFLOAT	9	pending	
-src/Command/Redis/INFO.php	INFO	85	pending	
+src/Command/Redis/INFO.php	INFO	85	ported	crates/predis/src/command.rs
 src/Command/Redis/Json/JSONARRAPPEND.php	JSONARRAPPEND	9	pending	
 src/Command/Redis/Json/JSONARRINDEX.php	JSONARRINDEX	9	pending	
 src/Command/Redis/Json/JSONARRINSERT.php	JSONARRINSERT	9	pending	
@@ -231,7 +231,7 @@ src/Command/Redis/Json/JSONSTRAPPEND.php	JSONSTRAPPEND	9	pending
 src/Command/Redis/Json/JSONSTRLEN.php	JSONSTRLEN	9	pending	
 src/Command/Redis/Json/JSONTOGGLE.php	JSONTOGGLE	9	pending	
 src/Command/Redis/Json/JSONTYPE.php	JSONTYPE	9	pending	
-src/Command/Redis/KEYS.php	KEYS	9	pending	
+src/Command/Redis/KEYS.php	KEYS	9	ported	crates/predis/src/command.rs
 src/Command/Redis/LASTSAVE.php	LASTSAVE	9	pending	
 src/Command/Redis/LCS.php	LCS	42	pending	
 src/Command/Redis/LINDEX.php	LINDEX	9	pending	
@@ -240,17 +240,17 @@ src/Command/Redis/LLEN.php	LLEN	9	pending
 src/Command/Redis/LMOVE.php	LMOVE	9	pending	
 src/Command/Redis/LMPOP.php	LMPOP	40	pending	
 src/Command/Redis/LPOP.php	LPOP	9	pending	
-src/Command/Redis/LPUSH.php	LPUSH	14	pending	
+src/Command/Redis/LPUSH.php	LPUSH	14	ported	crates/predis/src/command.rs
 src/Command/Redis/LPUSHX.php	LPUSHX	9	pending	
 src/Command/Redis/LRANGE.php	LRANGE	9	pending	
 src/Command/Redis/LREM.php	LREM	9	pending	
 src/Command/Redis/LSET.php	LSET	9	pending	
 src/Command/Redis/LTRIM.php	LTRIM	9	pending	
-src/Command/Redis/MGET.php	MGET	14	pending	
+src/Command/Redis/MGET.php	MGET	14	ported	crates/predis/src/command.rs
 src/Command/Redis/MIGRATE.php	MIGRATE	24	pending	
 src/Command/Redis/MONITOR.php	MONITOR	9	pending	
 src/Command/Redis/MOVE.php	MOVE	9	pending	
-src/Command/Redis/MSET.php	MSET	22	pending	
+src/Command/Redis/MSET.php	MSET	22	ported	crates/predis/src/command.rs
 src/Command/Redis/MSETNX.php	MSETNX	8	pending	
 src/Command/Redis/MULTI.php	MULTI	9	pending	
 src/Command/Redis/OBJECT_.php	OBJECT_	9	pending	
@@ -261,10 +261,10 @@ src/Command/Redis/PEXPIRETIME.php	PEXPIRETIME	9	pending
 src/Command/Redis/PFADD.php	PFADD	14	pending	
 src/Command/Redis/PFCOUNT.php	PFCOUNT	14	pending	
 src/Command/Redis/PFMERGE.php	PFMERGE	14	pending	
-src/Command/Redis/PING.php	PING	9	pending	
+src/Command/Redis/PING.php	PING	9	ported	crates/predis/src/command.rs
 src/Command/Redis/PSETEX.php	PSETEX	9	pending	
 src/Command/Redis/PSUBSCRIBE.php	PSUBSCRIBE	14	pending	
-src/Command/Redis/PTTL.php	PTTL	9	pending	
+src/Command/Redis/PTTL.php	PTTL	9	ported	crates/predis/src/command.rs
 src/Command/Redis/PUBLISH.php	PUBLISH	9	pending	
 src/Command/Redis/PUBSUB.php	PUBSUB	27	pending	
 src/Command/Redis/PUNSUBSCRIBE.php	PUNSUBSCRIBE	14	pending	
@@ -275,20 +275,20 @@ src/Command/Redis/RENAMENX.php	RENAMENX	9	pending
 src/Command/Redis/RESTORE.php	RESTORE	9	pending	
 src/Command/Redis/RPOP.php	RPOP	9	pending	
 src/Command/Redis/RPOPLPUSH.php	RPOPLPUSH	9	pending	
-src/Command/Redis/RPUSH.php	RPUSH	14	pending	
+src/Command/Redis/RPUSH.php	RPUSH	14	ported	crates/predis/src/command.rs
 src/Command/Redis/RPUSHX.php	RPUSHX	9	pending	
-src/Command/Redis/SADD.php	SADD	14	pending	
+src/Command/Redis/SADD.php	SADD	14	ported	crates/predis/src/command.rs
 src/Command/Redis/SAVE.php	SAVE	9	pending	
-src/Command/Redis/SCAN.php	SCAN	31	pending	
-src/Command/Redis/SCARD.php	SCARD	9	pending	
+src/Command/Redis/SCAN.php	SCAN	31	ported	crates/predis/src/command.rs
+src/Command/Redis/SCARD.php	SCARD	9	ported	crates/predis/src/command.rs
 src/Command/Redis/SCRIPT.php	SCRIPT	9	pending	
 src/Command/Redis/SDIFF.php	SDIFF	14	pending	
 src/Command/Redis/SDIFFSTORE.php	SDIFFSTORE	16	pending	
-src/Command/Redis/SELECT.php	SELECT	9	pending	
+src/Command/Redis/SELECT.php	SELECT	9	ported	crates/predis/src/command.rs
 src/Command/Redis/SENTINEL.php	SENTINEL	33	pending	
-src/Command/Redis/SET.php	SET	21	pending	
+src/Command/Redis/SET.php	SET	21	ported	crates/predis/src/command.rs
 src/Command/Redis/SETBIT.php	SETBIT	9	pending	
-src/Command/Redis/SETEX.php	SETEX	9	pending	
+src/Command/Redis/SETEX.php	SETEX	9	ported	crates/predis/src/command.rs
 src/Command/Redis/SETNX.php	SETNX	9	pending	
 src/Command/Redis/SETRANGE.php	SETRANGE	9	pending	
 src/Command/Redis/SHUTDOWN.php	SHUTDOWN	30	pending	
@@ -298,20 +298,20 @@ src/Command/Redis/SINTERSTORE.php	SINTERSTORE	16	pending
 src/Command/Redis/SISMEMBER.php	SISMEMBER	9	pending	
 src/Command/Redis/SLAVEOF.php	SLAVEOF	16	pending	
 src/Command/Redis/SLOWLOG.php	SLOWLOG	25	pending	
-src/Command/Redis/SMEMBERS.php	SMEMBERS	9	pending	
+src/Command/Redis/SMEMBERS.php	SMEMBERS	9	ported	crates/predis/src/command.rs
 src/Command/Redis/SMISMEMBER.php	SMISMEMBER	9	pending	
 src/Command/Redis/SMOVE.php	SMOVE	9	pending	
 src/Command/Redis/SORT.php	SORT	52	pending	
 src/Command/Redis/SORT_RO.php	SORT_RO	45	pending	
 src/Command/Redis/SPOP.php	SPOP	9	pending	
 src/Command/Redis/SRANDMEMBER.php	SRANDMEMBER	9	pending	
-src/Command/Redis/SREM.php	SREM	14	pending	
-src/Command/Redis/SSCAN.php	SSCAN	31	pending	
+src/Command/Redis/SREM.php	SREM	14	ported	crates/predis/src/command.rs
+src/Command/Redis/SSCAN.php	SSCAN	31	ported	crates/predis/src/command.rs
 src/Command/Redis/STRLEN.php	STRLEN	9	pending	
 src/Command/Redis/SUBSCRIBE.php	SUBSCRIBE	14	pending	
 src/Command/Redis/SUBSTR.php	SUBSTR	9	pending	
 src/Command/Redis/SUNION.php	SUNION	14	pending	
-src/Command/Redis/SUNIONSTORE.php	SUNIONSTORE	16	pending	
+src/Command/Redis/SUNIONSTORE.php	SUNIONSTORE	16	ported	crates/predis/src/command.rs
 src/Command/Redis/Search/FTAGGREGATE.php	FTAGGREGATE	18	pending	
 src/Command/Redis/Search/FTALIASADD.php	FTALIASADD	9	pending	
 src/Command/Redis/Search/FTALIASDEL.php	FTALIASDEL	9	pending	
@@ -353,7 +353,7 @@ src/Command/Redis/TDigest/TDIGESTREVRANK.php	TDIGESTREVRANK	9	pending
 src/Command/Redis/TDigest/TDIGESTTRIMMED_MEAN.php	TDIGESTTRIMMED_MEAN	23	pending	
 src/Command/Redis/TIME.php	TIME	9	pending	
 src/Command/Redis/TOUCH.php	TOUCH	14	pending	
-src/Command/Redis/TTL.php	TTL	9	pending	
+src/Command/Redis/TTL.php	TTL	9	ported	crates/predis/src/command.rs
 src/Command/Redis/TYPE.php	TYPE	25	pending	
 src/Command/Redis/TimeSeries/TSADD.php	TSADD	18	pending	
 src/Command/Redis/TimeSeries/TSALTER.php	TSALTER	18	pending	
@@ -421,7 +421,7 @@ src/Command/Redis/ZSCAN.php	ZSCAN	43	pending
 src/Command/Redis/ZSCORE.php	ZSCORE	9	pending	
 src/Command/Redis/ZUNION.php	ZUNION	13	pending	
 src/Command/Redis/ZUNIONSTORE.php	ZUNIONSTORE	37	pending	
-src/Command/RedisFactory.php	RedisFactory	56	pending	
+src/Command/RedisFactory.php	RedisFactory	56	ported	crates/predis/src/command.rs
 src/Command/ScriptCommand.php	ScriptCommand	39	pending	
 src/Command/Strategy/ContainerCommands/Functions/DeleteStrategy.php	DeleteStrategy	9	pending	
 src/Command/Strategy/ContainerCommands/Functions/DumpStrategy.php	DumpStrategy	9	pending	
@@ -472,32 +472,32 @@ src/Command/Traits/With/WithDist.php	WithDist	25	pending
 src/Command/Traits/With/WithHash.php	WithHash	25	pending	
 src/Command/Traits/With/WithScores.php	WithScores	36	pending	
 src/Command/Traits/With/WithValues.php	WithValues	15	pending	
-src/CommunicationException.php	CommunicationException	38	pending	
+src/CommunicationException.php	CommunicationException	38	ported	crates/predis/src/exception.rs
 src/Configuration/Option/Aggregate.php	Aggregate	48	pending	
 src/Configuration/Option/CRC16.php	CRC16	40	pending	
 src/Configuration/Option/Cluster.php	Cluster	55	pending	
 src/Configuration/Option/Commands.php	Commands	74	pending	
-src/Configuration/Option/Connections.php	Connections	74	pending	
-src/Configuration/Option/Exceptions.php	Exceptions	14	pending	
-src/Configuration/Option/Prefix.php	Prefix	21	pending	
+src/Configuration/Option/Connections.php	Connections	74	ported	crates/predis/src/options.rs
+src/Configuration/Option/Exceptions.php	Exceptions	14	ported	crates/predis/src/options.rs
+src/Configuration/Option/Prefix.php	Prefix	21	ported	crates/predis/src/options.rs
 src/Configuration/Option/Replication.php	Replication	66	pending	
-src/Configuration/OptionInterface.php	OptionInterface	6	pending	
-src/Configuration/Options.php	Options	64	pending	
-src/Configuration/OptionsInterface.php	OptionsInterface	9	pending	
-src/Connection/AbstractConnection.php	AbstractConnection	98	pending	
+src/Configuration/OptionInterface.php	OptionInterface	6	ported	crates/predis/src/options.rs
+src/Configuration/Options.php	Options	64	ported	crates/predis/src/options.rs
+src/Configuration/OptionsInterface.php	OptionsInterface	9	ported	crates/predis/src/options.rs
+src/Connection/AbstractConnection.php	AbstractConnection	98	ported	crates/predis/src/connection.rs
 src/Connection/AggregateConnectionInterface.php	AggregateConnectionInterface	9	pending	
 src/Connection/Cluster/ClusterInterface.php	ClusterInterface	5	pending	
 src/Connection/Cluster/PredisCluster.php	PredisCluster	118	pending	
 src/Connection/Cluster/RedisCluster.php	RedisCluster	358	pending	
 src/Connection/CompositeConnectionInterface.php	CompositeConnectionInterface	8	pending	
 src/Connection/CompositeStreamConnection.php	CompositeStreamConnection	65	pending	
-src/Connection/ConnectionException.php	ConnectionException	5	pending	
-src/Connection/ConnectionInterface.php	ConnectionInterface	11	pending	
-src/Connection/Factory.php	Factory	108	pending	
-src/Connection/FactoryInterface.php	FactoryInterface	7	pending	
-src/Connection/NodeConnectionInterface.php	NodeConnectionInterface	10	pending	
-src/Connection/Parameters.php	Parameters	104	pending	
-src/Connection/ParametersInterface.php	ParametersInterface	8	pending	
+src/Connection/ConnectionException.php	ConnectionException	5	ported	crates/predis/src/exception.rs
+src/Connection/ConnectionInterface.php	ConnectionInterface	11	ported	crates/predis/src/connection.rs
+src/Connection/Factory.php	Factory	108	ported	crates/predis/src/connection.rs
+src/Connection/FactoryInterface.php	FactoryInterface	7	ported	crates/predis/src/connection.rs
+src/Connection/NodeConnectionInterface.php	NodeConnectionInterface	10	ported	crates/predis/src/connection.rs
+src/Connection/Parameters.php	Parameters	104	ported	crates/predis/src/parameters.rs
+src/Connection/ParametersInterface.php	ParametersInterface	8	ported	crates/predis/src/parameters.rs
 src/Connection/PhpiredisSocketConnection.php	PhpiredisSocketConnection	235	pending	
 src/Connection/PhpiredisStreamConnection.php	PhpiredisStreamConnection	135	pending	
 src/Connection/RelayConnection.php	RelayConnection	179	pending	
@@ -505,17 +505,17 @@ src/Connection/RelayMethods.php	RelayMethods	48	pending
 src/Connection/Replication/MasterSlaveReplication.php	MasterSlaveReplication	298	pending	
 src/Connection/Replication/ReplicationInterface.php	ReplicationInterface	11	pending	
 src/Connection/Replication/SentinelReplication.php	SentinelReplication	406	pending	
-src/Connection/StreamConnection.php	StreamConnection	236	pending	
+src/Connection/StreamConnection.php	StreamConnection	236	ported	crates/predis/src/connection.rs
 src/Connection/WebdisConnection.php	WebdisConnection	185	pending	
 src/Monitor/Consumer.php	Consumer	94	pending	
-src/NotSupportedException.php	NotSupportedException	4	pending	
+src/NotSupportedException.php	NotSupportedException	4	ported	crates/predis/src/exception.rs
 src/Pipeline/Atomic.php	Atomic	74	pending	
 src/Pipeline/ConnectionErrorProof.php	ConnectionErrorProof	81	pending	
 src/Pipeline/FireAndForget.php	FireAndForget	14	pending	
-src/Pipeline/Pipeline.php	Pipeline	119	pending	
+src/Pipeline/Pipeline.php	Pipeline	119	ported	crates/predis/src/client.rs
 src/Pipeline/RelayAtomic.php	RelayAtomic	41	pending	
 src/Pipeline/RelayPipeline.php	RelayPipeline	42	pending	
-src/PredisException.php	PredisException	5	pending	
+src/PredisException.php	PredisException	5	ported	crates/predis/src/exception.rs
 src/Protocol/ProtocolException.php	ProtocolException	5	pending	
 src/Protocol/ProtocolProcessorInterface.php	ProtocolProcessorInterface	8	pending	
 src/Protocol/RequestSerializerInterface.php	RequestSerializerInterface	6	pending	
@@ -538,14 +538,14 @@ src/PubSub/RelayConsumer.php	RelayConsumer	59	pending
 src/Replication/MissingMasterException.php	MissingMasterException	5	pending	
 src/Replication/ReplicationStrategy.php	ReplicationStrategy	183	pending	
 src/Replication/RoleException.php	RoleException	5	pending	
-src/Response/Error.php	Error	22	pending	
-src/Response/ErrorInterface.php	ErrorInterface	6	pending	
+src/Response/Error.php	Error	22	ported	crates/predis/src/response.rs
+src/Response/ErrorInterface.php	ErrorInterface	6	ported	crates/predis/src/response.rs
 src/Response/Iterator/MultiBulk.php	MultiBulk	34	pending	
 src/Response/Iterator/MultiBulkIterator.php	MultiBulkIterator	47	pending	
 src/Response/Iterator/MultiBulkTuple.php	MultiBulkTuple	45	pending	
-src/Response/ResponseInterface.php	ResponseInterface	4	pending	
-src/Response/ServerException.php	ServerException	14	pending	
-src/Response/Status.php	Status	32	pending	
+src/Response/ResponseInterface.php	ResponseInterface	4	ported	crates/predis/src/response.rs
+src/Response/ServerException.php	ServerException	14	ported	crates/predis/src/exception.rs
+src/Response/Status.php	Status	32	ported	crates/predis/src/response.rs
 src/Session/Handler.php	Handler	65	pending	
 src/Transaction/AbortedMultiExecException.php	AbortedMultiExecException	15	pending	
 src/Transaction/MultiExec.php	MultiExec	283	pending	
