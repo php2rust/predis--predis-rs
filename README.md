@@ -19,14 +19,14 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: the parts that symfony/cache uses (the client, its connections, pipelines, the key prefix, cluster, replication and Sentinel, and the commands the cache sends). The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: the parts that symfony/cache uses: the client of one server (over the [redis](https://crates.io/crates/redis) crate), its parameters and options, pipelines, the key prefix, replies, and the commands the cache sends. Cluster, replication and Sentinel connections are not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 0 | 0 | 3,520 |
-| **Total** | 3,520 | 0 | 0 | 3,520 |
+| predis/predis | 3,520 | 106 | 4 | 3,410 |
+| **Total** | 3,520 | 106 | 4 | 3,410 |
 
 ## Checks
 
@@ -41,5 +41,10 @@ clippy with `-D warnings` with and without `--all-features`,
 `cargo test --workspace --all-features`, the script tests and the sources,
 parity and classes checks. It reuses `dev_check.py full`. Every check runs
 even after a failure; the failures are listed at the end.
+
+The connected tests (upstream's `@group connected`) need a Redis server:
+set `REDIS_SERVER_HOST` (and `REDIS_SERVER_PORT`, default 6379). They
+flush database `REDIS_SERVER_DBNUM` (default 15). Without
+`REDIS_SERVER_HOST` they return early.
 
 Not affiliated with or endorsed by the Predis project. See LICENSE and LICENSE-UPSTREAM for copyright and license notices.

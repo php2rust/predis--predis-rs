@@ -1,0 +1,31 @@
+//! Port of predis/predis, the PHP Redis client: the parts that
+//! symfony/cache uses. [`Client`] sends commands over the `redis` crate's
+//! synchronous connection, with Predis' connection [`Parameters`], its
+//! client [`Options`] (`prefix`, `exceptions`, default `parameters`), the
+//! [`KeyPrefixProcessor`], its replies ([`Response`], [`Status`],
+//! [`Error`]) and exceptions ([`Exception`]).
+//!
+//! Predis copyright (c) Daniele Alessandri and Till Krüss; distributed
+//! under MIT.
+//!
+//! Upstream: none
+
+pub mod client;
+pub mod command;
+pub mod connection;
+pub mod exception;
+pub mod options;
+pub mod parameters;
+pub mod processor;
+pub mod response;
+
+pub use client::Client;
+pub use command::Command;
+pub use exception::{Exception, ExceptionClass};
+pub use options::Options;
+pub use parameters::Parameters;
+pub use processor::KeyPrefixProcessor;
+pub use response::{Error, Response, Status};
+
+/// `Client::VERSION`.
+pub const VERSION: &str = "2.4.1";

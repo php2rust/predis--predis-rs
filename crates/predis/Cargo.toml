@@ -1,0 +1,19 @@
+[package]
+name = "predis"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+autotests = false
+description = "Port of predis/predis: the client, its parameters and options, the key prefix, replies, and the commands symfony/cache sends, over the redis crate"
+
+[dependencies]
+php-value = { workspace = true }
+redis = { version = "1.8.5", default-features = false }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
