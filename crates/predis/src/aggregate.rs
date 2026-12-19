@@ -9,7 +9,7 @@
 //! `updateSentinels` option. "A random node" of upstream is the next one
 //! of a counter here.
 //!
-//! Upstream: predis/predis src/Connection/Cluster/RedisCluster.php src/Connection/Cluster/ClusterInterface.php src/Connection/AggregateConnectionInterface.php src/Connection/Replication/MasterSlaveReplication.php src/Connection/Replication/SentinelReplication.php src/Connection/Replication/ReplicationInterface.php src/Cluster/SlotMap.php
+//! Upstream: predis/predis src/Connection/Cluster/RedisCluster.php src/Connection/Cluster/ClusterInterface.php src/Connection/AggregateConnectionInterface.php src/Connection/Replication/MasterSlaveReplication.php src/Connection/Replication/SentinelReplication.php src/Connection/Replication/ReplicationInterface.php
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use php_value::{Key, PhpArray, Value, ops};
 
-use crate::cluster::{RedisStrategy, SLOTS};
+use crate::cluster::{RedisStrategy, SLOTS, SlotMap};
 use crate::command::Command;
 use crate::connection::{self, Connection, SharedConnection, identifier};
 use crate::exception::{Exception, ExceptionClass};
@@ -72,50 +72,6 @@ fn parameters_array(value: &Value) -> Result<PhpArray, Exception> {
 /// A parameter's string value.
 fn parameter(connection: &Connection, name: &str) -> Option<String> {
     connection.node()?.parameters().string(name)
-}
-
-/// The `SlotMap` of a cluster: the node id of each slot.
-#[derive(Debug)]
-struct SlotMap {
-    slots: Vec<Option<String>>,
-}
-
-impl SlotMap {
-    fn new() -> Self {
-        Self {
-            slots: vec![None; usize::from(SLOTS)],
-        }
-    }
-
-    fn reset(&mut self) {
-        self.slots.iter_mut().for_each(|s| *s = None);
-    }
-
-    fn is_empty(&self) -> bool {
-        self.slots.iter().all(Option::is_none)
-    }
-
-    fn set_slots(&mut self, first: usize, last: usize, node: &str) {
-        let last = last.min(self.slots.len().saturating_sub(1));
-        for slot in self.slots.iter_mut().take(last + 1).skip(first) {
-            *slot = Some(node.to_owned());
-        }
-    }
-
-    fn get(&self, slot: u16) -> Option<&String> {
-        self.slots.get(usize::from(slot))?.as_ref()
-    }
-
-    /// `getNodes()`: each node once, in slot order.
-    fn nodes(&self) -> Vec<String> {
-        let mut nodes: Vec<String> = Vec::new();
-        for node in self.slots.iter().flatten() {
-            if !nodes.contains(node) {
-                nodes.push(node.clone());
-            }
-        }
-        nodes
-    }
 }
 
 /// The nodes and slots of a cluster.
@@ -318,9 +274,8 @@ impl RedisCluster {
             } else {
                 format!("{host}:{port}")
             };
-            let start = usize::try_from(ops::to_int(start)).unwrap_or(0);
-            let end = usize::try_from(ops::to_int(end)).unwrap_or(0);
-            state.slotmap.set_slots(start, end, &node);
+            let (start, end) = (ops::to_int(start), ops::to_int(end));
+            state.slotmap.set_slots(start, end, node)?;
         }
         drop(state);
         Ok(())
@@ -335,8 +290,8 @@ impl RedisCluster {
                 "No connections available in the pool",
             ));
         }
-        if let Some(node) = state.slotmap.get(slot) {
-            return Ok(node.clone());
+        if let Some(node) = state.slotmap.get(slot.into()) {
+            return Ok(node.to_owned());
         }
         let count = state.pool.len();
         let index = (usize::from(slot) / (usize::from(SLOTS) / count)).min(count - 1);
@@ -396,9 +351,7 @@ impl RedisCluster {
             .pool
             .push((id.clone(), SharedConnection::clone(connection)));
         state.slots[usize::from(slot)] = Some(SharedConnection::clone(connection));
-        state
-            .slotmap
-            .set_slots(usize::from(slot), usize::from(slot), &id);
+        state.slotmap.set(slot.into(), &id)?;
         drop(state);
         Ok(())
     }
@@ -502,7 +455,7 @@ impl RedisCluster {
         }
         let ids = lock(&self.state)?.slotmap.nodes();
         let mut connections = Vec::new();
-        for id in ids {
+        for id in ids.values().map(string_of) {
             let connection = if let Some(connection) = self.connection_by_id(&id)? {
                 connection
             } else {
@@ -810,7 +763,7 @@ impl SentinelReplication {
         Ok(Self {
             service: service.to_owned(),
             defaults,
-            strategy: ReplicationStrategy,
+            strategy: ReplicationStrategy::new(),
             state: Mutex::new(SentinelState {
                 sentinels,
                 sentinel_timeout: 0.100,

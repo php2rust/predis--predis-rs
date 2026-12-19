@@ -19,14 +19,14 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client (over the [redis](https://crates.io/crates/redis) crate) of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix and replies. All of Predis is ported in steps; transactions, Pub/Sub, `MONITOR`, the iterators and the session handler are not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client (over the [redis](https://crates.io/crates/redis) crate) of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix and replies, and the hash rings and slot maps of a sharded client. All of Predis is ported in steps; transactions, Pub/Sub, `MONITOR`, the iterators and the session handler are not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 2,596 | 4 | 920 |
-| **Total** | 3,520 | 2,596 | 4 | 920 |
+| predis/predis | 3,520 | 2,745 | 4 | 771 |
+| **Total** | 3,520 | 2,745 | 4 | 771 |
 
 ## Recorded tests
 
@@ -83,6 +83,9 @@ whose reply is a time, a random member or the state of the server are named in
 - `Client` makes its commands from upstream's list only: it takes no factory
   yet (the `commands` option). Its containers are a method,
   `client.container("acl")` for `$client->acl`.
+- A distributor gives its hash itself (`HashGenerator`), not through
+  `getHashGenerator()`, and its nodes are compared by value.
+- A `SlotMap` is iterated as its `to_array()`.
 - A `ProcessorChain` has no gaps: an index after its end adds at the end.
 - A missing argument reads as `null` as in PHP, but without PHP's
   "Undefined array key" warning.
@@ -108,10 +111,11 @@ clippy with `-D warnings` with and without `--all-features`,
 parity and classes checks. It reuses `dev_check.py full`. Every check runs
 even after a failure; the failures are listed at the end.
 
-The connected tests (upstream's `@group connected`) need Redis servers, and
-return early without them. Most need the servers that they were recorded with
-("Recorded tests"); these must be empty ones of their own, because the tests
-flush and configure them:
+The connected tests (upstream's `@group connected`) need Redis servers. Without
+one they pass, with a line `skipped: REDIS_8_SERVER is not set: <test>` on the
+standard error; with `REDIS_REQUIRE_SERVERS=1` they fail instead. Most need
+the servers that they were recorded with ("Recorded tests"); these must be
+empty ones of their own, because the tests flush and configure them:
 
 ```sh
 docker network create predis-test
