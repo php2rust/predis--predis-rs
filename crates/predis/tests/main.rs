@@ -22,6 +22,7 @@ mod get_test;
 mod key_prefix_processor_test;
 mod mget_test;
 mod parameters_test;
+mod recorded_command_test;
 mod redis_strategy_test;
 mod server_exception_test;
 mod set_test;

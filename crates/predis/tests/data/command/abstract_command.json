@@ -1,0 +1,6 @@
+[
+{"file":"tests/Predis/Command/Redis/AbstractCommand/BZPOPBaseTest.php","class":"Redis\\AbstractCommand\\BZPOPBase","test":"testFilterArguments","set":"with one key","calls":[{"call":"setArguments","with":[[["key1"],1]],"returns":null},{"call":"getArguments","with":[],"returns":["key1",1]}]},
+{"file":"tests/Predis/Command/Redis/AbstractCommand/BZPOPBaseTest.php","class":"Redis\\AbstractCommand\\BZPOPBase","test":"testFilterArguments","set":"with multiple keys","calls":[{"call":"setArguments","with":[[["key1","key2","key3"],1]],"returns":null},{"call":"getArguments","with":[],"returns":["key1","key2","key3",1]}]},
+{"file":"tests/Predis/Command/Redis/AbstractCommand/BZPOPBaseTest.php","class":"Redis\\AbstractCommand\\BZPOPBase","test":"testParseResponse","set":"null-element array","calls":[{"call":"parseResponse","with":[[null]],"returns":[null]}]},
+{"file":"tests/Predis/Command/Redis/AbstractCommand/BZPOPBaseTest.php","class":"Redis\\AbstractCommand\\BZPOPBase","test":"testParseResponse","set":"three-element array","calls":[{"call":"parseResponse","with":[["key","member","score"]],"returns":{"map":[["key",{"map":[["member","score"]]}]]}}]}
+]

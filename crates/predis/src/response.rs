@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use php_value::Value;
+use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 /// `Predis\Response\Status`: a status reply such as `OK`. Upstream keeps
 /// one object for `OK` and one for `QUEUED` (`Status::get()`), so `===`
@@ -33,6 +33,40 @@ impl Status {
     /// `getPayload()`.
     pub fn payload(&self) -> &str {
         &self.payload
+    }
+}
+
+/// `Status` as an object inside a value, such as a reply that
+/// `Command::parseResponse()` is given.
+impl PhpObject for Status {
+    fn class(&self) -> &'static str {
+        "Predis\\Response\\Status"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn to_php_string(&self) -> Option<PhpString> {
+        Some(PhpString::from(self.payload()))
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        class.eq_ignore_ascii_case("Predis\\Response\\ResponseInterface")
+            || class.eq_ignore_ascii_case("Stringable")
+    }
+
+    fn methods(&self) -> Vec<String> {
+        ["__construct", "__toString", "getPayload", "get"]
+            .map(str::to_owned)
+            .to_vec()
+    }
+
+    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        ["getPayload", "__toString"]
+            .iter()
+            .any(|method| name.eq_ignore_ascii_case(method))
+            .then(|| Ok(Value::from(self.payload())))
     }
 }
 

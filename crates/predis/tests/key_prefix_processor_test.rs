@@ -20,7 +20,7 @@ const PROVIDER: &str = include_str!("data/key_prefix_provider.json");
 /// `getMockForAbstractClass(Command)->setRawArguments($arguments)`.
 fn command(arguments: Vec<Value>) -> Command {
     let mut command = Command::raw("", Vec::new());
-    command.set_raw_arguments(arguments);
+    command.set_raw_arguments(PhpArray::list(arguments));
     command
 }
 
@@ -40,7 +40,7 @@ fn assert_strategy(strategy: Strategy, arguments: Vec<Value>, expected: &[Value]
 fn assert_empty_stays_empty(strategy: Strategy) {
     let mut command = command(Vec::new());
     processor::apply(strategy, &mut command, b"prefix:");
-    assert_eq!(command.arguments(), []);
+    assert!(command.arguments().is_empty());
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn testApplyPrefixToCommand() {
 /// `testCanOverrideExistingCommandHandlers`.
 fn handler(command: &mut Command, prefix: &[u8]) {
     assert_eq!(b"prefix:", prefix);
-    command.set_raw_arguments(vals!["prefix:key", "value"]);
+    command.set_raw_arguments(PhpArray::list(vals!["prefix:key", "value"]));
 }
 
 #[test]

@@ -6,9 +6,10 @@
 
 use std::fmt;
 
-use php_value::{PhpString, Value, ops};
+use php_value::{Key, PhpArray, PhpString, Value, ops};
 
 use crate::command::Command;
+use crate::php::{at, count};
 
 /// How a command's keys are found (the static methods upstream names).
 #[derive(Debug, Clone, Copy)]
@@ -132,10 +133,10 @@ pub fn apply(strategy: Strategy, command: &mut Command, prefix: &[u8]) {
     if args.is_empty() {
         return;
     }
-    let n = args.len();
-    let prefix_at = |args: &mut Vec<Value>, i: usize| {
-        if let Some(v) = args.get(i) {
-            args[i] = prefixed(prefix, v);
+    let n = count(args);
+    let prefix_at = |args: &mut PhpArray, i: i64| {
+        if let Some(value) = args.get_mut(&Key::Int(i)) {
+            *value = prefixed(prefix, value);
         }
     };
     match strategy {
@@ -168,15 +169,15 @@ pub fn apply(strategy: Strategy, command: &mut Command, prefix: &[u8]) {
         Strategy::Sort => {
             prefix_at(args, 0);
             let mut i = 1;
-            while i < args.len() {
-                match upper(&args[i]).as_str() {
+            while i < n {
+                match upper(&at(args, i)).as_str() {
                     "BY" | "STORE" => {
                         i += 1;
                         prefix_at(args, i);
                     }
                     "GET" => {
                         i += 1;
-                        if args.get(i).is_some_and(|v| upper(v) != "#") {
+                        if upper(&at(args, i)) != "#" {
                             prefix_at(args, i);
                         }
                     }
@@ -187,19 +188,15 @@ pub fn apply(strategy: Strategy, command: &mut Command, prefix: &[u8]) {
             }
         }
         Strategy::EvalKeys => {
-            let end = args.get(1).map_or(0, |v| {
-                usize::try_from(int(v).saturating_add(2)).unwrap_or(0)
-            });
-            for i in 2..end {
+            // No argument after the last one is prefixed.
+            for i in 2..int(&at(args, 1)).saturating_add(2).min(n) {
                 prefix_at(args, i);
             }
         }
         Strategy::ZsetStore => {
             prefix_at(args, 0);
-            let end = args.get(1).map_or(0, |v| {
-                usize::try_from(int(v).saturating_add(2)).unwrap_or(0)
-            });
-            for i in 2..end {
+            // No argument after the last one is prefixed.
+            for i in 2..int(&at(args, 1)).saturating_add(2).min(n) {
                 prefix_at(args, i);
             }
         }
@@ -208,8 +205,8 @@ pub fn apply(strategy: Strategy, command: &mut Command, prefix: &[u8]) {
             prefix_at(args, 0);
             let start = if id == "GEORADIUS" { 5 } else { 4 };
             let mut i = start;
-            while i < args.len() {
-                if matches!(upper(&args[i]).as_str(), "STORE" | "STOREDIST") {
+            while i < n {
+                if matches!(upper(&at(args, i)).as_str(), "STORE" | "STOREDIST") {
                     i += 1;
                     prefix_at(args, i);
                 }

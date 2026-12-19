@@ -298,7 +298,7 @@ impl RedisStrategy {
 
     /// The key a handler gives for a command.
     fn key(&self, handler: Handler, command: &Command) -> Option<Vec<u8>> {
-        let args: Vec<Vec<u8>> = command.arguments().iter().map(bytes).collect();
+        let args: Vec<Vec<u8>> = command.arguments().values().map(bytes).collect();
         let same = |keys: &[Vec<u8>], key: Option<&Vec<u8>>| {
             self.same_slot(keys).then(|| key.cloned()).flatten()
         };

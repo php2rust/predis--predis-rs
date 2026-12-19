@@ -19,6 +19,12 @@ pub enum ExceptionClass {
     Server,
     /// `\InvalidArgumentException`.
     InvalidArgument,
+    /// `\UnexpectedValueException`.
+    UnexpectedValue,
+    /// `\TypeError`.
+    TypeError,
+    /// `\Error`.
+    Error,
 }
 
 impl ExceptionClass {
@@ -30,6 +36,9 @@ impl ExceptionClass {
             Self::Connection => "Predis\\Connection\\ConnectionException",
             Self::Server => "Predis\\Response\\ServerException",
             Self::InvalidArgument => "InvalidArgumentException",
+            Self::UnexpectedValue => "UnexpectedValueException",
+            Self::TypeError => "TypeError",
+            Self::Error => "Error",
         }
     }
 
@@ -45,8 +54,15 @@ impl ExceptionClass {
                 "Predis\\Response\\ResponseInterface",
             ],
             Self::InvalidArgument => &["LogicException"],
+            Self::UnexpectedValue => &["RuntimeException"],
+            Self::TypeError => &["Error"],
+            Self::Error => &[],
         };
-        class == self.name() || class == "Exception" || parents.contains(&class)
+        let is_error = matches!(self, Self::TypeError | Self::Error);
+        class == self.name()
+            || class == "Throwable"
+            || (class == "Exception" && !is_error)
+            || parents.contains(&class)
     }
 }
 
