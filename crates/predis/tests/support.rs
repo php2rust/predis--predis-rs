@@ -5,8 +5,8 @@
 //! server: set `REDIS_SERVER_HOST` (and `REDIS_SERVER_PORT`, default
 //! 6379). They use the database `REDIS_SERVER_DBNUM` (default 15, not
 //! upstream's 0, because each test flushes it). Without
-//! `REDIS_SERVER_HOST` they are skipped, as the symfony/cache tests skip
-//! without `REDIS_HOST`.
+//! `REDIS_SERVER_HOST` they are skipped; with `REDIS_REQUIRE_SERVERS=1`
+//! they fail then.
 //!
 //! The others need the versions and the modules of [`server`], on servers
 //! of their own.
@@ -14,8 +14,9 @@
 //! Upstream: none
 
 use std::collections::BTreeSet;
+use std::io::{self, Write as _};
 use std::sync::{Mutex, MutexGuard};
-use std::{env, fmt};
+use std::{env, fmt, thread};
 
 use php_value::{Key, PhpArray, PhpString, Value};
 use predis::{Client, Exception, ExceptionClass, Response};
@@ -83,6 +84,25 @@ pub fn reply(response: Result<Response, Exception>) -> Value {
     response.expect("the command failed").to_value()
 }
 
+/// The variable with the address of a server that a connected test needs.
+///
+/// Without it the test is skipped with a line on the standard error, which
+/// the test runner shows for a test that passes too. With
+/// `REDIS_REQUIRE_SERVERS=1` the test fails instead.
+fn address(variable: &str) -> Option<String> {
+    let address = env::var(variable).ok().filter(|value| !value.is_empty());
+    if address.is_none() {
+        let thread = thread::current();
+        let test = thread.name().unwrap_or("a test");
+        let skipped = format!("skipped: {variable} is not set: {test}");
+        let is_required = env::var("REDIS_REQUIRE_SERVERS").is_ok_and(|value| value == "1");
+        assert!(!is_required, "{skipped}");
+        let mut stderr = io::stderr();
+        writeln!(stderr, "{skipped}").unwrap();
+    }
+    address
+}
+
 static SERVER: Mutex<()> = Mutex::new(());
 
 /// The lock that keeps the connected tests from running together: they
@@ -101,7 +121,7 @@ fn lock() -> MutexGuard<'static, ()> {
 /// tests from running together (they flush the same database); `None`
 /// without `REDIS_SERVER_HOST`.
 pub fn client() -> Option<(MutexGuard<'static, ()>, Client)> {
-    let host = env::var("REDIS_SERVER_HOST").ok()?;
+    let host = address("REDIS_SERVER_HOST")?;
     let port = env::var("REDIS_SERVER_PORT").unwrap_or_else(|_| "6379".to_owned());
     let database = env::var("REDIS_SERVER_DBNUM").unwrap_or_else(|_| "15".to_owned());
     let guard = lock();
@@ -184,10 +204,10 @@ impl Server {
 /// addresses of some nodes with commas between them.
 pub fn server(name: &str) -> Option<(MutexGuard<'static, ()>, Server)> {
     let server = match name {
-        "redis_8" => Server::One(env::var("REDIS_8_SERVER").ok()?),
-        "redis_6" => Server::One(env::var("REDIS_6_SERVER").ok()?),
+        "redis_8" => Server::One(address("REDIS_8_SERVER")?),
+        "redis_6" => Server::One(address("REDIS_6_SERVER")?),
         "cluster" => {
-            let nodes = env::var("REDIS_CLUSTER_ENDPOINTS").ok()?;
+            let nodes = address("REDIS_CLUSTER_ENDPOINTS")?;
             Server::Cluster(nodes.split(',').map(str::to_owned).collect())
         }
         other => panic!("no server {other}"),
