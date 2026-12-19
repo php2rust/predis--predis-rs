@@ -123,7 +123,7 @@ impl ReplicationStrategy {
             // isBitfieldReadOnly(): no SET or INCRBY
             "BITFIELD" => !command
                 .arguments()
-                .iter()
+                .values()
                 .skip(1)
                 .any(|a| matches!(upper(a).as_str(), "SET" | "INCRBY")),
             // isGeoradiusReadOnly(): no STORE or STOREDIST
@@ -131,7 +131,7 @@ impl ReplicationStrategy {
                 let start = if id == "GEORADIUS" { 5 } else { 4 };
                 !command
                     .arguments()
-                    .iter()
+                    .values()
                     .skip(start)
                     .any(|a| matches!(upper(a).as_str(), "STORE" | "STOREDIST"))
             }

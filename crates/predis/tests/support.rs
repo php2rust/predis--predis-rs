@@ -54,8 +54,8 @@ pub fn assert_same(expected: &Value, actual: &Value) {
 
 /// `assertSame($expected, $command->getArguments())`.
 #[track_caller]
-pub fn assert_arguments(expected: &[Value], actual: &[Value]) {
-    assert_same(&list(expected.to_vec()), &list(actual.to_vec()));
+pub fn assert_arguments(expected: &[Value], actual: &PhpArray) {
+    assert_same(&list(expected.to_vec()), &Value::Array(actual.clone()));
 }
 
 /// `expectException($class); expectExceptionMessage($message)`: the

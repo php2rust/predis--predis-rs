@@ -1,5 +1,6 @@
-//! Port of predis/predis, the PHP Redis client: the parts that
-//! symfony/cache uses. [`Client`] sends commands over the `redis` crate's
+//! Port of predis/predis, the PHP Redis client: its command classes
+//! ([`Command`]), and of the client the parts that symfony/cache uses.
+//! [`Client`] sends commands over the `redis` crate's
 //! synchronous connection, with Predis' connection [`Parameters`], its
 //! client [`Options`] (`prefix`, `exceptions`, default `parameters`), the
 //! [`KeyPrefixProcessor`], its replies ([`Response`], [`Status`],
@@ -11,6 +12,7 @@
 //! Upstream: none
 
 pub mod aggregate;
+pub mod argument;
 pub mod client;
 pub mod cluster;
 pub mod command;
@@ -18,6 +20,7 @@ pub mod connection;
 pub mod exception;
 pub mod options;
 pub mod parameters;
+mod php;
 pub mod processor;
 pub mod replication;
 pub mod response;

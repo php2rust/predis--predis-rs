@@ -152,7 +152,7 @@ impl Client {
             Response::Error(e) if self.options.exceptions() => {
                 return Err(Exception::new(ExceptionClass::Server, e.message()));
             }
-            Response::Value(v) => Response::Value(command.parse_response(v)),
+            Response::Value(v) => Response::Value(command.parse_response(v)?),
             other => other,
         })
     }
