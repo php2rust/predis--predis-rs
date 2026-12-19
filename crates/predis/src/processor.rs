@@ -4,12 +4,29 @@
 //!
 //! Upstream: predis/predis src/Command/Processor/KeyPrefixProcessor.php src/Command/Processor/ProcessorInterface.php
 
-use std::fmt;
+mod chain;
+
+use std::{fmt, sync};
 
 use php_value::{Key, PhpArray, PhpString, Value, ops};
 
+pub use self::chain::ProcessorChain;
 use crate::command::Command;
 use crate::php::{at, count};
+
+/// `Predis\Command\Processor\ProcessorInterface`: what changes a command
+/// before it is sent.
+pub trait Processor: fmt::Debug + Send + Sync {
+    /// `process($command)`.
+    fn process(&self, command: &mut Command);
+}
+
+/// A processor that factories and chains share.
+#[expect(
+    clippy::disallowed_types,
+    reason = "upstream's setProcessor() and add() share the caller's object, and remove() finds it by identity"
+)]
+pub type SharedProcessor = sync::Arc<dyn Processor>;
 
 /// How a command's keys are found (the static methods upstream names).
 #[derive(Debug, Clone, Copy)]
@@ -91,6 +108,12 @@ impl KeyPrefixProcessor {
         if let Some(strategy) = self.strategy(&command.id().to_ascii_uppercase()) {
             apply(strategy, command, &self.prefix);
         }
+    }
+}
+
+impl Processor for KeyPrefixProcessor {
+    fn process(&self, command: &mut Command) {
+        Self::process(self, command);
     }
 }
 
