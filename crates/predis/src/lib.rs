@@ -24,6 +24,7 @@ mod php;
 pub mod processor;
 pub mod replication;
 pub mod response;
+pub mod transaction;
 
 pub use client::{Client, ClientInterface};
 pub use command::Command;
