@@ -19,7 +19,8 @@
 //    position properties), "call": method, "with": arguments,
 //    "returns": value | "throws": [class, message]}
 // Values are JSON, except an array that is not a list: {"map": [[key,
-// value], ...]}, an object: {"new": class, "with": constructor arguments},
+// value], ...]}, an object: {"new": class, "with": constructor arguments}
+// (a builder has "then": [[method, arguments], ...] too, its chained calls),
 // a float that JSON lacks: {"float": "NAN"}, and a string that is not
 // UTF-8: {"hex": bytes}.
 
@@ -32,12 +33,48 @@ const ROOT = 'upstream/predis/predis';
 final class Log
 {
     public static array $calls = [];
-    private static ?\WeakMap $objects = null;
+    /** The calls on builders: a case of their own in a test without a command. */
+    public static array $built = [];
+    private static ?\SplObjectStorage $objects = null;
+    private static ?\SplObjectStorage $builders = null;
 
     public static function reset(): void
     {
-        self::$calls = [];
-        self::$objects = new \WeakMap();
+        self::$calls = self::$built = [];
+        self::$objects = new \SplObjectStorage();
+        self::$builders = new \SplObjectStorage();
+    }
+
+    /** The class of the builders of a test, which are all of one class. */
+    public static function builderClass(): string
+    {
+        $classes = [];
+        foreach (self::$builders as $builder) {
+            $classes[get_class($builder->object)] = true;
+        }
+        if (count($classes) !== 1) {
+            throw new \LogicException('builders of several classes');
+        }
+
+        return array_key_first($classes);
+    }
+
+    /** Runs $call, the method $method of $builder, and records it. */
+    public static function build(Builder $builder, string $method, array $arguments, \Closure $call): mixed
+    {
+        self::$builders ??= new \SplObjectStorage();
+        self::$builders[$builder] ??= count(self::$builders);
+        $entry = self::$builders[$builder] === 0 ? [] : ['on' => self::$builders[$builder]];
+        $entry += ['call' => $method, 'with' => encode($arguments)];
+        try {
+            $result = $call();
+        } catch (\Throwable $e) {
+            self::$built[] = $entry + ['throws' => [get_class($e), $e->getMessage()]];
+            throw $e;
+        }
+        self::$built[] = $entry + ['returns' => encode($result)];
+
+        return $result;
     }
 
     /** Runs $call, the method $method of $command, and records it. */
@@ -84,6 +121,10 @@ function encode(mixed $value): mixed
     }
     if (is_float($value) && !is_finite($value)) {
         return ['float' => (string) $value];
+    }
+    if ($value instanceof Builder) {
+        return ['new' => get_class($value->object), 'with' => $value->arguments]
+            + ($value->then === [] ? [] : ['then' => $value->then]);
     }
     if (is_object($value)) {
         return ['new' => get_class($value), 'with' => constructorArguments($value)];
@@ -182,6 +223,7 @@ spl_autoload_register(static function (string $class): void {
 });
 require __DIR__ . '/lib/phpunit.php';
 require __DIR__ . '/lib/command_proxy.php';
+require __DIR__ . '/lib/builder.php';
 foreach (['ArrayHasSameValuesConstraint', 'OneOfConstraint', 'AssertSameWithPrecisionConstraint', 'RedisCommandConstraint', 'PredisTestCase'] as $name) {
     require ROOT . "/tests/PHPUnit/$name.php";
 }
@@ -204,6 +246,7 @@ foreach ($files as $file) {
     $namespace = preg_match('/^namespace (.*);/m', $source, $match) ? $match[1] : '';
     $subject = null;
     load($file, [
+        '/new (\w+(?:Arguments|Field|Strategy))\(/' => '\Recorder\build($1::class, ',
         '/^( {12})use (\w+);$/m' => static function (array $match) use ($namespace, $source, &$subject): string {
             $trait = preg_match("/^use (.*\\\\$match[2]);$/m", $source, $import) ? $import[1] : "$namespace\\$match[2]";
             $subject = substr($trait, strlen('Predis\\Command\\'));
@@ -239,7 +282,9 @@ foreach ($files as $file) {
                 }
                 throw new \RuntimeException("$where failed", 0, $e);
             }
-            if (Log::$calls === []) {
+            $built = Log::$calls === [];
+            $calls = $built ? Log::$built : Log::$calls;
+            if ($calls === []) {
                 throw new \RuntimeException("$where makes no call on the command");
             }
             if ($test->assertions === 0) {
@@ -248,15 +293,18 @@ foreach ($files as $file) {
             if (isset($needServer["$class::$name"])) {
                 throw new \RuntimeException("$where was recorded, but other data sets need a server");
             }
-            $expected = (new \ReflectionClass($class))->hasMethod('getExpectedCommand')
-                ? (new \ReflectionMethod($class, 'getExpectedCommand'))->invoke(new $class())
-                : null;
+            $expected = match (true) {
+                $built => Log::builderClass(),
+                method_exists($class, 'getExpectedCommand') => (new \ReflectionMethod($class, 'getExpectedCommand'))
+                    ->invoke(new $class()),
+                default => null,
+            };
             $lines[] = json([
                 'file' => substr($file, strlen(ROOT) + 1),
                 'class' => $expected === null ? $subject : substr($expected, strlen('Predis\\Command\\')),
                 'test' => $name,
                 'set' => $set === '' ? null : $set,
-                'calls' => Log::$calls,
+                'calls' => $calls,
             ]);
         }
     }
