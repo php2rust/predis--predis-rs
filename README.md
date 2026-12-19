@@ -25,8 +25,8 @@ An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 1,742 | 4 | 1,774 |
-| **Total** | 3,520 | 1,742 | 4 | 1,774 |
+| predis/predis | 3,520 | 2,596 | 4 | 920 |
+| **Total** | 3,520 | 2,596 | 4 | 920 |
 
 ## Recorded tests
 
@@ -46,7 +46,29 @@ php oracle/recorders/command_tests.php Redis/Json > crates/predis/tests/data/com
 `Argument/TimeSeries` `argument_time_series.json`,
 `Strategy/ContainerCommands` `strategy.json`, and each module's directory the
 file of its name. `oracle/recorders/php_functions.php` records the PHP
-functions that `crates/predis/src/php.rs` stands in for.
+functions that the command classes use, to compare `php2rust-value`'s with.
+
+The command tests that need a Redis server are recorded too:
+`oracle/recorders/connected_tests.php` runs them in PHP against a server and
+writes every call on the client with its reply, and
+`crates/predis/tests/connected_command_test.rs` makes the same calls against
+the same server ("Checks" says how to start it).
+`crates/predis/tests/data/connected/` has one file for each server; a test is
+in the file of the first one that meets its requirements:
+
+| File | Image | Arguments of the recorder |
+|---|---|---|
+| `redis_8.json` | `redislabs/client-libs-test:8.0-RC2-pre` | `standalone` |
+| `redis_6.json` | `redislabs/client-libs-test:rs-6.2.6-v19` | `standalone redis_8.json` |
+| `cluster.json` | the first one, as a cluster | `cluster` |
+
+The recorder reads `REDIS_SERVER_HOST` (and `REDIS_SERVER_PORT`), or
+`REDIS_CLUSTER_ENDPOINTS` for the cluster. Each file is made of three
+recordings, each against a new server, by
+`oracle/recorders/connected_merge.php`. It refuses a test whose replies
+differ between them, except for the order of a set's members: the few tests
+whose reply is a time, a random member or the state of the server are named in
+`connected_tests.php` and have Rust tests of their own.
 
 ## Differences from Predis
 
@@ -59,8 +81,8 @@ functions that `crates/predis/src/php.rs` stands in for.
   for `setArguments()` and `parseResponse()`; the script and the number of
   keys of a script command are constants of its class.
 - `Client` makes its commands from upstream's list only: it takes no factory
-  yet (the `commands` option), and has no containers as properties
-  (`command::container::Container::create` makes them).
+  yet (the `commands` option). Its containers are a method,
+  `client.container("acl")` for `$client->acl`.
 - A `ProcessorChain` has no gaps: an index after its end adds at the end.
 - A missing argument reads as `null` as in PHP, but without PHP's
   "Undefined array key" warning.
@@ -86,9 +108,29 @@ clippy with `-D warnings` with and without `--all-features`,
 parity and classes checks. It reuses `dev_check.py full`. Every check runs
 even after a failure; the failures are listed at the end.
 
-The connected tests (upstream's `@group connected`) need a Redis server:
-set `REDIS_SERVER_HOST` (and `REDIS_SERVER_PORT`, default 6379). They
-flush database `REDIS_SERVER_DBNUM` (default 15). Without
-`REDIS_SERVER_HOST` they return early.
+The connected tests (upstream's `@group connected`) need Redis servers, and
+return early without them. Most need the servers that they were recorded with
+("Recorded tests"); these must be empty ones of their own, because the tests
+flush and configure them:
+
+```sh
+docker network create predis-test
+docker run -d --rm --name redis-8 --network predis-test \
+  -e REDIS_CLUSTER=no -e PORT=6379 redislabs/client-libs-test:8.0-RC2-pre \
+  --enable-debug-command yes --enable-module-command yes --save
+docker run -d --rm --name redis-6 --network predis-test \
+  -e REDIS_CLUSTER=no -e PORT=6379 redislabs/client-libs-test:rs-6.2.6-v19 --save
+docker run -d --rm --name redis-cluster --network predis-test \
+  -e REDIS_CLUSTER=yes -e NODES=6 -e REPLICAS=1 -e PORT=16379 \
+  --entrypoint bash redislabs/client-libs-test:8.0-RC2-pre -c \
+  'exec /opt/redis/scripts/entrypoint.sh --cluster-announce-ip $(hostname -i) --save'
+```
+
+| Variable | Value in that network |
+|---|---|
+| `REDIS_8_SERVER` | `redis-8:6379` |
+| `REDIS_6_SERVER` | `redis-6:6379` |
+| `REDIS_CLUSTER_ENDPOINTS` | `redis-cluster:16379,redis-cluster:16380,redis-cluster:16381` |
+| `REDIS_SERVER_HOST` (and `REDIS_SERVER_PORT`, default 6379) | `redis-8`, or any Redis server from 6.2 on: these tests flush database `REDIS_SERVER_DBNUM` (default 15) only |
 
 Not affiliated with or endorsed by the Predis project. See LICENSE and LICENSE-UPSTREAM for copyright and license notices.

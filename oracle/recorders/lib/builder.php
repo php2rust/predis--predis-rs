@@ -1,7 +1,6 @@
 <?php
-// Loaded by ../command_tests.php once Predis can be autoloaded.
-
-declare(strict_types=1);
+// Loaded by recorder.php once Predis can be autoloaded. Without strict types,
+// as the tests whose calls it passes on.
 
 namespace Recorder;
 

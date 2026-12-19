@@ -4,6 +4,8 @@
 
 use std::{error, fmt};
 
+use php_value::Thrown;
+
 use crate::response::Error;
 
 /// The class of an [`Exception`].
@@ -107,6 +109,25 @@ impl Exception {
     /// message.
     pub fn to_error_response(&self) -> Error {
         Error::new(self.message.clone())
+    }
+}
+
+/// What a PHP function threw, such as the `TypeError` of `strtoupper([])`.
+/// A class that is not an [`ExceptionClass`] arrives as an `Error` with the
+/// class in its message.
+impl From<Thrown> for Exception {
+    fn from(thrown: Thrown) -> Self {
+        let class = [
+            ExceptionClass::TypeError,
+            ExceptionClass::InvalidArgument,
+            ExceptionClass::UnexpectedValue,
+        ]
+        .into_iter()
+        .find(|class| class.name() == thrown.class);
+        class.map_or_else(
+            || Self::new(ExceptionClass::Error, thrown.to_string()),
+            |class| Self::new(class, thrown.message.to_string_lossy()),
+        )
     }
 }
 

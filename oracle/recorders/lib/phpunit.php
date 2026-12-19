@@ -1,7 +1,7 @@
 <?php
-// The part of PHPUnit that upstream's disconnected command tests use, so
-// that the recorders need PHP and the pinned checkout only: the assertions
-// are checked as PHPUnit checks them, and a failed one stops the recorder.
+// The part of PHPUnit that upstream's command tests use, so that the
+// recorders need PHP and the pinned checkout only: the assertions are
+// checked as PHPUnit checks them, and a failed one throws.
 
 declare(strict_types=1);
 
@@ -14,14 +14,33 @@ namespace PHPUnit\Framework {
     {
     }
 
-    abstract class TestCase
+    abstract class Assert
+    {
+        protected static ?TestCase $running = null;
+
+        protected static function check(bool $holds, string $message): void
+        {
+            ++self::$running->assertions;
+            if (!$holds) {
+                throw new AssertionFailedError($message);
+            }
+        }
+
+        // PredisTestCase calls the one of its grandparent.
+        public static function assertMatchesRegularExpression(string $pattern, string $string, $message = ''): void
+        {
+            self::check(preg_match($pattern, $string) === 1, $message . "$string does not match $pattern");
+        }
+    }
+
+    abstract class TestCase extends Assert
     {
         /** @var array{class?: string, message?: string, pattern?: string} */
         public array $expected = [];
 
         public int $assertions = 0;
 
-        private static ?self $running = null;
+        private string $method = '';
 
         protected function setUp(): void
         {
@@ -34,6 +53,7 @@ namespace PHPUnit\Framework {
         public function runBare(string $method, array $arguments): void
         {
             self::$running = $this;
+            $this->method = $method;
             $this->setUp();
             $this->assertions = 0;
             try {
@@ -62,17 +82,9 @@ namespace PHPUnit\Framework {
             }
         }
 
-        private static function check(bool $holds, string $message): void
-        {
-            ++self::$running->assertions;
-            if (!$holds) {
-                throw new AssertionFailedError($message);
-            }
-        }
-
         public function getName(bool $withDataSet = true): string
         {
-            return '';
+            return $this->method;
         }
 
         public static function markTestSkipped(string $message = ''): void
@@ -145,6 +157,102 @@ namespace PHPUnit\Framework {
             self::check($actual instanceof $class, $message . get_debug_type($actual) . " is not a $class");
         }
 
+        public static function assertNotEmpty($actual, string $message = ''): void
+        {
+            self::check(!empty($actual), $message . 'the value is empty');
+        }
+
+        public static function assertNotNull($actual, string $message = ''): void
+        {
+            self::check($actual !== null, $message . 'the value is null');
+        }
+
+        public static function assertIsInt($actual, string $message = ''): void
+        {
+            self::check(is_int($actual), $message . get_debug_type($actual) . ' is not an int');
+        }
+
+        public static function assertIsString($actual, string $message = ''): void
+        {
+            self::check(is_string($actual), $message . get_debug_type($actual) . ' is not a string');
+        }
+
+        public static function assertContains($needle, iterable $haystack, string $message = ''): void
+        {
+            self::check(in_array($needle, [...$haystack], true), $message . var_export($needle, true) . ' is not contained');
+        }
+
+        public static function assertStringContainsString(string $needle, string $haystack, string $message = ''): void
+        {
+            self::check(str_contains($haystack, $needle), $message . "'$needle' is not contained");
+        }
+
+        public static function assertGreaterThan($expected, $actual, string $message = ''): void
+        {
+            self::assertThat($actual, self::greaterThan($expected), $message);
+        }
+
+        public static function assertGreaterThanOrEqual($expected, $actual, string $message = ''): void
+        {
+            self::assertThat($actual, self::greaterThanOrEqual($expected), $message);
+        }
+
+        public static function assertLessThan($expected, $actual, string $message = ''): void
+        {
+            self::assertThat($actual, self::lessThan($expected), $message);
+        }
+
+        public static function assertLessThanOrEqual($expected, $actual, string $message = ''): void
+        {
+            self::assertThat($actual, self::lessThanOrEqual($expected), $message);
+        }
+
+        public static function greaterThan($value): Constraint\Constraint
+        {
+            return new Constraint\Compared("is greater than $value", static fn ($actual) => $actual > $value);
+        }
+
+        public static function greaterThanOrEqual($value): Constraint\Constraint
+        {
+            return new Constraint\Compared("is at least $value", static fn ($actual) => $actual >= $value);
+        }
+
+        public static function lessThan($value): Constraint\Constraint
+        {
+            return new Constraint\Compared("is less than $value", static fn ($actual) => $actual < $value);
+        }
+
+        public static function lessThanOrEqual($value): Constraint\Constraint
+        {
+            return new Constraint\Compared("is at most $value", static fn ($actual) => $actual <= $value);
+        }
+
+        public static function logicalAnd(Constraint\Constraint ...$constraints): Constraint\Constraint
+        {
+            return new Constraint\Compared(
+                implode(' and ', array_map(static fn ($constraint) => $constraint->toString(), $constraints)),
+                static fn ($actual) => array_all($constraints, static fn ($constraint) => $constraint->evaluate($actual))
+            );
+        }
+
+        public static function assertEqualsWithDelta($expected, $actual, float $delta, string $message = ''): void
+        {
+            $same = static function ($expected, $actual) use (&$same, $delta): bool {
+                if (is_array($expected) && is_array($actual)) {
+                    return array_diff_key($expected, $actual) === [] && array_diff_key($actual, $expected) === []
+                        && array_all($expected, static fn ($value, $key) => $same($value, $actual[$key]));
+                }
+
+                return is_numeric($expected) && is_numeric($actual)
+                    ? abs($expected - $actual) <= $delta
+                    : $expected == $actual;
+            };
+            self::check(
+                $same($expected, $actual),
+                $message . var_export($expected, true) . ' is not near ' . var_export($actual, true)
+            );
+        }
+
         public static function assertThat($actual, Constraint\Constraint $constraint, string $message = ''): void
         {
             self::check($constraint->evaluate($actual), $message . $constraint->toString());
@@ -167,15 +275,46 @@ namespace PHPUnit\Framework\Constraint {
             return false;
         }
     }
+
+    final class Compared extends Constraint
+    {
+        public function __construct(private string $text, private \Closure $holds)
+        {
+        }
+
+        public function toString(): string
+        {
+            return $this->text;
+        }
+
+        protected function matches($other): bool
+        {
+            return ($this->holds)($other);
+        }
+    }
 }
 
 namespace PHPUnit\Util {
     class Test
     {
-        // Only the connected tests' requirements are read from here.
         public static function parseTestMethodAnnotations(string $class, ?string $method = ''): array
         {
-            return [];
+            return [
+                'class' => self::annotations((new \ReflectionClass($class))->getDocComment()),
+                'method' => self::annotations((new \ReflectionMethod($class, $method))->getDocComment()),
+            ];
+        }
+
+        /** @return array<string, list<string>> */
+        private static function annotations(string|false $comment): array
+        {
+            preg_match_all('/^\s*\*\s*@(\w+)[ \t]*(.*?)[ \t]*\r?$/m', (string) $comment, $matches, PREG_SET_ORDER);
+            $annotations = [];
+            foreach ($matches as [, $name, $value]) {
+                $annotations[$name][] = $value;
+            }
+
+            return $annotations;
         }
     }
 }

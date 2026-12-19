@@ -221,8 +221,7 @@ fn server_error_text(e: &redis::ServerError) -> String {
     )
 }
 
-/// A reply as Predis' protocol reader gives it. Status replies inside an
-/// array are their payload strings here.
+/// A reply as Predis' protocol reader gives it.
 fn response(value: redis::Value) -> Response {
     match value {
         redis::Value::Okay => Response::Status(Status::get("OK")),
@@ -232,6 +231,8 @@ fn response(value: redis::Value) -> Response {
     }
 }
 
+/// A reply inside an array: a status or an error is an object there too
+/// (`EXEC` gives the replies of its commands).
 fn php_value(value: redis::Value) -> Value {
     match value {
         redis::Value::Nil => Value::Null,
@@ -248,13 +249,13 @@ fn php_value(value: redis::Value) -> Value {
             }
             Value::Array(array)
         }
-        redis::Value::SimpleString(s) => Value::from(s.as_str()),
-        redis::Value::Okay => Value::from("OK"),
+        redis::Value::SimpleString(s) => Value::new_object(Status::get(s)),
+        redis::Value::Okay => Value::new_object(Status::get("OK")),
         redis::Value::Double(f) => Value::Float(f),
         redis::Value::Boolean(b) => Value::Bool(b),
         redis::Value::VerbatimString { text, .. } => Value::from(text.as_str()),
         redis::Value::Attribute { data, .. } => php_value(*data),
-        redis::Value::ServerError(e) => Value::from(server_error_text(&e).as_str()),
+        redis::Value::ServerError(e) => Value::new_object(Error::new(server_error_text(&e))),
         other => Value::from(format!("{other:?}").as_str()),
     }
 }
@@ -423,6 +424,26 @@ impl StreamConnection {
             .execute_all(slice::from_ref(command))?
             .pop()
             .unwrap_or(Response::Value(Value::Null)))
+    }
+
+    /// `read()`: the next reply of the server that no command has read yet,
+    /// such as the second one of an `UNSUBSCRIBE` from two channels.
+    ///
+    /// # Errors
+    ///
+    /// A `ConnectionException` when the connection fails.
+    pub fn read(&self) -> Result<Response, Exception> {
+        let mut resource = self.resource()?;
+        let reply = resource
+            .as_mut()
+            .and_then(|connection| connection.recv_response().ok());
+        if reply.is_none() {
+            *resource = None;
+        }
+        drop(resource);
+        reply
+            .map(response)
+            .ok_or_else(|| self.connection_error("Error while reading line from the server."))
     }
 
     /// The commands written together, then their replies read in order

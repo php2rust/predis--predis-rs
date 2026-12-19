@@ -8,13 +8,19 @@
 //! `REDIS_SERVER_HOST` they are skipped, as the symfony/cache tests skip
 //! without `REDIS_HOST`.
 //!
+//! The others need the versions and the modules of [`server`], on servers
+//! of their own.
+//!
 //! Upstream: none
 
+use std::collections::BTreeSet;
 use std::sync::{Mutex, MutexGuard};
 use std::{env, fmt};
 
-use php_value::{PhpArray, PhpString, Value};
+use php_value::{Key, PhpArray, PhpString, Value};
 use predis::{Client, Exception, ExceptionClass, Response};
+
+use crate::recording::array;
 
 /// A list of values: `vals!["a", 1_i64]` is `['a', 1]`.
 macro_rules! vals {
@@ -79,6 +85,18 @@ pub fn reply(response: Result<Response, Exception>) -> Value {
 
 static SERVER: Mutex<()> = Mutex::new(());
 
+/// The lock that keeps the connected tests from running together: they
+/// flush the same databases.
+fn lock() -> MutexGuard<'static, ()> {
+    loop {
+        if let Ok(guard) = SERVER.lock() {
+            return guard;
+        }
+        // A test failed; the next one flushes the database.
+        SERVER.clear_poison();
+    }
+}
+
 /// The client of a connected test, and the lock that keeps the connected
 /// tests from running together (they flush the same database); `None`
 /// without `REDIS_SERVER_HOST`.
@@ -86,8 +104,7 @@ pub fn client() -> Option<(MutexGuard<'static, ()>, Client)> {
     let host = env::var("REDIS_SERVER_HOST").ok()?;
     let port = env::var("REDIS_SERVER_PORT").unwrap_or_else(|_| "6379".to_owned());
     let database = env::var("REDIS_SERVER_DBNUM").unwrap_or_else(|_| "15".to_owned());
-    SERVER.clear_poison();
-    let guard = SERVER.lock().expect("the lock is not poisoned");
+    let guard = lock();
     let parameters = assoc(&[
         ("host", Value::from(host)),
         ("port", Value::from(port)),
@@ -95,6 +112,93 @@ pub fn client() -> Option<(MutexGuard<'static, ()>, Client)> {
     ]);
     let client = Client::new(&Value::Array(parameters), &Value::Null).expect("valid parameters");
     client.connect().expect("the Redis server answers");
+    reply(client.call("FLUSHDB", Vec::new()));
+    Some((guard, client))
+}
+
+/// A server that the connected tests were recorded with.
+pub enum Server {
+    /// `host:port`.
+    One(String),
+    /// The `host:port` of nodes of a redis-cluster.
+    Cluster(Vec<String>),
+}
+
+impl Server {
+    /// A client for each master of the cluster; none for another server.
+    pub fn masters(&self) -> Vec<Client> {
+        let Self::Cluster(nodes) = self else {
+            return Vec::new();
+        };
+        let client = |address: String| Self::One(address).client(&PhpArray::new());
+        let slots = client(nodes[0].clone()).execute_raw(&["CLUSTER".into(), "SLOTS".into()]);
+        let (slots, _) = slots.expect("the command failed");
+        // [first slot, last slot, [host, port, ...] of the master, ...]
+        let masters: BTreeSet<String> = array(&slots)
+            .values()
+            .map(|range| {
+                let master = array(array(range).get(&Key::Int(2)).expect("a master"));
+                let part = |index| {
+                    let part = master.get(&Key::Int(index)).and_then(Value::to_php_string);
+                    part.expect("host and port").to_string_lossy().into_owned()
+                };
+                format!("{}:{}", part(0), part(1))
+            })
+            .collect();
+        masters.into_iter().map(client).collect()
+    }
+
+    /// `createClient($parameters)` without its `FLUSHDB`: a connected
+    /// client of the server, with these parameters besides its address.
+    pub fn client(&self, parameters: &PhpArray) -> Client {
+        let client = match self {
+            Self::One(address) => {
+                let (host, port) = address.rsplit_once(':').expect("host:port");
+                let mut all = assoc(&[
+                    ("host", Value::from(host)),
+                    ("port", Value::from(port)),
+                    ("database", Value::from(0)),
+                ]);
+                for (key, value) in parameters {
+                    all.insert(key.clone(), value.clone());
+                }
+                Client::new(&Value::Array(all), &Value::Null)
+            }
+            Self::Cluster(nodes) => {
+                let nodes = nodes
+                    .iter()
+                    .map(|address| Value::from(format!("tcp://{address}")));
+                let options = assoc(&[("cluster", Value::from("redis"))]);
+                Client::new(&list(nodes.collect()), &Value::Array(options))
+            }
+        };
+        let client = client.expect("valid parameters");
+        client.connect().expect("the Redis server answers");
+        client
+    }
+}
+
+/// The server `name` of `tests/data/connected/`, and the lock of the
+/// connected tests; `None` without its address: `REDIS_8_SERVER` and
+/// `REDIS_6_SERVER` are `host:port`, `REDIS_CLUSTER_ENDPOINTS` the
+/// addresses of some nodes with commas between them.
+pub fn server(name: &str) -> Option<(MutexGuard<'static, ()>, Server)> {
+    let server = match name {
+        "redis_8" => Server::One(env::var("REDIS_8_SERVER").ok()?),
+        "redis_6" => Server::One(env::var("REDIS_6_SERVER").ok()?),
+        "cluster" => {
+            let nodes = env::var("REDIS_CLUSTER_ENDPOINTS").ok()?;
+            Server::Cluster(nodes.split(',').map(str::to_owned).collect())
+        }
+        other => panic!("no server {other}"),
+    };
+    Some((lock(), server))
+}
+
+/// `getClient()` of a connected test on the server `redis_8`.
+pub fn redis_8() -> Option<(MutexGuard<'static, ()>, Client)> {
+    let (guard, server) = server("redis_8")?;
+    let client = server.client(&PhpArray::new());
     reply(client.call("FLUSHDB", Vec::new()));
     Some((guard, client))
 }

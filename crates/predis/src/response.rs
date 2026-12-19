@@ -108,6 +108,48 @@ impl fmt::Display for Error {
     }
 }
 
+/// `Error` as an object inside a value, such as the reply of a command that
+/// failed in a transaction.
+impl PhpObject for Error {
+    fn class(&self) -> &'static str {
+        "Predis\\Response\\Error"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn to_php_string(&self) -> Option<PhpString> {
+        Some(PhpString::from(self.message()))
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        [
+            "Predis\\Response\\ErrorInterface",
+            "Predis\\Response\\ResponseInterface",
+            "Stringable",
+        ]
+        .iter()
+        .any(|parent| class.eq_ignore_ascii_case(parent))
+    }
+
+    fn methods(&self) -> Vec<String> {
+        ["__construct", "getMessage", "getErrorType", "__toString"]
+            .map(str::to_owned)
+            .to_vec()
+    }
+
+    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        if name.eq_ignore_ascii_case("getErrorType") {
+            return Some(Ok(Value::from(self.error_type())));
+        }
+        ["getMessage", "__toString"]
+            .iter()
+            .any(|method| name.eq_ignore_ascii_case(method))
+            .then(|| Ok(Value::from(self.message())))
+    }
+}
+
 /// A reply as Predis gives it: a PHP value (string, integer, `null`, an
 /// array, or what a command's `parseResponse()` made of it), a
 /// [`Status`] object or an [`Error`] object.
@@ -129,6 +171,15 @@ impl Response {
             Self::Value(v) => v.clone(),
             Self::Status(s) => Value::from(s.payload()),
             Self::Error(_) => Value::Null,
+        }
+    }
+
+    /// The reply as PHP has it: a status or an error is its object.
+    pub fn into_value(self) -> Value {
+        match self {
+            Self::Value(v) => v,
+            Self::Status(s) => Value::new_object(s),
+            Self::Error(e) => Value::new_object(e),
         }
     }
 

@@ -1,13 +1,13 @@
-//! Port of tests/Predis/Command/Redis/SET_Test.php (not the `cluster`
-//! group: aggregate connections are not ported).
+//! Port of tests/Predis/Command/Redis/SET_Test.php. The other tests of the
+//! `cluster` group are replayed (`connected_command_test`).
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/SET_Test.php
 
-use php_value::Value;
 use php_value::ops::to_int;
+use php_value::{PhpArray, Value};
 
 use crate::commands::{command_id, filtered, parsed, raw_arguments};
-use crate::support::{assert_arguments, assert_same, client, reply, vals};
+use crate::support::{assert_arguments, assert_same, client, reply, server, vals};
 
 fn ok() -> Value {
     Value::from("OK")
@@ -71,6 +71,22 @@ fn testSetStringValueWithModifierPX() {
     let Some((_lock, redis)) = client() else {
         return;
     };
+    assert_same(
+        &ok(),
+        &reply(redis.call("SET", vals!["foo", "bar", "px", 1000_i64])),
+    );
+    let pttl = to_int(&reply(redis.call("PTTL", vals!["foo"])));
+    assert!(pttl > 0, "{pttl}");
+    assert!(pttl <= 1000, "{pttl}");
+}
+
+#[test]
+fn testSetStringValueWithModifierPXUsingCluster() {
+    let Some((_lock, server)) = server("cluster") else {
+        return;
+    };
+    let redis = server.client(&PhpArray::new());
+    reply(redis.call("FLUSHDB", Vec::new()));
     assert_same(
         &ok(),
         &reply(redis.call("SET", vals!["foo", "bar", "px", 1000_i64])),

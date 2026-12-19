@@ -13,13 +13,12 @@
 )]
 
 use php_value::compare::loose_equals;
-use php_value::{Key, PhpArray, PhpString, Value, ops, php_array};
+use php_value::functions::{strtolower, strtoupper};
+use php_value::{Key, PhpArray, PhpString, Value, numeric, ops, php_array};
 
 use super::traits;
 use crate::exception::Exception;
-use crate::php::{
-    array_of, at, count, countable, exists, is, item, key, lower, push, round, slice, upper,
-};
+use crate::php::{array_of, at, count, countable, exists, is, item, key, push};
 
 /// What `parseResponse()` gives, or throws.
 pub(super) type Reply = Result<Value, Exception>;
@@ -112,7 +111,7 @@ pub(super) fn bzpop(_: &PhpArray, data: Value) -> Reply {
 }
 
 pub(super) fn client(arguments: &PhpArray, data: Value) -> Reply {
-    if upper(&at(arguments, 0))?.as_bytes() != b"LIST" {
+    if strtoupper(&at(arguments, 0))?.as_bytes() != b"LIST" {
         return Ok(data);
     }
     let data = bytes_of(&data);
@@ -160,7 +159,7 @@ pub(super) fn geosearch(_: &PhpArray, data: Value) -> Reply {
                 Some(Value::Array(info)) => info.clone(),
                 _ => PhpArray::new(),
             };
-            let rounded = |value: &Value| Value::Float(round(ops::to_float(value), 5));
+            let rounded = |value: &Value| Value::Float(numeric::round(ops::to_float(value), 5));
             match value {
                 Value::String(_) => info.insert("dist", rounded(value)),
                 Value::Int(_) => info.insert("hash", value.clone()),
@@ -252,7 +251,7 @@ pub(super) fn lmpop(_: &PhpArray, data: Value) -> Reply {
 }
 
 pub(super) fn pubsub(arguments: &PhpArray, data: Value) -> Reply {
-    if lower(&at(arguments, 0))?.as_bytes() != b"numsub" {
+    if strtolower(&at(arguments, 0))?.as_bytes() != b"numsub" {
         return Ok(data);
     }
     let channels = array_of(
@@ -268,7 +267,10 @@ pub(super) fn randomkey(_: &PhpArray, data: Value) -> Reply {
 }
 
 pub(super) fn sentinel(arguments: &PhpArray, data: Value) -> Reply {
-    if !matches!(lower(&at(arguments, 0))?.as_bytes(), b"masters" | b"slaves") {
+    if !matches!(
+        strtolower(&at(arguments, 0))?.as_bytes(),
+        b"masters" | b"slaves"
+    ) {
         return Ok(data);
     }
     let mut servers = array_of(
@@ -348,7 +350,7 @@ pub(super) fn zmpop(_: &PhpArray, data: Value) -> Reply {
         return Ok(php_array![Value::Null].into());
     }
     let mut members = PhpArray::new();
-    let rows = at(&slice(data, 1, None), 0);
+    let rows = at(&data.slice(1, None, false), 0);
     let rows = countable(&rows)?;
     for i in 0..count(rows) {
         let row = at(rows, i);
@@ -374,7 +376,7 @@ pub(super) fn zpop(_: &PhpArray, data: Value) -> Reply {
 
 /// `ZRANGE` and `ZREVRANGE`.
 pub(super) fn zrange(arguments: &PhpArray, data: Value) -> Reply {
-    if arguments.len() >= 4 && upper(&at(arguments, 3))?.as_bytes() == b"WITHSCORES" {
+    if arguments.len() >= 4 && strtoupper(&at(arguments, 3))?.as_bytes() == b"WITHSCORES" {
         return zpop(arguments, data);
     }
     Ok(data)
@@ -384,7 +386,7 @@ pub(super) fn zrange(arguments: &PhpArray, data: Value) -> Reply {
 pub(super) fn zrangebyscore(arguments: &PhpArray, data: Value) -> Reply {
     let mut i = 3;
     while i < count(arguments) {
-        match upper(&at(arguments, i))?.as_bytes() {
+        match strtoupper(&at(arguments, i))?.as_bytes() {
             b"WITHSCORES" => return zpop(arguments, data),
             b"LIMIT" => i += 2,
             _ => {}
