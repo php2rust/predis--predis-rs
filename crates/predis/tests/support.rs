@@ -15,12 +15,15 @@
 
 use std::collections::BTreeSet;
 use std::io::{self, Write as _};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::{env, fmt, thread};
 
 use php_value::{Key, PhpArray, PhpString, Value};
-use predis::{Client, Exception, ExceptionClass, Response};
+use predis::options::OptionValue;
+use predis::{Client, Exception, ExceptionClass, Options, Parameters, Response};
 
+use crate::mock_connection::Shared;
 use crate::recording::array;
 
 /// A list of values: `vals!["a", 1_i64]` is `['a', 1]`.
@@ -78,6 +81,37 @@ pub fn assert_throws<T: fmt::Debug>(
     assert!(error.message.contains(message), "{error}");
 }
 
+/// `$a === $b` for objects.
+pub fn is_same<A: ?Sized, B: ?Sized>(a: &Shared<A>, b: &Shared<B>) -> bool {
+    Arc::as_ptr(a).cast::<()>() == Arc::as_ptr(b).cast()
+}
+
+/// How often something was called.
+#[derive(Debug, Clone, Default)]
+pub struct Counter(Shared<AtomicUsize>);
+
+impl Counter {
+    pub fn add(&self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn count(&self) -> usize {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
+/// A callable that gives the value of an option, as upstream's mock objects
+/// with `__invoke()` do.
+pub fn callable(value: impl Into<OptionValue>) -> (OptionValue, Counter) {
+    let (value, counter) = (value.into(), Counter::default());
+    let calls = counter.clone();
+    let callable = move |_: &Options| {
+        calls.add();
+        Ok(value.clone())
+    };
+    (OptionValue::Callable(Shared::new(callable)), counter)
+}
+
 /// The value of a reply (`$client->get(...)` and the others).
 #[track_caller]
 pub fn reply(response: Result<Response, Exception>) -> Value {
@@ -89,7 +123,7 @@ pub fn reply(response: Result<Response, Exception>) -> Value {
 /// Without it the test is skipped with a line on the standard error, which
 /// the test runner shows for a test that passes too. With
 /// `REDIS_REQUIRE_SERVERS=1` the test fails instead.
-fn address(variable: &str) -> Option<String> {
+pub fn address(variable: &str) -> Option<String> {
     let address = env::var(variable).ok().filter(|value| !value.is_empty());
     if address.is_none() {
         let thread = thread::current();
@@ -117,20 +151,30 @@ fn lock() -> MutexGuard<'static, ()> {
     }
 }
 
-/// The client of a connected test, and the lock that keeps the connected
-/// tests from running together (they flush the same database); `None`
-/// without `REDIS_SERVER_HOST`.
-pub fn client() -> Option<(MutexGuard<'static, ()>, Client)> {
+/// `getParameters($additional)`: the server of `REDIS_SERVER_HOST`, and the
+/// lock that keeps the connected tests from running together (they flush
+/// the same database); `None` without `REDIS_SERVER_HOST`.
+pub fn node_parameters(
+    additional: &[(&str, Value)],
+) -> Option<(MutexGuard<'static, ()>, Parameters)> {
     let host = address("REDIS_SERVER_HOST")?;
     let port = env::var("REDIS_SERVER_PORT").unwrap_or_else(|_| "6379".to_owned());
     let database = env::var("REDIS_SERVER_DBNUM").unwrap_or_else(|_| "15".to_owned());
-    let guard = lock();
-    let parameters = assoc(&[
+    let mut parameters = assoc(&[
+        ("scheme", Value::from("tcp")),
         ("host", Value::from(host)),
         ("port", Value::from(port)),
         ("database", Value::from(database)),
     ]);
-    let client = Client::new(&Value::Array(parameters), &Value::Null).expect("valid parameters");
+    parameters.extend(additional.iter().cloned());
+    Some((lock(), Parameters::new(&parameters)))
+}
+
+/// The client of a connected test; `None` without `REDIS_SERVER_HOST`.
+pub fn client() -> Option<(MutexGuard<'static, ()>, Client)> {
+    let (guard, parameters) = node_parameters(&[])?;
+    let parameters = Value::Array(parameters.to_array().clone());
+    let client = Client::new(&parameters, &Value::Null).expect("valid parameters");
     client.connect().expect("the Redis server answers");
     reply(client.call("FLUSHDB", Vec::new()));
     Some((guard, client))

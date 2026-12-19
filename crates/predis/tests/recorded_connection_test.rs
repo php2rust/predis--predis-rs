@@ -1,0 +1,591 @@
+//! Replays upstream's tests of the aggregate connections, whose nodes are
+//! mock objects: the calls that `oracle/recorders/connection_tests.php`
+//! recorded, on the Rust connections. Each has to do the same with its
+//! nodes, in the same order, and give the same result.
+//!
+//! Upstream: predis/predis tests/Predis/Connection/Cluster/PredisClusterTest.php tests/Predis/Connection/Cluster/RedisClusterTest.php tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php tests/Predis/Connection/Replication/SentinelReplicationTest.php
+
+use std::any::Any;
+use std::time::{Duration, Instant};
+
+use php_value::{Key, PhpArray, Value, ops};
+use predis::cluster::{self, RedisStrategy};
+use predis::command::Command;
+use predis::command::factory::{Factory as _, RedisFactory};
+use predis::connection::cluster::{PredisCluster, RedisCluster, RingNode};
+use predis::connection::replication::{MasterSlaveReplication, SentinelReplication};
+use predis::connection::{
+    AggregateConnection, Connection as _, Factory, Node, Picker, SharedFactory, SharedNode,
+};
+use predis::parameters::Parameters;
+use predis::replication::{ReadOnly, ReplicationStrategy};
+use predis::{Exception, Response};
+
+use crate::mock_connection::{
+    MockFactory, Shared, SharedScript, described, index, json, next, nodes, plain,
+};
+use crate::recording::{array, decoded, ledger_names, member, recording, replay_all, text};
+
+/// The ledger's name of the replay.
+const REPLAY: &str = "crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls";
+
+/// The connection under test.
+enum Aggregate {
+    Predis(PredisCluster),
+    Redis(RedisCluster),
+    MasterSlave(MasterSlaveReplication),
+    Sentinel(SentinelReplication),
+}
+
+/// The arguments of a recorded call.
+struct Arguments<'a> {
+    values: Vec<&'a Value>,
+    script: &'a SharedScript,
+}
+
+impl Arguments<'_> {
+    fn node(&self, at: usize) -> SharedNode {
+        let index = index(array(self.values[at]), "node").unwrap();
+        SharedNode::clone(&self.script.lock().unwrap().nodes[index])
+    }
+
+    fn command(&self) -> Command {
+        let given = array(self.values[0]);
+        let arguments = decoded(member(given, "arguments").unwrap());
+        let arguments = array(&arguments).values().cloned().collect();
+        let id = text(given, "command");
+        if member(given, "raw").is_some() {
+            return Command::raw(&id, arguments);
+        }
+        RedisFactory::new().create(&id, arguments).unwrap()
+    }
+
+    fn string(&self, at: usize) -> String {
+        let string = self.values[at].to_php_string().unwrap();
+        string.to_string_lossy().into_owned()
+    }
+
+    fn int(&self, at: usize) -> i64 {
+        ops::to_int(self.values[at])
+    }
+
+    fn is_true(&self, at: usize) -> bool {
+        self.values[at].is_truthy()
+    }
+
+    fn factory(&self) -> SharedFactory {
+        Shared::new(MockFactory(Shared::clone(self.script)))
+    }
+
+    fn picker(&self) -> Picker {
+        let script = Shared::clone(self.script);
+        Picker::new(move |count| {
+            let pick = next(&script, format!("a choice of {count}"), |event| {
+                index(event, "of") == Some(count)
+            });
+            pick.map_or(0, |event| index(&event, "pick").unwrap())
+        })
+    }
+
+    /// The second argument of `setCommandReadOnly()` and
+    /// `setScriptReadOnly()`.
+    fn read_only(&self) -> ReadOnly {
+        match self.values.get(1) {
+            None | Some(Value::Bool(true)) => ReadOnly::Always,
+            Some(Value::Bool(false)) => ReadOnly::Never,
+            // The closure of testAcceptsCallableToOverrideReadOnlyFlagForCommands.
+            Some(_) => ReadOnly::When(|command| {
+                let first = command.argument(0);
+                first.is_some_and(|first| first.identical(&Value::from("foo")))
+            }),
+        }
+    }
+
+    /// The number of a node in the script.
+    fn describe(&self, node: &SharedNode) -> Value {
+        let script = self.script.lock().unwrap();
+        let mut nodes = script.nodes.iter();
+        let position = nodes.position(|other| SharedNode::ptr_eq(other, node));
+        drop(script);
+        let position = position.expect("a node of the test");
+        described("node", Value::Int(i64::try_from(position).unwrap()))
+    }
+
+    fn describe_any(&self, node: Option<SharedNode>) -> Value {
+        node.map_or(Value::Null, |node| self.describe(&node))
+    }
+
+    fn describe_all(&self, nodes: &[SharedNode]) -> Value {
+        Value::Array(PhpArray::list(nodes.iter().map(|node| self.describe(node))))
+    }
+}
+
+fn no_method(method: &str) -> ! {
+    panic!("no method {method}")
+}
+
+fn describe_reply(reply: Response) -> Value {
+    match reply {
+        Response::Value(value) => value,
+        Response::Status(status) => described("status", Value::from(status.payload())),
+        Response::Error(error) => described("error", Value::from(error.message())),
+    }
+}
+
+fn int(count: usize) -> Value {
+    Value::Int(i64::try_from(count).unwrap())
+}
+
+/// `new SentinelReplication($service, $sentinels, $connectionFactory)`.
+fn sentinel_replication(arguments: &Arguments<'_>) -> SentinelReplication {
+    let sentinels = array(arguments.values[1]).values().map(|sentinel| {
+        let given = plain(sentinel);
+        let object = |name| given.as_array().and_then(|given| member(given, name));
+        if let Some(node) = object("node") {
+            let node = usize::try_from(ops::to_int(node)).unwrap();
+            return Node::from(SharedNode::clone(
+                &arguments.script.lock().unwrap().nodes[node],
+            ));
+        }
+        object("parameters").map_or_else(
+            || Node::from(given.clone()),
+            |parameters| Node::from(Parameters::new(array(parameters))),
+        )
+    });
+    let mut replication = SentinelReplication::new(
+        arguments.string(0),
+        sentinels.collect(),
+        arguments.factory(),
+        ReplicationStrategy::new(),
+    );
+    replication.set_picker(arguments.picker());
+    replication
+}
+
+impl Aggregate {
+    fn new(test: &str, arguments: &Arguments<'_>) -> Self {
+        match test {
+            "PredisClusterTest" => Self::Predis(PredisCluster::default()),
+            "RedisClusterTest" => {
+                let mut cluster = RedisCluster::new(arguments.factory(), None);
+                cluster.set_picker(arguments.picker());
+                Self::Redis(cluster)
+            }
+            "MasterSlaveReplicationTest" => {
+                let mut replication = MasterSlaveReplication::default();
+                replication.set_picker(arguments.picker());
+                Self::MasterSlave(replication)
+            }
+            "SentinelReplicationTest" => Self::Sentinel(sentinel_replication(arguments)),
+            other => panic!("no aggregate for {other}"),
+        }
+    }
+
+    fn aggregate(&self) -> &dyn AggregateConnection {
+        match self {
+            Self::Predis(cluster) => cluster,
+            Self::Redis(cluster) => cluster,
+            Self::MasterSlave(replication) => replication,
+            Self::Sentinel(replication) => replication,
+        }
+    }
+
+    /// `$aggregate->$method(...$arguments)`.
+    fn call(&self, method: &str, arguments: &Arguments<'_>) -> Result<Value, Exception> {
+        let aggregate = self.aggregate();
+        match method {
+            "connect" => aggregate.connect()?,
+            "disconnect" => aggregate.disconnect(),
+            "writeRequest" => aggregate.write_request(&arguments.command())?,
+            "add" => aggregate.add(arguments.node(0)),
+            "isConnected" => return Ok(aggregate.is_connected().into()),
+            "readResponse" => {
+                return aggregate
+                    .read_response(&arguments.command())
+                    .map(describe_reply);
+            }
+            "executeCommand" => {
+                return aggregate.execute(&arguments.command()).map(describe_reply);
+            }
+            "remove" => return Ok(aggregate.remove(&*arguments.node(0)).into()),
+            "getConnectionByCommand" => {
+                let connection = aggregate.connection_by_command(&arguments.command())?;
+                return Ok(arguments.describe(&connection));
+            }
+            "getConnectionById" => {
+                let connection = aggregate.connection_by_id(&arguments.string(0));
+                return Ok(arguments.describe_any(connection));
+            }
+            "getIterator" => {
+                let nodes = aggregate.as_cluster().unwrap().nodes()?;
+                return Ok(arguments.describe_all(&nodes));
+            }
+            _ => {
+                return match self {
+                    Self::Predis(cluster) => predis_cluster(cluster, method, arguments),
+                    Self::Redis(cluster) => redis_cluster(cluster, method, arguments),
+                    Self::MasterSlave(replication) => master_slave(replication, method, arguments),
+                    Self::Sentinel(replication) => sentinel(replication, method, arguments),
+                };
+            }
+        }
+        Ok(Value::Null)
+    }
+
+    /// A call on `getSlotMap()` or `getReplicationStrategy()`.
+    fn call_part(&self, method: &str, arguments: &Arguments<'_>) -> Result<Value, Exception> {
+        let mut strategy = match self {
+            Self::Redis(cluster) => return slot_map(cluster, method, arguments),
+            Self::MasterSlave(replication) => replication.strategy(),
+            Self::Sentinel(replication) => replication.strategy(),
+            Self::Predis(_) => no_method(method),
+        };
+        let name = arguments.string(0);
+        match method {
+            "setCommandReadOnly" => strategy.set_command_read_only(&name, arguments.read_only()),
+            "setScriptReadOnly" => {
+                strategy.set_script_read_only(name.as_bytes(), arguments.read_only());
+            }
+            _ => no_method(method),
+        }
+        Ok(Value::Null)
+    }
+}
+
+fn predis_cluster(
+    cluster: &PredisCluster,
+    method: &str,
+    arguments: &Arguments<'_>,
+) -> Result<Value, Exception> {
+    let node = match method {
+        "count" => return Ok(int(cluster.count())),
+        "getConnectionByAlias" => cluster.connection_by_alias(&arguments.string(0)),
+        "getConnectionBySlot" => {
+            cluster.connection_by_slot(u32::try_from(arguments.int(0)).unwrap())?
+        }
+        "getConnectionByKey" => cluster.connection_by_key(arguments.string(0).as_bytes())?,
+        _ => no_method(method),
+    };
+    Ok(arguments.describe_any(node))
+}
+
+fn redis_cluster(
+    cluster: &RedisCluster,
+    method: &str,
+    arguments: &Arguments<'_>,
+) -> Result<Value, Exception> {
+    match method {
+        "count" => return Ok(int(cluster.count())),
+        "removeById" => return Ok(cluster.remove_by_id(&arguments.string(0)).into()),
+        "getConnectionBySlot" => {
+            let connection = cluster.connection_by_slot(arguments.int(0))?;
+            return Ok(arguments.describe(&connection));
+        }
+        "getRetryInterval" => {
+            return Ok(int(usize::try_from(cluster.retry_interval()).unwrap()));
+        }
+        "useClusterSlots" => cluster.use_cluster_slots(arguments.is_true(0)),
+        "setRetryLimit" => cluster.set_retry_limit(arguments.int(0)),
+        "setRetryInterval" => {
+            cluster.set_retry_interval(u64::try_from(arguments.int(0)).unwrap());
+        }
+        "askSlotMap" => cluster.ask_slot_map(None)?,
+        "buildSlotMap" => cluster.build_slot_map()?,
+        _ => no_method(method),
+    }
+    Ok(Value::Null)
+}
+
+/// The calls on `getSlotMap()`.
+fn slot_map(
+    cluster: &RedisCluster,
+    method: &str,
+    arguments: &Arguments<'_>,
+) -> Result<Value, Exception> {
+    let mut slot_map = cluster.slot_map();
+    Ok(match method {
+        "setSlots" => {
+            let (first, last) = (arguments.int(0), arguments.int(1));
+            slot_map.set_slots(first, last, arguments.string(2))?;
+            Value::Null
+        }
+        "toArray" => Value::Array(slot_map.to_array()),
+        "count" => Value::Int(slot_map.count()),
+        _ => no_method(method),
+    })
+}
+
+fn master_slave(
+    replication: &MasterSlaveReplication,
+    method: &str,
+    arguments: &Arguments<'_>,
+) -> Result<Value, Exception> {
+    match method {
+        "setConnectionFactory" => replication.set_connection_factory(arguments.factory()),
+        "setAutoDiscovery" => replication.set_auto_discovery(arguments.is_true(0))?,
+        "discover" => replication.discover()?,
+        "getConnectionByAlias" => {
+            let connection = replication.connection_by_alias(&arguments.string(0));
+            return Ok(arguments.describe_any(connection));
+        }
+        "getConnectionByRole" => {
+            let connection = replication.connection_by_role(&arguments.string(0));
+            return Ok(arguments.describe_any(connection));
+        }
+        _ => return replicas(replication, method, arguments),
+    }
+    Ok(Value::Null)
+}
+
+fn sentinel(
+    replication: &SentinelReplication,
+    method: &str,
+    arguments: &Arguments<'_>,
+) -> Result<Value, Exception> {
+    match method {
+        "setRetryWait" => replication.set_retry_wait(ops::to_float(arguments.values[0])),
+        "updateSentinels" => replication.update_sentinels()?,
+        "querySentinel" => replication.query_sentinel()?,
+        "getConnectionByRole" => {
+            let connection = replication.connection_by_role(&arguments.string(0))?;
+            return Ok(arguments.describe_any(connection));
+        }
+        "getSentinelConnection" => {
+            return Ok(arguments.describe(&replication.sentinel_connection()?));
+        }
+        "sentinels" => {
+            let sentinels = replication.sentinels().into_iter();
+            let sentinels = sentinels.map(|sentinel| match sentinel {
+                Node::Description(value) => value,
+                Node::Parameters(parameters) => {
+                    described("parameters", Value::Array(parameters.to_array().clone()))
+                }
+                Node::Connection(connection) => arguments.describe(&connection),
+            });
+            return Ok(Value::Array(PhpArray::list(sentinels)));
+        }
+        _ => return replicas(replication, method, arguments),
+    }
+    Ok(Value::Null)
+}
+
+/// The methods of `ReplicationInterface`.
+fn replicas(
+    aggregate: &dyn AggregateConnection,
+    method: &str,
+    arguments: &Arguments<'_>,
+) -> Result<Value, Exception> {
+    let replication = aggregate.as_replication().unwrap();
+    let node = match method {
+        "switchTo" => {
+            replication.switch_to(&arguments.node(0))?;
+            None
+        }
+        "switchToMaster" => {
+            replication.switch_to_master()?;
+            None
+        }
+        "switchToSlave" => {
+            replication.switch_to_slave()?;
+            None
+        }
+        "getCurrent" => replication.current(),
+        "getMaster" => replication.master()?,
+        "getSlaves" => return Ok(arguments.describe_all(&replication.slaves()?)),
+        _ => no_method(method),
+    };
+    Ok(arguments.describe_any(node))
+}
+
+/// Whether the call had PHP's outcome.
+fn is_outcome(
+    script: &SharedScript,
+    call: &PhpArray,
+    actual: &Result<Value, Exception>,
+) -> Result<(), String> {
+    let is_same = match (actual, member(call, "throws").map(array)) {
+        (Ok(actual), None) => {
+            let expected = member(call, "returns").unwrap();
+            plain(expected).identical(actual)
+        }
+        (Err(e), Some(thrown)) => {
+            let nodes = script.lock().unwrap().nodes.clone();
+            let is_same_node = match (index(thrown, "node"), &e.connection) {
+                (None, None) => true,
+                (Some(index), Some(node)) => SharedNode::ptr_eq(&nodes[index], node),
+                _ => false,
+            };
+            text(thrown, "class") == e.class.name()
+                && text(thrown, "message") == e.message
+                && is_same_node
+        }
+        _ => false,
+    };
+    if is_same {
+        return Ok(());
+    }
+    Err(format!("PHP: {}\n    Rust: {actual:?}", json(call)))
+}
+
+/// Makes a recorded call on the last aggregate or the one that it names.
+fn replay_call(
+    test: &str,
+    call: &PhpArray,
+    script: &SharedScript,
+    aggregates: &mut Vec<Aggregate>,
+) -> Result<(), String> {
+    let method = text(call, "call");
+    let returns = member(call, "returns").and_then(Value::as_array);
+    if returns.is_some_and(|value| member(value, "object").is_some()) {
+        // getSlotMap() and getReplicationStrategy(): the next calls are on
+        // the object.
+        return Ok(());
+    }
+    let events = member(call, "events").map(array).into_iter();
+    let events = events.flat_map(PhpArray::values);
+    script.lock().unwrap().events = events.map(|event| array(event).clone()).collect();
+    let arguments = Arguments {
+        values: array(member(call, "with").unwrap()).values().collect(),
+        script,
+    };
+    let start = Instant::now();
+    let actual = if method == "__construct" {
+        aggregates.push(Aggregate::new(test, &arguments));
+        Ok(Value::Null)
+    } else {
+        let aggregate = &aggregates[index(call, "on").unwrap()];
+        if member(call, "part").is_some() {
+            aggregate.call_part(&method, &arguments)
+        } else {
+            aggregate.call(&method, &arguments)
+        }
+    };
+    if let Some(seconds) = member(call, "seconds") {
+        let difference = start.elapsed().as_secs_f64() - ops::to_float(seconds);
+        if difference.abs() > 1.0 {
+            return Err(format!("{difference} seconds more than PHP"));
+        }
+    }
+    script.lock().unwrap().finish()?;
+    is_outcome(script, call, &actual)
+}
+
+fn replay(case: &PhpArray) -> Result<(), String> {
+    let script = SharedScript::default();
+    let parameters = array(member(case, "nodes").unwrap()).values();
+    let parameters = parameters.map(|parameters| Parameters::new(array(&plain(parameters))));
+    let nodes = nodes(&script, parameters);
+    script.lock().unwrap().nodes = nodes;
+    let file = text(case, "file");
+    let test = file.rsplit('/').next().unwrap().trim_end_matches(".php");
+    let mut aggregates = Vec::new();
+    for (number, call) in array(member(case, "calls").unwrap()).values().enumerate() {
+        let call = array(call);
+        replay_call(test, call, &script, &mut aggregates)
+            .map_err(|problem| format!("call {number}, {}(): {problem}", text(call, "call")))?;
+    }
+    // The nodes and the script have one another.
+    script.lock().unwrap().nodes.clear();
+    Ok(())
+}
+
+#[test]
+fn replays_upstreams_calls() {
+    replay_all(&recording("connection"), replay);
+}
+
+#[test]
+fn the_ledger_names_the_recorded_tests() {
+    ledger_names(&["connection"], REPLAY);
+}
+
+fn factory() -> SharedFactory {
+    Shared::new(Factory::new())
+}
+
+/// `PredisClusterTest`.
+#[test]
+fn testExposesCommandHashStrategy() {
+    let cluster = PredisCluster::default();
+    let strategy = cluster.strategy();
+    let strategy: &dyn Any = &*strategy;
+    assert!(strategy.is::<cluster::PredisStrategy<cluster::HashRing<RingNode>>>());
+}
+
+/// `RedisClusterTest`.
+#[test]
+fn testAcceptsCustomConnectionFactory() {
+    let factory = factory();
+    let cluster = RedisCluster::new(SharedFactory::clone(&factory), None);
+    assert!(SharedFactory::ptr_eq(&factory, cluster.factory()));
+}
+
+#[test]
+fn testUsesRedisClusterStrategyByDefault() {
+    let cluster = RedisCluster::new(factory(), None);
+    let strategy: &dyn Any = cluster.strategy();
+    assert!(strategy.is::<RedisStrategy>());
+}
+
+#[derive(Debug)]
+struct OneSlot;
+
+impl cluster::Strategy for OneSlot {
+    fn slot(&self, _command: &Command) -> Result<Option<u32>, Exception> {
+        Ok(Some(1))
+    }
+
+    fn slot_by_key(&self, _key: &[u8]) -> Result<u32, Exception> {
+        Ok(1)
+    }
+}
+
+#[test]
+fn testAcceptsCustomClusterStrategy() {
+    let cluster = RedisCluster::new(factory(), Some(Box::new(OneSlot)));
+    let strategy: &dyn Any = cluster.strategy();
+    assert!(strategy.is::<OneSlot>());
+}
+
+/// A strategy that differs from the default one.
+fn strategy() -> ReplicationStrategy {
+    let mut strategy = ReplicationStrategy::new();
+    strategy.set_command_read_only("SET", ReadOnly::Always);
+    strategy
+}
+
+/// Whether the strategy is the one of [`strategy`].
+fn is_given(strategy: &ReplicationStrategy) -> bool {
+    let command = Command::raw("SET", Vec::new());
+    strategy.is_read_operation(&command).unwrap()
+}
+
+/// `MasterSlaveReplicationTest`.
+#[test]
+fn testExposesReplicationStrategy() {
+    let replication = MasterSlaveReplication::default();
+    assert!(!is_given(&replication.strategy()));
+    let replication = MasterSlaveReplication::new(strategy());
+    assert!(is_given(&replication.strategy()));
+}
+
+/// `SentinelReplicationTest`.
+#[test]
+fn testMethodGetReplicationStrategyReturnsInstance() {
+    let sentinels = vec![Node::from("tcp://127.0.0.1:5381?role=sentinel")];
+    let replication = SentinelReplication::new("svc", sentinels, factory(), strategy());
+    assert!(is_given(&replication.strategy()));
+}
+
+/// The time of `setRetryInterval()` is in milliseconds, and doubles.
+#[test]
+fn waits_longer_before_each_retry() {
+    let cluster = RedisCluster::new(factory(), None);
+    cluster.set_retry_interval(20);
+    cluster.set_retry_limit(2);
+    let start = Instant::now();
+    let error = cluster.execute(&Command::raw("GET", vec!["key".into()]));
+    let message = error.unwrap_err().message;
+    assert_eq!("No connections available in the pool", message);
+    assert!(start.elapsed() >= Duration::from_millis(20 + 40 + 80));
+}
