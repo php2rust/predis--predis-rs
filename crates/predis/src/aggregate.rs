@@ -810,7 +810,7 @@ impl SentinelReplication {
         Ok(Self {
             service: service.to_owned(),
             defaults,
-            strategy: ReplicationStrategy,
+            strategy: ReplicationStrategy::new(),
             state: Mutex::new(SentinelState {
                 sentinels,
                 sentinel_timeout: 0.100,

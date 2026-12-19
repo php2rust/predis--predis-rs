@@ -258,7 +258,7 @@ impl Command {
 }
 
 /// `sha1($text)`.
-fn sha1(text: &[u8]) -> PhpString {
+pub(crate) fn sha1(text: &[u8]) -> PhpString {
     let hash = Sha1::digest(text);
     let hex = hash.iter().fold(String::new(), |mut hex, byte| {
         // Writing to a string does not fail.
