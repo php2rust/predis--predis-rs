@@ -1,158 +1,17 @@
 //! Port of tests/Predis/Cluster/RedisStrategyTest.php.
 //!
 //! Upstream's commands come from the command factory; here they are raw
-//! commands with the arguments the factory would give (the port
-//! registers only the commands symfony/cache sends). `testKeysForScriptCommand`
-//! needs `ScriptCommand`, which is not ported.
+//! commands with the arguments that the factory would give.
 //!
 //! Upstream: predis/predis tests/Predis/Cluster/RedisStrategyTest.php
 
-use php_value::Value;
+use php_value::{PhpArray, Value};
 use predis::cluster::{Handler, RedisStrategy};
+use predis::command::Definition;
 use predis::{Command, ExceptionClass};
 
-/// `getExpectedCommands()`: each command and the kind of its keys.
-const EXPECTED_COMMANDS: &[(&str, &str)] = &[
-    // commands operating on the key space
-    ("EXISTS", "keys-all"),
-    ("DEL", "keys-all"),
-    ("TYPE", "keys-first"),
-    ("EXPIRE", "keys-first"),
-    ("EXPIREAT", "keys-first"),
-    ("PERSIST", "keys-first"),
-    ("PEXPIRE", "keys-first"),
-    ("PEXPIREAT", "keys-first"),
-    ("TTL", "keys-first"),
-    ("PTTL", "keys-first"),
-    ("SORT", "keys-first"),
-    ("DUMP", "keys-first"),
-    ("RESTORE", "keys-first"),
-    ("FLUSHDB", "keys-fake"),
-    // commands operating on string values
-    ("APPEND", "keys-first"),
-    ("DECR", "keys-first"),
-    ("DECRBY", "keys-first"),
-    ("GET", "keys-first"),
-    ("GETBIT", "keys-first"),
-    ("MGET", "keys-all"),
-    ("SET", "keys-first"),
-    ("GETRANGE", "keys-first"),
-    ("GETSET", "keys-first"),
-    ("INCR", "keys-first"),
-    ("INCRBY", "keys-first"),
-    ("INCRBYFLOAT", "keys-first"),
-    ("SETBIT", "keys-first"),
-    ("SETEX", "keys-first"),
-    ("MSET", "keys-interleaved"),
-    ("MSETNX", "keys-interleaved"),
-    ("SETNX", "keys-first"),
-    ("SETRANGE", "keys-first"),
-    ("STRLEN", "keys-first"),
-    ("SUBSTR", "keys-first"),
-    ("BITOP", "keys-bitop"),
-    ("BITCOUNT", "keys-first"),
-    ("BITFIELD", "keys-first"),
-    // commands operating on lists
-    ("LINSERT", "keys-first"),
-    ("LINDEX", "keys-first"),
-    ("LLEN", "keys-first"),
-    ("LPOP", "keys-first"),
-    ("RPOP", "keys-first"),
-    ("RPOPLPUSH", "keys-all"),
-    ("BLPOP", "keys-blockinglist"),
-    ("BRPOP", "keys-blockinglist"),
-    ("BRPOPLPUSH", "keys-blockinglist"),
-    ("LPUSH", "keys-first"),
-    ("LPUSHX", "keys-first"),
-    ("RPUSH", "keys-first"),
-    ("RPUSHX", "keys-first"),
-    ("LRANGE", "keys-first"),
-    ("LREM", "keys-first"),
-    ("LSET", "keys-first"),
-    ("LTRIM", "keys-first"),
-    // commands operating on sets
-    ("SADD", "keys-first"),
-    ("SCARD", "keys-first"),
-    ("SDIFF", "keys-all"),
-    ("SDIFFSTORE", "keys-all"),
-    ("SINTER", "keys-all"),
-    ("SINTERSTORE", "keys-all"),
-    ("SUNION", "keys-all"),
-    ("SUNIONSTORE", "keys-all"),
-    ("SISMEMBER", "keys-first"),
-    ("SMEMBERS", "keys-first"),
-    ("SSCAN", "keys-first"),
-    ("SPOP", "keys-first"),
-    ("SRANDMEMBER", "keys-first"),
-    ("SREM", "keys-first"),
-    // commands operating on sorted sets
-    ("ZADD", "keys-first"),
-    ("ZCARD", "keys-first"),
-    ("ZCOUNT", "keys-first"),
-    ("ZINCRBY", "keys-first"),
-    ("ZINTERSTORE", "keys-zaggregated"),
-    ("ZRANGE", "keys-first"),
-    ("ZRANGEBYSCORE", "keys-first"),
-    ("ZRANK", "keys-first"),
-    ("ZREM", "keys-first"),
-    ("ZREMRANGEBYRANK", "keys-first"),
-    ("ZREMRANGEBYSCORE", "keys-first"),
-    ("ZREVRANGE", "keys-first"),
-    ("ZREVRANGEBYSCORE", "keys-first"),
-    ("ZREVRANK", "keys-first"),
-    ("ZSCORE", "keys-first"),
-    ("ZUNIONSTORE", "keys-zaggregated"),
-    ("ZSCAN", "keys-first"),
-    ("ZLEXCOUNT", "keys-first"),
-    ("ZRANGEBYLEX", "keys-first"),
-    ("ZREMRANGEBYLEX", "keys-first"),
-    ("ZREVRANGEBYLEX", "keys-first"),
-    // commands operating on hashes
-    ("HDEL", "keys-first"),
-    ("HEXISTS", "keys-first"),
-    ("HGET", "keys-first"),
-    ("HGETALL", "keys-first"),
-    ("HMGET", "keys-first"),
-    ("HMSET", "keys-first"),
-    ("HINCRBY", "keys-first"),
-    ("HINCRBYFLOAT", "keys-first"),
-    ("HKEYS", "keys-first"),
-    ("HLEN", "keys-first"),
-    ("HSET", "keys-first"),
-    ("HSETNX", "keys-first"),
-    ("HVALS", "keys-first"),
-    ("HSCAN", "keys-first"),
-    ("HSTRLEN", "keys-first"),
-    // commands operating on HyperLogLog
-    ("PFADD", "keys-first"),
-    ("PFCOUNT", "keys-all"),
-    ("PFMERGE", "keys-all"),
-    // scripting
-    ("EVAL", "keys-script"),
-    ("EVALSHA", "keys-script"),
-    ("EVAL_RO", "keys-script-ro"),
-    ("EVALSHA_RO", "keys-script-ro"),
-    // server
-    ("INFO", "keys-fake"),
-    // commands performing geospatial operations
-    ("GEOADD", "keys-first"),
-    ("GEOHASH", "keys-first"),
-    ("GEOPOS", "keys-first"),
-    ("GEODIST", "keys-first"),
-    ("GEORADIUS", "keys-georadius"),
-    ("GEORADIUSBYMEMBER", "keys-georadius"),
-    // cluster
-    ("CLUSTER", "keys-fake"),
-];
-
-/// `getExpectedCommands($type)`.
-fn expected_commands(kind: &str) -> Vec<&'static str> {
-    EXPECTED_COMMANDS
-        .iter()
-        .filter(|(_, k)| *k == kind)
-        .map(|(id, _)| *id)
-        .collect()
-}
+use crate::cluster_commands::{EXPECTED_COMMANDS, expected_commands};
+use crate::support::vals;
 
 /// `$commands->create($id, $arguments)`.
 fn command(id: &str, arguments: &[Value]) -> Command {
@@ -337,6 +196,18 @@ fn testKeysForEvalReadOnlyCommand() {
         let arguments = [s("%SCRIPT%"), Value::Int(1), s("key:1"), s("value1")];
         assert!(strategy.slot(&command(id, &arguments)).is_some(), "{id}");
     }
+}
+
+#[test]
+fn testKeysForScriptCommand() {
+    // getScript() is called once and getKeysCount() twice: both are
+    // constants of the class here
+    let class = Definition::script("Mock_ScriptCommand", "return true", 1);
+    let mut command = Command::new(class);
+    command
+        .set_arguments(PhpArray::list(vals!["key:1", "value1"]))
+        .unwrap();
+    assert!(RedisStrategy::new().slot(&command).is_some());
 }
 
 #[test]

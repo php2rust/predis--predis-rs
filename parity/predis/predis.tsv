@@ -1,6 +1,6 @@
 # predis/predis at 07105e050622ed80bd60808367ced9e379f31530: upstream test	method	status	rust test
-tests/Predis/ClientExceptionTest.php	ClientExceptionTest::testExceptionClass	pending	
-tests/Predis/ClientExceptionTest.php	ClientExceptionTest::testExceptionMessage	pending	
+tests/Predis/ClientExceptionTest.php	ClientExceptionTest::testExceptionClass	ported	crates/predis/tests/client_exception_test.rs::testExceptionClass
+tests/Predis/ClientExceptionTest.php	ClientExceptionTest::testExceptionMessage	ported	crates/predis/tests/client_exception_test.rs::testExceptionMessage
 tests/Predis/ClientTest.php	ClientTest::testAggregateOptionDoesNotTriggerAggregationInClient	pending	
 tests/Predis/ClientTest.php	ClientTest::testCallingRedisCommandExecutesInstanceOfCommand	pending	
 tests/Predis/ClientTest.php	ClientTest::testCallingRedisCommandReturnsErrorResponseOnRedisError	pending	
@@ -65,48 +65,48 @@ tests/Predis/ClientTest.php	ClientTest::testThrowsExceptionOnNonRegisteredRedisC
 tests/Predis/ClientTest.php	ClientTest::testTransactionWithArrayAndCallableExecutesMultiExec	pending	
 tests/Predis/ClientTest.php	ClientTest::testTransactionWithArrayReturnsMultiExecTransactionWithOptions	pending	
 tests/Predis/ClientTest.php	ClientTest::testTransactionWithoutArgumentsReturnsMultiExec	pending	
-tests/Predis/Cluster/Distributor/EmptyRingExceptionTest.php	EmptyRingExceptionTest::testExceptionMessage	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testCallbackToGetNodeHash	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testEmptyRingThrowsException	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testGetByHash	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testGetBySlot	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testGetByValue	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testHash	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testMultipleNodesInRing	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testRemoveOnEmptyRingDoesNotThrowException	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testSingleNodeInRing	pending	
-tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testSubsequendAddAndRemoveFromRing	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testCallbackToGetNodeHash	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testEmptyRingThrowsException	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testGetByHash	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testGetBySlot	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testGetByValue	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testHash	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testMultipleNodesInRing	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testRemoveOnEmptyRingDoesNotThrowException	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testSingleNodeInRing	pending	
-tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testSubsequendAddAndRemoveFromRing	pending	
-tests/Predis/Cluster/Hash/CRC16Test.php	CRC16Test::testHashGeneration	pending	
-tests/Predis/Cluster/Hash/CRC16Test.php	CRC16Test::testHashGenerationWithIntegerValues	pending	
+tests/Predis/Cluster/Distributor/EmptyRingExceptionTest.php	EmptyRingExceptionTest::testExceptionMessage	ported	crates/predis/tests/empty_ring_exception_test.rs::testExceptionMessage
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testCallbackToGetNodeHash	ported	crates/predis/tests/hash_ring_test.rs::testCallbackToGetNodeHash
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testEmptyRingThrowsException	ported	crates/predis/tests/hash_ring_test.rs::testEmptyRingThrowsException
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testGetByHash	ported	crates/predis/tests/hash_ring_test.rs::testGetByHash
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testGetBySlot	ported	crates/predis/tests/hash_ring_test.rs::testGetBySlot
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testGetByValue	ported	crates/predis/tests/hash_ring_test.rs::testGetByValue
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testHash	ported	crates/predis/tests/hash_ring_test.rs::testHash
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testMultipleNodesInRing	ported	crates/predis/tests/hash_ring_test.rs::testMultipleNodesInRing
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testRemoveOnEmptyRingDoesNotThrowException	ported	crates/predis/tests/hash_ring_test.rs::testRemoveOnEmptyRingDoesNotThrowException
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testSingleNodeInRing	ported	crates/predis/tests/hash_ring_test.rs::testSingleNodeInRing
+tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testSubsequendAddAndRemoveFromRing	ported	crates/predis/tests/hash_ring_test.rs::testSubsequendAddAndRemoveFromRing
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testCallbackToGetNodeHash	ported	crates/predis/tests/hash_ring_test.rs::testCallbackToGetNodeHash
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testEmptyRingThrowsException	ported	crates/predis/tests/hash_ring_test.rs::testEmptyRingThrowsException
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testGetByHash	ported	crates/predis/tests/hash_ring_test.rs::testGetByHash
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testGetBySlot	ported	crates/predis/tests/hash_ring_test.rs::testGetBySlot
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testGetByValue	ported	crates/predis/tests/hash_ring_test.rs::testGetByValue
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testHash	ported	crates/predis/tests/hash_ring_test.rs::testHash
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testMultipleNodesInRing	ported	crates/predis/tests/hash_ring_test.rs::testMultipleNodesInRing
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testRemoveOnEmptyRingDoesNotThrowException	ported	crates/predis/tests/hash_ring_test.rs::testRemoveOnEmptyRingDoesNotThrowException
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testSingleNodeInRing	ported	crates/predis/tests/hash_ring_test.rs::testSingleNodeInRing
+tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testSubsequendAddAndRemoveFromRing	ported	crates/predis/tests/hash_ring_test.rs::testSubsequendAddAndRemoveFromRing
+tests/Predis/Cluster/Hash/CRC16Test.php	CRC16Test::testHashGeneration	ported	crates/predis/tests/crc16_test.rs::testHashGeneration
+tests/Predis/Cluster/Hash/CRC16Test.php	CRC16Test::testHashGenerationWithIntegerValues	ported	crates/predis/tests/crc16_test.rs::testHashGenerationWithIntegerValues
 tests/Predis/Cluster/Hash/PhpiredisCRC16Test.php	PhpiredisCRC16Test::testHashGeneration	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testAllKeysCommands	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testFakeKeyCommandsWithOneKey	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testFirstKeyCommands	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testInterleavedKeysCommands	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForBitOpCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForBlockingListCommands	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForEvalCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForEvalReadOnlyCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForGeoradiusByMemberCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForGeoradiusCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForScriptCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForSortCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForZsetAggregationCommands	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testReturnsNullOnUnsupportedCommand	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSettingCustomCommandHandler	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSupportedCommands	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSupportsKeyTags	pending	
-tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testUnsettingCommandHandler	pending	
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testAllKeysCommands	ported	crates/predis/tests/predis_strategy_test.rs::testAllKeysCommands
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testFakeKeyCommandsWithOneKey	ported	crates/predis/tests/predis_strategy_test.rs::testFakeKeyCommandsWithOneKey
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testFirstKeyCommands	ported	crates/predis/tests/predis_strategy_test.rs::testFirstKeyCommands
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testInterleavedKeysCommands	ported	crates/predis/tests/predis_strategy_test.rs::testInterleavedKeysCommands
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForBitOpCommand	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForBitOpCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForBlockingListCommands	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForBlockingListCommands
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForEvalCommand	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForEvalCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForEvalReadOnlyCommand	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForEvalReadOnlyCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForGeoradiusByMemberCommand	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForGeoradiusByMemberCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForGeoradiusCommand	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForGeoradiusCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForScriptCommand	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForScriptCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForSortCommand	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForSortCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testKeysForZsetAggregationCommands	ported	crates/predis/tests/predis_strategy_test.rs::testKeysForZsetAggregationCommands
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testReturnsNullOnUnsupportedCommand	ported	crates/predis/tests/predis_strategy_test.rs::testReturnsNullOnUnsupportedCommand
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSettingCustomCommandHandler	ported	crates/predis/tests/predis_strategy_test.rs::testSettingCustomCommandHandler
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSupportedCommands	ported	crates/predis/tests/predis_strategy_test.rs::testSupportedCommands
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testSupportsKeyTags	ported	crates/predis/tests/predis_strategy_test.rs::testSupportsKeyTags
+tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testUnsettingCommandHandler	ported	crates/predis/tests/predis_strategy_test.rs::testUnsettingCommandHandler
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testAllKeysCommandsWithMoreKeys	ported	crates/predis/tests/redis_strategy_test.rs::testAllKeysCommandsWithMoreKeys
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testAllKeysCommandsWithOneKey	ported	crates/predis/tests/redis_strategy_test.rs::testAllKeysCommandsWithOneKey
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testFakeKeyCommandsWithOneKey	ported	crates/predis/tests/redis_strategy_test.rs::testFakeKeyCommandsWithOneKey
@@ -119,7 +119,7 @@ tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForEvalCom
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForEvalReadOnlyCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForEvalReadOnlyCommand
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForGeoradiusByMemberCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForGeoradiusByMemberCommand
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForGeoradiusCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForGeoradiusCommand
-tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForScriptCommand	pending	
+tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForScriptCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForScriptCommand
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testKeysForSortCommand	ported	crates/predis/tests/redis_strategy_test.rs::testKeysForSortCommand
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testReturnsNullOnUnsupportedCommand	ported	crates/predis/tests/redis_strategy_test.rs::testReturnsNullOnUnsupportedCommand
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSettingCustomCommandHandler	ported	crates/predis/tests/redis_strategy_test.rs::testSettingCustomCommandHandler
@@ -127,81 +127,81 @@ tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSupportedComma
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testSupportsKeyTags	ported	crates/predis/tests/redis_strategy_test.rs::testSupportsKeyTags
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testThrowsExceptionOnGetDistributorMethod	ported	crates/predis/tests/redis_strategy_test.rs::testThrowsExceptionOnGetDistributorMethod
 tests/Predis/Cluster/RedisStrategyTest.php	RedisStrategyTest::testUnsettingCommandHandler	ported	crates/predis/tests/redis_strategy_test.rs::testUnsettingCommandHandler
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testCountReturnsAssignedSlotsInSlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testCountReturnsZeroOnEmptySlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetIteratorReturnsIteratorOverSlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetNodesReturnsArrayOfNodesInSlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetNodesReturnsEmptyArrayOnEmptySlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsReturnsDictionaryOfSlotsWithAssignedNodes	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotRange	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsThrowsExceptionOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsEmptyReturnsFalseOnNonEmptySlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsEmptyReturnsTrueOnEmptySlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidRangeReturnsFalseOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidRangeReturnsTrueOnValidSlotRange	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidReturnsFalseOnInvalidSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidReturnsTrueOnValidSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetExistsReturnsFalseOnAssignedSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetExistsReturnsFalseOnInvalidSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetExistsReturnsTrueOnAssignedSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetGetReturnsNodeOfAssignedSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetGetReturnsNullOnInvalidSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetGetReturnsNullOnUnassignedSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetSetAssignsNodeToSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetSetCastsValueToString	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetSetThrowsExceptionOnInvalidSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetUnsetDoesNotDoAnythingOnUnassignedSlot	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetUnsetRemovesSlotAssignment	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testResetEmptiesSlotMap	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsAssignsSingleSlotWhenFirstAndLastSlotMatch	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsAssignsSpecifiedNodeToSlotRange	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsCastsValueToString	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsOverwritesSlotRange	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsThrowsExceptionOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testToArrayReturnsEmptyArrayOnEmptySlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testCountReturnsAssignedSlotsInSlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testCountReturnsZeroOnEmptySlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetIteratorReturnsIteratorOverSlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetNodesReturnsArrayOfNodesInSlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetNodesReturnsEmptyArrayOnEmptySlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsReturnsDictionaryOfSlotsWithAssignedNodes	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotRange	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsThrowsExceptionOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsEmptyReturnsFalseOnNonEmptySlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsEmptyReturnsTrueOnEmptySlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidRangeReturnsFalseOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidRangeReturnsTrueOnValidSlotRange	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidReturnsFalseOnInvalidSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidReturnsTrueOnValidSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetExistsReturnsFalseOnAssignedSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetExistsReturnsFalseOnInvalidSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetExistsReturnsTrueOnAssignedSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetGetReturnsNodeOfAssignedSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetGetReturnsNullOnInvalidSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetGetReturnsNullOnUnassignedSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetSetAssignsNodeToSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetSetCastsValueToString	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetSetThrowsExceptionOnInvalidSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetUnsetDoesNotDoAnythingOnUnassignedSlot	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetUnsetRemovesSlotAssignment	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testResetEmptiesSlotMap	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsAssignsSingleSlotWhenFirstAndLastSlotMatch	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsAssignsSpecifiedNodeToSlotRange	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsCastsValueToString	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsOverwritesSlotRange	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsThrowsExceptionOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testToArrayReturnsEmptyArrayOnEmptySlotMap	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testConstructorThrowExceptionOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testCount	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testHasIntersectionWith	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testHasSlot	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testIsValidRangeReturnsFalseOnInvalidSlotRange	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testIsValidRangeReturnsTrueOnValidSlotRange	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testMaxSlotsEquals16383	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testPropertySetters	pending	
-tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testToArray	pending	
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testCountReturnsAssignedSlotsInSlotMap	ported	crates/predis/tests/slot_map_test.rs::testCountReturnsAssignedSlotsInSlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testCountReturnsZeroOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testCountReturnsZeroOnEmptySlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetIteratorReturnsIteratorOverSlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetIteratorReturnsIteratorOverSlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetNodesReturnsArrayOfNodesInSlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetNodesReturnsArrayOfNodesInSlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetNodesReturnsEmptyArrayOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetNodesReturnsEmptyArrayOnEmptySlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsReturnsDictionaryOfSlotsWithAssignedNodes	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsReturnsDictionaryOfSlotsWithAssignedNodes
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsReturnsEmptyArrayOnEmptySlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotRange	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsReturnsEmptyArrayOnEmptySlotRange
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testGetSlotsThrowsExceptionOnInvalidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsThrowsExceptionOnInvalidSlotRange
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsEmptyReturnsFalseOnNonEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testIsEmptyReturnsFalseOnNonEmptySlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsEmptyReturnsTrueOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testIsEmptyReturnsTrueOnEmptySlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidRangeReturnsFalseOnInvalidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testIsValidRangeReturnsFalseOnInvalidSlotRange
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidRangeReturnsTrueOnValidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testIsValidRangeReturnsTrueOnValidSlotRange
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidReturnsFalseOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testIsValidReturnsFalseOnInvalidSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testIsValidReturnsTrueOnValidSlot	ported	crates/predis/tests/slot_map_test.rs::testIsValidReturnsTrueOnValidSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetExistsReturnsFalseOnAssignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetExistsReturnsFalseOnAssignedSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetExistsReturnsFalseOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetExistsReturnsFalseOnInvalidSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetExistsReturnsTrueOnAssignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetExistsReturnsTrueOnAssignedSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetGetReturnsNodeOfAssignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetGetReturnsNodeOfAssignedSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetGetReturnsNullOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetGetReturnsNullOnInvalidSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetGetReturnsNullOnUnassignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetGetReturnsNullOnUnassignedSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetSetAssignsNodeToSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetSetAssignsNodeToSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetSetCastsValueToString	ported	crates/predis/tests/slot_map_test.rs::testOffsetSetCastsValueToString
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetSetThrowsExceptionOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetSetThrowsExceptionOnInvalidSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetUnsetDoesNotDoAnythingOnUnassignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetUnsetDoesNotDoAnythingOnUnassignedSlot
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testOffsetUnsetRemovesSlotAssignment	ported	crates/predis/tests/slot_map_test.rs::testOffsetUnsetRemovesSlotAssignment
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testResetEmptiesSlotMap	ported	crates/predis/tests/slot_map_test.rs::testResetEmptiesSlotMap
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsAssignsSingleSlotWhenFirstAndLastSlotMatch	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsAssignsSingleSlotWhenFirstAndLastSlotMatch
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsAssignsSpecifiedNodeToSlotRange	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsAssignsSpecifiedNodeToSlotRange
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsCastsValueToString	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsCastsValueToString
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsOverwritesSlotRange	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsOverwritesSlotRange
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testSetSlotsThrowsExceptionOnInvalidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsThrowsExceptionOnInvalidSlotRange
+tests/Predis/Cluster/SimpleSlotMapTest.php	SimpleSlotMapTest::testToArrayReturnsEmptyArrayOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testToArrayReturnsEmptyArrayOnEmptySlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testCountReturnsAssignedSlotsInSlotMap	ported	crates/predis/tests/slot_map_test.rs::testCountReturnsAssignedSlotsInSlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testCountReturnsZeroOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testCountReturnsZeroOnEmptySlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetIteratorReturnsIteratorOverSlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetIteratorReturnsIteratorOverSlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetNodesReturnsArrayOfNodesInSlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetNodesReturnsArrayOfNodesInSlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetNodesReturnsEmptyArrayOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetNodesReturnsEmptyArrayOnEmptySlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsReturnsDictionaryOfSlotsWithAssignedNodes	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsReturnsDictionaryOfSlotsWithAssignedNodes
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsReturnsEmptyArrayOnEmptySlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsReturnsEmptyArrayOnEmptySlotRange	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsReturnsEmptyArrayOnEmptySlotRange
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testGetSlotsThrowsExceptionOnInvalidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testGetSlotsThrowsExceptionOnInvalidSlotRange
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsEmptyReturnsFalseOnNonEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testIsEmptyReturnsFalseOnNonEmptySlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsEmptyReturnsTrueOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testIsEmptyReturnsTrueOnEmptySlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidRangeReturnsFalseOnInvalidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testIsValidRangeReturnsFalseOnInvalidSlotRange
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidRangeReturnsTrueOnValidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testIsValidRangeReturnsTrueOnValidSlotRange
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidReturnsFalseOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testIsValidReturnsFalseOnInvalidSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testIsValidReturnsTrueOnValidSlot	ported	crates/predis/tests/slot_map_test.rs::testIsValidReturnsTrueOnValidSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetExistsReturnsFalseOnAssignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetExistsReturnsFalseOnAssignedSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetExistsReturnsFalseOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetExistsReturnsFalseOnInvalidSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetExistsReturnsTrueOnAssignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetExistsReturnsTrueOnAssignedSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetGetReturnsNodeOfAssignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetGetReturnsNodeOfAssignedSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetGetReturnsNullOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetGetReturnsNullOnInvalidSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetGetReturnsNullOnUnassignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetGetReturnsNullOnUnassignedSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetSetAssignsNodeToSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetSetAssignsNodeToSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetSetCastsValueToString	ported	crates/predis/tests/slot_map_test.rs::testOffsetSetCastsValueToString
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetSetThrowsExceptionOnInvalidSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetSetThrowsExceptionOnInvalidSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetUnsetDoesNotDoAnythingOnUnassignedSlot	ported	crates/predis/tests/slot_map_test.rs::testOffsetUnsetDoesNotDoAnythingOnUnassignedSlot
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testOffsetUnsetRemovesSlotAssignment	ported	crates/predis/tests/slot_map_test.rs::testOffsetUnsetRemovesSlotAssignment
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testResetEmptiesSlotMap	ported	crates/predis/tests/slot_map_test.rs::testResetEmptiesSlotMap
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsAssignsSingleSlotWhenFirstAndLastSlotMatch	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsAssignsSingleSlotWhenFirstAndLastSlotMatch
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsAssignsSpecifiedNodeToSlotRange	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsAssignsSpecifiedNodeToSlotRange
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsCastsValueToString	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsCastsValueToString
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsOverwritesSlotRange	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsOverwritesSlotRange
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testSetSlotsThrowsExceptionOnInvalidSlotRange	ported	crates/predis/tests/slot_map_test.rs::testSetSlotsThrowsExceptionOnInvalidSlotRange
+tests/Predis/Cluster/SlotMapTest.php	SlotMapTest::testToArrayReturnsEmptyArrayOnEmptySlotMap	ported	crates/predis/tests/slot_map_test.rs::testToArrayReturnsEmptyArrayOnEmptySlotMap
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testConstructorThrowExceptionOnInvalidSlotRange	ported	crates/predis/tests/slot_range_test.rs::testConstructorThrowExceptionOnInvalidSlotRange
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testCount	ported	crates/predis/tests/slot_range_test.rs::testCount
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testHasIntersectionWith	ported	crates/predis/tests/slot_range_test.rs::testHasIntersectionWith
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testHasSlot	ported	crates/predis/tests/slot_range_test.rs::testHasSlot
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testIsValidRangeReturnsFalseOnInvalidSlotRange	ported	crates/predis/tests/slot_range_test.rs::testIsValidRangeReturnsFalseOnInvalidSlotRange
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testIsValidRangeReturnsTrueOnValidSlotRange	ported	crates/predis/tests/slot_range_test.rs::testIsValidRangeReturnsTrueOnValidSlotRange
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testMaxSlotsEquals16383	ported	crates/predis/tests/slot_range_test.rs::testMaxSlotsEquals16383
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testPropertySetters	ported	crates/predis/tests/slot_range_test.rs::testPropertySetters
+tests/Predis/Cluster/SlotRangeTest.php	SlotRangeTest::testToArray	ported	crates/predis/tests/slot_range_test.rs::testToArray
 tests/Predis/Collection/Iterator/HashKeyTest.php	HashKeyTest::testIterationOnMultipleFetches	pending	
 tests/Predis/Collection/Iterator/HashKeyTest.php	HashKeyTest::testIterationOnMultipleFetchesAndHoleInFirstFetch	pending	
 tests/Predis/Collection/Iterator/HashKeyTest.php	HashKeyTest::testIterationOnMultipleFetchesAndHoleInMidFetch	pending	
@@ -3375,7 +3375,7 @@ tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testOutOfBandMessagesInside
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testReturnsResponseErrorWithClientExceptionsSetToFalse	pending	
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testSwitchesToMasterWithReplicationConnection	pending	
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testThrowsServerExceptionOnResponseErrorByDefault	pending	
-tests/Predis/PredisExceptionTest.php	PredisExceptionTest::testExceptionMessage	pending	
+tests/Predis/PredisExceptionTest.php	PredisExceptionTest::testExceptionMessage	ported	crates/predis/tests/predis_exception_test.rs::testExceptionMessage
 tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testCommunicationExceptionHandling	pending	
 tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testCommunicationExceptionHandlingWhenShouldResetConnectionIsFalse	pending	
 tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testExceptionMessage	pending	
@@ -3435,23 +3435,23 @@ tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testStoppingConsumerWithTrueC
 tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testUnsubscriptionMessageWithZeroChannelCountInvalidatesConsumer	pending	
 tests/Predis/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatcherLoopAgainstRedisServer	pending	
 tests/Predis/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatcherLoopAgainstRedisServerWithPrefix	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testBitFieldCommand	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testCanSetCommandAsReadOperation	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testCanSetCommandAsWriteOperation	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testCanUseCallableToCheckCommand	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testDefaultIsWriteOperation	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testDisallowedCommands	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testGeoradiusByMemberCommand	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testGeoradiusCommand	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testGeosearchCommand	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testLoadBalancing	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testReadCommands	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSetLuaScriptAsReadOperation	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSetLuaScriptAsReadOperationWorksWithScriptCommand	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSetLuaScriptAsReadOperationWorksWithScriptCommandAndCallableCheck	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSortCommand	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testUsingDisallowedCommandThrowsException	pending	
-tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testWriteRequests	pending	
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testBitFieldCommand	ported	crates/predis/tests/replication_strategy_test.rs::testBitFieldCommand
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testCanSetCommandAsReadOperation	ported	crates/predis/tests/replication_strategy_test.rs::testCanSetCommandAsReadOperation
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testCanSetCommandAsWriteOperation	ported	crates/predis/tests/replication_strategy_test.rs::testCanSetCommandAsWriteOperation
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testCanUseCallableToCheckCommand	ported	crates/predis/tests/replication_strategy_test.rs::testCanUseCallableToCheckCommand
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testDefaultIsWriteOperation	ported	crates/predis/tests/replication_strategy_test.rs::testDefaultIsWriteOperation
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testDisallowedCommands	ported	crates/predis/tests/replication_strategy_test.rs::testDisallowedCommands
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testGeoradiusByMemberCommand	ported	crates/predis/tests/replication_strategy_test.rs::testGeoradiusByMemberCommand
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testGeoradiusCommand	ported	crates/predis/tests/replication_strategy_test.rs::testGeoradiusCommand
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testGeosearchCommand	ported	crates/predis/tests/replication_strategy_test.rs::testGeosearchCommand
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testLoadBalancing	ported	crates/predis/tests/replication_strategy_test.rs::testLoadBalancing
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testReadCommands	ported	crates/predis/tests/replication_strategy_test.rs::testReadCommands
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSetLuaScriptAsReadOperation	ported	crates/predis/tests/replication_strategy_test.rs::testSetLuaScriptAsReadOperation
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSetLuaScriptAsReadOperationWorksWithScriptCommand	ported	crates/predis/tests/replication_strategy_test.rs::testSetLuaScriptAsReadOperationWorksWithScriptCommand
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSetLuaScriptAsReadOperationWorksWithScriptCommandAndCallableCheck	ported	crates/predis/tests/replication_strategy_test.rs::testSetLuaScriptAsReadOperationWorksWithScriptCommandAndCallableCheck
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testSortCommand	ported	crates/predis/tests/replication_strategy_test.rs::testSortCommand
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testUsingDisallowedCommandThrowsException	ported	crates/predis/tests/replication_strategy_test.rs::testUsingDisallowedCommandThrowsException
+tests/Predis/Replication/ReplicationStrategyTest.php	ReplicationStrategyTest::testWriteRequests	ported	crates/predis/tests/replication_strategy_test.rs::testWriteRequests
 tests/Predis/Response/ErrorTest.php	ErrorTest::testErrorMessage	ported	crates/predis/tests/error_test.rs::testErrorMessage
 tests/Predis/Response/ErrorTest.php	ErrorTest::testErrorType	ported	crates/predis/tests/error_test.rs::testErrorType
 tests/Predis/Response/ErrorTest.php	ErrorTest::testResponseErrorClass	ported	crates/predis/tests/error_test.rs::testResponseErrorClass
@@ -3473,18 +3473,18 @@ tests/Predis/Response/StatusTest.php	StatusTest::testStaticGetMethodCachesOnlyCo
 tests/Predis/Response/StatusTest.php	StatusTest::testStatusResponse	ported	crates/predis/tests/status_test.rs::testStatusResponse
 tests/Predis/Response/StatusTest.php	StatusTest::testStatusToString	ported	crates/predis/tests/status_test.rs::testStatusToString
 tests/Predis/Transaction/AbortedMultiExecExceptionTest.php	AbortedMultiExecExceptionTest::testExceptionClass	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanCheckOneOrMoreStateFlags	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanFlagSingleStates	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanUnflagSingleStates	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testFlagsValues	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsCAS	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsDiscarded	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsExecuting	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsInitializedMethod	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsWatchAllowed	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsWatching	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testSettingAndGettingWholeFlags	pending	
-tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testStateConstructorStartsWithResetState	pending	
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanCheckOneOrMoreStateFlags	ported	crates/predis/tests/multi_exec_state_test.rs::testCanCheckOneOrMoreStateFlags
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanFlagSingleStates	ported	crates/predis/tests/multi_exec_state_test.rs::testCanFlagSingleStates
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanUnflagSingleStates	ported	crates/predis/tests/multi_exec_state_test.rs::testCanUnflagSingleStates
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testFlagsValues	ported	crates/predis/tests/multi_exec_state_test.rs::testFlagsValues
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsCAS	ported	crates/predis/tests/multi_exec_state_test.rs::testIsCAS
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsDiscarded	ported	crates/predis/tests/multi_exec_state_test.rs::testIsDiscarded
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsExecuting	ported	crates/predis/tests/multi_exec_state_test.rs::testIsExecuting
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsInitializedMethod	ported	crates/predis/tests/multi_exec_state_test.rs::testIsInitializedMethod
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsWatchAllowed	ported	crates/predis/tests/multi_exec_state_test.rs::testIsWatchAllowed
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testIsWatching	ported	crates/predis/tests/multi_exec_state_test.rs::testIsWatching
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testSettingAndGettingWholeFlags	ported	crates/predis/tests/multi_exec_state_test.rs::testSettingAndGettingWholeFlags
+tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testStateConstructorStartsWithResetState	ported	crates/predis/tests/multi_exec_state_test.rs::testStateConstructorStartsWithResetState
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testAutomaticRetryOnServerSideTransactionAbort	pending	
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testAutomaticWatchInOptions	pending	
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testCannotMixExecutionWithFluentInterfaceAndCallable	pending	

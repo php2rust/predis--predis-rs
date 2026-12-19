@@ -7,19 +7,19 @@ src/ClientContextInterface.php	ClientContextInterface	41	pending
 src/ClientException.php	ClientException	4	ported	crates/predis/src/exception.rs
 src/ClientInterface.php	ClientInterface	50	ported	crates/predis/src/client.rs
 src/Cluster/ClusterStrategy.php	ClusterStrategy	292	ported	crates/predis/src/cluster.rs
-src/Cluster/Distributor/DistributorInterface.php	DistributorInterface	12	pending	
-src/Cluster/Distributor/EmptyRingException.php	EmptyRingException	5	pending	
-src/Cluster/Distributor/HashRing.php	HashRing	139	pending	
-src/Cluster/Distributor/KetamaRing.php	KetamaRing	30	pending	
-src/Cluster/Hash/CRC16.php	CRC16	49	ported	crates/predis/src/cluster.rs
-src/Cluster/Hash/HashGeneratorInterface.php	HashGeneratorInterface	5	ported	crates/predis/src/cluster.rs
+src/Cluster/Distributor/DistributorInterface.php	DistributorInterface	12	ported	crates/predis/src/cluster/distributor.rs
+src/Cluster/Distributor/EmptyRingException.php	EmptyRingException	5	ported	crates/predis/src/cluster/distributor.rs
+src/Cluster/Distributor/HashRing.php	HashRing	139	ported	crates/predis/src/cluster/distributor.rs
+src/Cluster/Distributor/KetamaRing.php	KetamaRing	30	ported	crates/predis/src/cluster/distributor.rs
+src/Cluster/Hash/CRC16.php	CRC16	49	ported	crates/predis/src/cluster/hash.rs
+src/Cluster/Hash/HashGeneratorInterface.php	HashGeneratorInterface	5	ported	crates/predis/src/cluster/hash.rs
 src/Cluster/Hash/PhpiredisCRC16.php	PhpiredisCRC16	17	pending	
-src/Cluster/NullSlotRange.php	NullSlotRange	16	pending	
-src/Cluster/PredisStrategy.php	PredisStrategy	37	pending	
+src/Cluster/NullSlotRange.php	NullSlotRange	16	ported	crates/predis/src/cluster/slot_map.rs
+src/Cluster/PredisStrategy.php	PredisStrategy	37	ported	crates/predis/src/cluster.rs
 src/Cluster/RedisStrategy.php	RedisStrategy	23	ported	crates/predis/src/cluster.rs
-src/Cluster/SimpleSlotMap.php	SimpleSlotMap	84	pending	
-src/Cluster/SlotMap.php	SlotMap	225	ported	crates/predis/src/aggregate.rs
-src/Cluster/SlotRange.php	SlotRange	51	pending	
+src/Cluster/SimpleSlotMap.php	SimpleSlotMap	84	ported	crates/predis/src/cluster/slot_map.rs
+src/Cluster/SlotMap.php	SlotMap	225	ported	crates/predis/src/cluster/slot_map.rs
+src/Cluster/SlotRange.php	SlotRange	51	ported	crates/predis/src/cluster/slot_map.rs
 src/Cluster/StrategyInterface.php	StrategyInterface	9	ported	crates/predis/src/cluster.rs
 src/Collection/Iterator/CursorBasedIterator.php	CursorBasedIterator	101	pending	
 src/Collection/Iterator/HashKey.php	HashKey	22	pending	
@@ -549,4 +549,4 @@ src/Response/Status.php	Status	32	ported	crates/predis/src/response.rs
 src/Session/Handler.php	Handler	65	pending	
 src/Transaction/AbortedMultiExecException.php	AbortedMultiExecException	15	pending	
 src/Transaction/MultiExec.php	MultiExec	283	pending	
-src/Transaction/MultiExecState.php	MultiExecState	66	pending	
+src/Transaction/MultiExecState.php	MultiExecState	66	ported	crates/predis/src/transaction/state.rs
