@@ -4,6 +4,7 @@
 //!
 //! Upstream: predis/predis src/Command/Command.php src/Command/CommandInterface.php src/Command/RawCommand.php src/Command/ScriptCommand.php
 
+pub mod container;
 pub mod factory;
 mod filters;
 mod modules;

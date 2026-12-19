@@ -15,6 +15,39 @@ use crate::exception::{Exception, ExceptionClass};
 use crate::options::Options;
 use crate::response::Response;
 
+/// What the containers need of a client (`Predis\ClientInterface`).
+pub trait ClientInterface {
+    /// `createCommand($commandID, $arguments)`.
+    ///
+    /// # Errors
+    ///
+    /// The exception of a command that the client does not have, or of an
+    /// argument that the command refuses.
+    fn create_command(&self, command_id: &str, arguments: Vec<Value>)
+    -> Result<Command, Exception>;
+
+    /// `executeCommand($command)`.
+    ///
+    /// # Errors
+    ///
+    /// The exception of a failed connection, or of an error reply.
+    fn execute_command(&self, command: &Command) -> Result<Response, Exception>;
+}
+
+impl ClientInterface for Client {
+    fn create_command(
+        &self,
+        command_id: &str,
+        arguments: Vec<Value>,
+    ) -> Result<Command, Exception> {
+        Self::create_command(self, command_id, arguments)
+    }
+
+    fn execute_command(&self, command: &Command) -> Result<Response, Exception> {
+        Self::execute_command(self, command)
+    }
+}
+
 /// `Predis\Client`.
 #[derive(Debug, Clone)]
 pub struct Client {
