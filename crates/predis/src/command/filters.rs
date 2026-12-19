@@ -3,7 +3,7 @@
 //!
 //! Upstream: predis/predis src/Command/Redis/BITFIELD_RO.php src/Command/Redis/BITOP.php src/Command/Redis/BLPOP.php src/Command/Redis/BRPOP.php src/Command/Redis/COPY.php src/Command/Redis/FAILOVER.php src/Command/Redis/FCALL_RO.php src/Command/Redis/FUNCTIONS.php src/Command/Redis/GEOADD.php src/Command/Redis/GEOHASH.php src/Command/Redis/GEOPOS.php src/Command/Redis/GEORADIUS.php src/Command/Redis/GEOSEARCH.php src/Command/Redis/GEOSEARCHSTORE.php src/Command/Redis/GETEX.php src/Command/Redis/HEXPIRE.php src/Command/Redis/HEXPIRETIME.php src/Command/Redis/HGETDEL.php src/Command/Redis/HGETEX.php src/Command/Redis/HMSET.php src/Command/Redis/HPERSIST.php src/Command/Redis/HSCAN.php src/Command/Redis/HSETEX.php src/Command/Redis/HTTL.php src/Command/Redis/LCS.php src/Command/Redis/LMPOP.php src/Command/Redis/MIGRATE.php src/Command/Redis/MSET.php src/Command/Redis/SCAN.php src/Command/Redis/SET.php src/Command/Redis/SHUTDOWN.php src/Command/Redis/SINTERCARD.php src/Command/Redis/SLAVEOF.php src/Command/Redis/SORT.php src/Command/Redis/SORT_RO.php src/Command/Redis/SSCAN.php src/Command/Redis/WATCH.php src/Command/Redis/XADD.php src/Command/Redis/XRANGE.php src/Command/Redis/XREAD.php src/Command/Redis/XTRIM.php src/Command/Redis/ZADD.php src/Command/Redis/ZDIFF.php src/Command/Redis/ZINTERCARD.php src/Command/Redis/ZMPOP.php src/Command/Redis/ZRANGE.php src/Command/Redis/ZRANGEBYLEX.php src/Command/Redis/ZRANGEBYSCORE.php src/Command/Redis/ZRANGESTORE.php src/Command/Redis/ZSCAN.php src/Command/Redis/ZUNIONSTORE.php
 //! Upstream: predis/predis src/Command/Redis/BloomFilter/BFINFO.php src/Command/Redis/BloomFilter/BFINSERT.php src/Command/Redis/BloomFilter/BFRESERVE.php src/Command/Redis/CuckooFilter/CFINSERT.php src/Command/Redis/CuckooFilter/CFRESERVE.php src/Command/Redis/CountMinSketch/CMSMERGE.php src/Command/Redis/TopK/TOPKLIST.php src/Command/Redis/TopK/TOPKRESERVE.php src/Command/Redis/TDigest/TDIGESTCREATE.php src/Command/Redis/TDigest/TDIGESTMERGE.php src/Command/Redis/Json/JSONGET.php src/Command/Redis/Json/JSONMGET.php src/Command/Redis/Json/JSONSET.php
-//! Upstream: predis/predis src/Command/Strategy/SubcommandStrategyResolver.php src/Command/Strategy/ContainerCommands/Functions/DeleteStrategy.php src/Command/Strategy/ContainerCommands/Functions/DumpStrategy.php src/Command/Strategy/ContainerCommands/Functions/FlushStrategy.php src/Command/Strategy/ContainerCommands/Functions/KillStrategy.php src/Command/Strategy/ContainerCommands/Functions/ListStrategy.php src/Command/Strategy/ContainerCommands/Functions/LoadStrategy.php src/Command/Strategy/ContainerCommands/Functions/RestoreStrategy.php src/Command/Strategy/ContainerCommands/Functions/StatsStrategy.php
+//! Upstream: predis/predis src/Command/Redis/Search/FTAGGREGATE.php src/Command/Redis/Search/FTALTER.php src/Command/Redis/Search/FTCREATE.php src/Command/Redis/Search/FTCURSOR.php src/Command/Redis/Search/FTDROPINDEX.php src/Command/Redis/Search/FTEXPLAIN.php src/Command/Redis/Search/FTPROFILE.php src/Command/Redis/Search/FTSEARCH.php src/Command/Redis/Search/FTSPELLCHECK.php src/Command/Redis/Search/FTSUGADD.php src/Command/Redis/Search/FTSUGGET.php src/Command/Redis/Search/FTSYNUPDATE.php src/Command/Redis/TimeSeries/TSADD.php src/Command/Redis/TimeSeries/TSALTER.php src/Command/Redis/TimeSeries/TSCREATE.php src/Command/Redis/TimeSeries/TSCREATERULE.php src/Command/Redis/TimeSeries/TSDECRBY.php src/Command/Redis/TimeSeries/TSGET.php src/Command/Redis/TimeSeries/TSINCRBY.php src/Command/Redis/TimeSeries/TSINFO.php src/Command/Redis/TimeSeries/TSMGET.php src/Command/Redis/TimeSeries/TSMRANGE.php src/Command/Redis/TimeSeries/TSMREVRANGE.php src/Command/Redis/TimeSeries/TSRANGE.php src/Command/Redis/TimeSeries/TSREVRANGE.php
 
 #![expect(clippy::doc_markdown, reason = "the upstream paths are not code")]
 #![expect(
@@ -13,33 +13,27 @@
 )]
 
 use php_value::compare::loose_equals;
-use php_value::{PhpArray, Value, ops, php_array};
+use php_value::{PhpArray, Value, object, ops, php_array};
 
+use super::Command;
+use super::strategy::SubcommandStrategyResolver;
 use super::traits::{self, Arguments, as_spelled, enum_keys, in_enum, unexpected};
+use crate::argument;
+use crate::argument::schema_fields::FIELD;
 use crate::exception::{Exception, ExceptionClass};
 use crate::php::{
     array_of, at, count, countable, exists, is, lower, merge, named, pop, push, push_all, slice,
     upper, upper_keys,
 };
 
-/// `Command::normalizeArguments()`: a single array argument is the list.
+/// `Command::normalizeArguments()`.
 pub(super) fn normalize_arguments(arguments: PhpArray) -> Arguments {
-    if arguments.len() == 1
-        && let Value::Array(list) = at(&arguments, 0)
-    {
-        return Ok(list);
-    }
-    Ok(arguments)
+    Ok(Command::normalize_arguments(arguments))
 }
 
-/// `Command::normalizeVariadic()`: a key then an array of members.
+/// `Command::normalizeVariadic()`.
 pub(super) fn normalize_variadic(arguments: PhpArray) -> Arguments {
-    if arguments.len() == 2
-        && let Value::Array(members) = at(&arguments, 1)
-    {
-        return Ok(merge([&php_array![at(&arguments, 0)], &members]));
-    }
-    Ok(arguments)
+    Ok(Command::normalize_variadic(arguments))
 }
 
 /// `Command::filterArguments()`: without `false` and `null`; the other
@@ -143,56 +137,9 @@ pub(super) fn fcall_ro(arguments: PhpArray) -> Arguments {
 /// `FUNCTION`: the strategy of its subcommand.
 pub(super) fn function(arguments: PhpArray) -> Arguments {
     let subcommand = lower(&at(&arguments, 0))?;
-    let processed = match subcommand.as_bytes() {
-        b"delete" | b"dump" | b"kill" | b"stats" => arguments,
-        b"flush" => function_mode(&arguments, 1)?,
-        b"restore" => function_mode(&arguments, 2)?,
-        b"list" => {
-            let mut processed = php_array![at(&arguments, 0)];
-            let library = at(&arguments, 1);
-            if !library.is_null() {
-                push(&mut processed, "LIBRARYNAME");
-                push(&mut processed, library);
-            }
-            if matches!(at(&arguments, 2), Value::Bool(true)) {
-                push(&mut processed, "WITHCODE");
-            }
-            processed
-        }
-        b"load" if arguments.len() <= 2 => arguments,
-        b"load" => {
-            let mut processed = php_array![at(&arguments, 0)];
-            let mut rest = arguments.clone();
-            match pop(&mut rest) {
-                Value::Bool(true) => push(&mut processed, "REPLACE"),
-                Value::Bool(false) => {}
-                other => push(&mut processed, other),
-            }
-            push(&mut processed, at(&arguments, 1));
-            processed
-        }
-        _ => {
-            return Err(Exception::new(
-                ExceptionClass::InvalidArgument,
-                "Non-existing container command given",
-            ));
-        }
-    };
-    Ok(filter_arguments(&processed))
-}
-
-/// `FlushStrategy` and `RestoreStrategy`: the arguments before `index`,
-/// then the one there in upper case.
-fn function_mode(arguments: &PhpArray, index: i64) -> Arguments {
-    let mut processed = PhpArray::new();
-    for i in 0..index {
-        push(&mut processed, at(arguments, i));
-    }
-    let mode = at(arguments, index);
-    if !mode.is_null() {
-        push(&mut processed, upper(&mode)?);
-    }
-    Ok(processed)
+    let strategy = SubcommandStrategyResolver::default()
+        .resolve("functions", &subcommand.to_string_lossy())?;
+    Ok(filter_arguments(&strategy.process_arguments(arguments)?))
 }
 
 pub(super) fn geoadd(mut arguments: PhpArray) -> Arguments {
@@ -926,6 +873,114 @@ pub(super) fn json_mget(arguments: PhpArray) -> Arguments {
 
 pub(super) fn json_set(arguments: PhpArray) -> Arguments {
     Ok(filter_arguments(&traits::nx_xx(arguments, 3)?))
+}
+
+/// The first `number` arguments, then `toArray()` of the options after
+/// them, which may be left out.
+fn with_options(arguments: &PhpArray, number: i64) -> Arguments {
+    let mut processed = PhpArray::new();
+    for i in 0..number {
+        push(&mut processed, at(arguments, i));
+    }
+    let options = at(arguments, number);
+    if empty(&options) {
+        return Ok(processed);
+    }
+    Ok(merge([&processed, &argument::to_array(&options)?]))
+}
+
+/// The commands of one argument and options.
+pub(super) fn options_1(arguments: PhpArray) -> Arguments {
+    with_options(&arguments, 1)
+}
+
+/// The commands of two arguments and options.
+pub(super) fn options_2(arguments: PhpArray) -> Arguments {
+    with_options(&arguments, 2)
+}
+
+/// The commands of three arguments and options.
+pub(super) fn options_3(arguments: PhpArray) -> Arguments {
+    with_options(&arguments, 3)
+}
+
+/// The fields of a schema, after the options of the command.
+fn schema(arguments: &PhpArray, keywords: &PhpArray) -> Arguments {
+    let options = at(arguments, 2);
+    let mut processed = php_array![at(arguments, 0)];
+    if !empty(&options) {
+        processed = merge([&processed, &argument::to_array(&options)?]);
+    }
+    processed = merge([&processed, keywords]);
+    let fields = at(arguments, 1);
+    for field in array_of("array_reduce", "#1 ($array)", &fields)?.values() {
+        if !field
+            .as_object()
+            .is_some_and(|field| object::is_instance(&**field, FIELD))
+        {
+            return Err(Exception::new(
+                ExceptionClass::TypeError,
+                format!(
+                    "Argument #2 ($field) must be of type {FIELD}, {} given",
+                    field.value_name()
+                ),
+            ));
+        }
+        processed = merge([&processed, &argument::to_array(field)?]);
+    }
+    Ok(processed)
+}
+
+pub(super) fn ft_alter(arguments: PhpArray) -> Arguments {
+    schema(&arguments, &php_array!["SCHEMA", "ADD"])
+}
+
+pub(super) fn ft_create(arguments: PhpArray) -> Arguments {
+    schema(&arguments, &php_array!["SCHEMA"])
+}
+
+pub(super) fn ft_profile(arguments: PhpArray) -> Arguments {
+    Ok(merge([
+        &php_array![at(&arguments, 0)],
+        &argument::to_array(&at(&arguments, 1))?,
+    ]))
+}
+
+pub(super) fn ft_synupdate(arguments: PhpArray) -> Arguments {
+    Ok(merge([
+        &with_options(&arguments, 2)?,
+        &slice(&arguments, 3, None),
+    ]))
+}
+
+pub(super) fn ts_createrule(arguments: PhpArray) -> Arguments {
+    let mut processed = php_array![
+        at(&arguments, 0),
+        at(&arguments, 1),
+        "AGGREGATION",
+        at(&arguments, 2),
+        at(&arguments, 3),
+    ];
+    if arguments.len() == 5 {
+        push(&mut processed, at(&arguments, 4));
+    }
+    Ok(processed)
+}
+
+pub(super) fn ts_mget(arguments: PhpArray) -> Arguments {
+    Ok(merge([
+        &argument::to_array(&at(&arguments, 0))?,
+        &php_array!["FILTER"],
+        &slice(&arguments, 1, None),
+    ]))
+}
+
+/// `TS.MRANGE` and `TS.MREVRANGE`: the options must be given.
+pub(super) fn ts_mrange(arguments: PhpArray) -> Arguments {
+    Ok(merge([
+        &php_array![at(&arguments, 0), at(&arguments, 1)],
+        &argument::to_array(&at(&arguments, 2))?,
+    ]))
 }
 
 /// `Command::setArguments()`: the arguments as given.

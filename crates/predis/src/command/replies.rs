@@ -18,7 +18,7 @@ use php_value::{Key, PhpArray, PhpString, Value, ops, php_array};
 use super::traits;
 use crate::exception::Exception;
 use crate::php::{
-    array_of, at, count, countable, exists, is, item, key, lower, push, round5, slice, upper,
+    array_of, at, count, countable, exists, is, item, key, lower, push, round, slice, upper,
 };
 
 /// What `parseResponse()` gives, or throws.
@@ -160,7 +160,7 @@ pub(super) fn geosearch(_: &PhpArray, data: Value) -> Reply {
                 Some(Value::Array(info)) => info.clone(),
                 _ => PhpArray::new(),
             };
-            let rounded = |value: &Value| Value::Float(round5(ops::to_float(value)));
+            let rounded = |value: &Value| Value::Float(round(ops::to_float(value), 5));
             match value {
                 Value::String(_) => info.insert("dist", rounded(value)),
                 Value::Int(_) => info.insert("hash", value.clone()),

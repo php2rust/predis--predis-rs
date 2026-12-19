@@ -1,51 +1,106 @@
 //! The table of Predis' command classes: the id, `setArguments()` and
-//! `parseResponse()` of each (`RedisFactory`). The Search and `TimeSeries`
-//! commands are not ported.
+//! `parseResponse()` of each (`RedisFactory`).
 //!
 //! Upstream: predis/predis src/Command/Redis/APPEND.php src/Command/Redis/AUTH.php src/Command/Redis/BITCOUNT.php src/Command/Redis/BITFIELD.php src/Command/Redis/BITPOS.php src/Command/Redis/BLMOVE.php src/Command/Redis/BLMPOP.php src/Command/Redis/BRPOPLPUSH.php src/Command/Redis/BZMPOP.php src/Command/Redis/BZPOPMAX.php src/Command/Redis/BZPOPMIN.php src/Command/Redis/CLUSTER.php src/Command/Redis/COMMAND.php src/Command/Redis/DBSIZE.php src/Command/Redis/DECR.php src/Command/Redis/DECRBY.php src/Command/Redis/DEL.php src/Command/Redis/DISCARD.php src/Command/Redis/DUMP.php src/Command/Redis/ECHO_.php src/Command/Redis/EVALSHA.php src/Command/Redis/EVALSHA_RO.php src/Command/Redis/EVAL_.php src/Command/Redis/EVAL_RO.php src/Command/Redis/EXEC.php src/Command/Redis/EXISTS.php src/Command/Redis/EXPIRE.php src/Command/Redis/EXPIREAT.php src/Command/Redis/EXPIRETIME.php src/Command/Redis/FCALL.php src/Command/Redis/FLUSHALL.php src/Command/Redis/FLUSHDB.php src/Command/Redis/GEODIST.php src/Command/Redis/GEORADIUSBYMEMBER.php src/Command/Redis/GET.php src/Command/Redis/GETBIT.php src/Command/Redis/GETDEL.php src/Command/Redis/GETRANGE.php src/Command/Redis/GETSET.php src/Command/Redis/HDEL.php src/Command/Redis/HEXISTS.php src/Command/Redis/HEXPIREAT.php src/Command/Redis/HGET.php src/Command/Redis/HINCRBY.php src/Command/Redis/HINCRBYFLOAT.php src/Command/Redis/HKEYS.php src/Command/Redis/HLEN.php src/Command/Redis/HMGET.php src/Command/Redis/HPEXPIRE.php src/Command/Redis/HPEXPIREAT.php src/Command/Redis/HPEXPIRETIME.php src/Command/Redis/HPTTL.php src/Command/Redis/HSET.php src/Command/Redis/HSETNX.php src/Command/Redis/HSTRLEN.php src/Command/Redis/HVALS.php src/Command/Redis/INCR.php src/Command/Redis/INCRBY.php src/Command/Redis/INCRBYFLOAT.php src/Command/Redis/KEYS.php src/Command/Redis/LASTSAVE.php src/Command/Redis/LINDEX.php src/Command/Redis/LINSERT.php src/Command/Redis/LLEN.php src/Command/Redis/LMOVE.php src/Command/Redis/LPOP.php src/Command/Redis/LPUSH.php src/Command/Redis/LPUSHX.php src/Command/Redis/LRANGE.php src/Command/Redis/LREM.php src/Command/Redis/LSET.php src/Command/Redis/LTRIM.php src/Command/Redis/MGET.php src/Command/Redis/MONITOR.php src/Command/Redis/MOVE.php src/Command/Redis/MSETNX.php src/Command/Redis/MULTI.php src/Command/Redis/OBJECT_.php src/Command/Redis/PERSIST.php src/Command/Redis/PEXPIRE.php src/Command/Redis/PEXPIREAT.php src/Command/Redis/PEXPIRETIME.php src/Command/Redis/PFADD.php src/Command/Redis/PFCOUNT.php src/Command/Redis/PFMERGE.php src/Command/Redis/PING.php src/Command/Redis/PSETEX.php src/Command/Redis/PSUBSCRIBE.php src/Command/Redis/PTTL.php src/Command/Redis/PUBLISH.php src/Command/Redis/PUNSUBSCRIBE.php src/Command/Redis/QUIT.php src/Command/Redis/RENAME.php src/Command/Redis/RENAMENX.php src/Command/Redis/RESTORE.php src/Command/Redis/RPOP.php src/Command/Redis/RPOPLPUSH.php src/Command/Redis/RPUSH.php src/Command/Redis/RPUSHX.php src/Command/Redis/SADD.php src/Command/Redis/SAVE.php src/Command/Redis/SCARD.php src/Command/Redis/SCRIPT.php src/Command/Redis/SDIFF.php src/Command/Redis/SDIFFSTORE.php src/Command/Redis/SELECT.php src/Command/Redis/SETBIT.php src/Command/Redis/SETEX.php src/Command/Redis/SETNX.php src/Command/Redis/SETRANGE.php src/Command/Redis/SINTER.php src/Command/Redis/SINTERSTORE.php src/Command/Redis/SISMEMBER.php src/Command/Redis/SMEMBERS.php src/Command/Redis/SMISMEMBER.php src/Command/Redis/SMOVE.php src/Command/Redis/SPOP.php src/Command/Redis/SRANDMEMBER.php src/Command/Redis/SREM.php src/Command/Redis/STRLEN.php src/Command/Redis/SUBSCRIBE.php src/Command/Redis/SUBSTR.php src/Command/Redis/SUNION.php src/Command/Redis/SUNIONSTORE.php src/Command/Redis/TIME.php src/Command/Redis/TOUCH.php src/Command/Redis/TTL.php src/Command/Redis/UNSUBSCRIBE.php src/Command/Redis/UNWATCH.php src/Command/Redis/WAITAOF.php src/Command/Redis/XDEL.php src/Command/Redis/XLEN.php src/Command/Redis/XREVRANGE.php src/Command/Redis/ZCARD.php src/Command/Redis/ZCOUNT.php src/Command/Redis/ZDIFFSTORE.php src/Command/Redis/ZINCRBY.php src/Command/Redis/ZINTER.php src/Command/Redis/ZINTERSTORE.php src/Command/Redis/ZLEXCOUNT.php src/Command/Redis/ZMSCORE.php src/Command/Redis/ZRANDMEMBER.php src/Command/Redis/ZRANK.php src/Command/Redis/ZREM.php src/Command/Redis/ZREMRANGEBYLEX.php src/Command/Redis/ZREMRANGEBYRANK.php src/Command/Redis/ZREMRANGEBYSCORE.php src/Command/Redis/ZREVRANGE.php src/Command/Redis/ZREVRANGEBYLEX.php src/Command/Redis/ZREVRANGEBYSCORE.php src/Command/Redis/ZREVRANK.php src/Command/Redis/ZSCORE.php src/Command/Redis/ZUNION.php
 //! Upstream: predis/predis src/Command/Redis/BloomFilter/BFADD.php src/Command/Redis/BloomFilter/BFEXISTS.php src/Command/Redis/BloomFilter/BFLOADCHUNK.php src/Command/Redis/BloomFilter/BFMADD.php src/Command/Redis/BloomFilter/BFMEXISTS.php src/Command/Redis/BloomFilter/BFSCANDUMP.php src/Command/Redis/CountMinSketch/CMSINCRBY.php src/Command/Redis/CountMinSketch/CMSINITBYDIM.php src/Command/Redis/CountMinSketch/CMSINITBYPROB.php src/Command/Redis/CountMinSketch/CMSQUERY.php src/Command/Redis/CuckooFilter/CFADD.php src/Command/Redis/CuckooFilter/CFADDNX.php src/Command/Redis/CuckooFilter/CFCOUNT.php src/Command/Redis/CuckooFilter/CFDEL.php src/Command/Redis/CuckooFilter/CFEXISTS.php src/Command/Redis/CuckooFilter/CFINSERTNX.php src/Command/Redis/CuckooFilter/CFLOADCHUNK.php src/Command/Redis/CuckooFilter/CFMEXISTS.php src/Command/Redis/CuckooFilter/CFSCANDUMP.php src/Command/Redis/Json/JSONARRAPPEND.php src/Command/Redis/Json/JSONARRINDEX.php src/Command/Redis/Json/JSONARRINSERT.php src/Command/Redis/Json/JSONARRLEN.php src/Command/Redis/Json/JSONARRPOP.php src/Command/Redis/Json/JSONARRTRIM.php src/Command/Redis/Json/JSONCLEAR.php src/Command/Redis/Json/JSONDEBUG.php src/Command/Redis/Json/JSONDEL.php src/Command/Redis/Json/JSONFORGET.php src/Command/Redis/Json/JSONMERGE.php src/Command/Redis/Json/JSONMSET.php src/Command/Redis/Json/JSONNUMINCRBY.php src/Command/Redis/Json/JSONOBJKEYS.php src/Command/Redis/Json/JSONOBJLEN.php src/Command/Redis/Json/JSONRESP.php src/Command/Redis/Json/JSONSTRAPPEND.php src/Command/Redis/Json/JSONSTRLEN.php src/Command/Redis/Json/JSONTOGGLE.php src/Command/Redis/Json/JSONTYPE.php src/Command/Redis/TDigest/TDIGESTADD.php src/Command/Redis/TDigest/TDIGESTRANK.php src/Command/Redis/TDigest/TDIGESTRESET.php src/Command/Redis/TDigest/TDIGESTREVRANK.php src/Command/Redis/TopK/TOPKADD.php src/Command/Redis/TopK/TOPKINCRBY.php src/Command/Redis/TopK/TOPKQUERY.php
+//! Upstream: predis/predis src/Command/Redis/Search/FTALIASADD.php src/Command/Redis/Search/FTALIASDEL.php src/Command/Redis/Search/FTALIASUPDATE.php src/Command/Redis/Search/FTCONFIG.php src/Command/Redis/Search/FTDICTADD.php src/Command/Redis/Search/FTDICTDEL.php src/Command/Redis/Search/FTDICTDUMP.php src/Command/Redis/Search/FTINFO.php src/Command/Redis/Search/FTSUGDEL.php src/Command/Redis/Search/FTSUGLEN.php src/Command/Redis/Search/FTSYNDUMP.php src/Command/Redis/Search/FTTAGVALS.php src/Command/Redis/Search/FT_LIST.php src/Command/Redis/TimeSeries/TSDEL.php src/Command/Redis/TimeSeries/TSDELETERULE.php src/Command/Redis/TimeSeries/TSMADD.php src/Command/Redis/TimeSeries/TSQUERYINDEX.php
 
 #![expect(clippy::doc_markdown, reason = "the upstream paths are not code")]
 
 use php_value::{PhpArray, Value};
 
 use super::traits::{self, Arguments};
-use super::{filters, replies};
+use super::{filters, modules, replies};
 use crate::exception::Exception;
 
-/// A command class.
-#[derive(Debug)]
+/// A command class: its name and what makes it differ from
+/// `Predis\Command\Command`. A factory can be given another one
+/// (`RedisFactory::define()`).
+#[derive(Debug, Clone, Copy)]
 pub struct Definition {
+    /// The class name, if it is not upstream's for the id.
+    class: Option<&'static str>,
     /// `getId()`.
     pub(super) id: &'static str,
     /// `setArguments()`.
     pub(super) filter: fn(PhpArray) -> Arguments,
     /// `parseResponse()`, of a command with these arguments.
     pub(super) parser: fn(&PhpArray, Value) -> Result<Value, Exception>,
+    /// `getScript()` and `getKeysCount()` of a `ScriptCommand`.
+    pub(super) script: Option<(&'static str, i64)>,
 }
 
-/// A command that sends its arguments and gives its reply as they are.
+/// A command of upstream that sends its arguments and gives its reply as
+/// they are.
 const fn command(id: &'static str) -> Definition {
     Definition {
+        class: None,
         id,
         filter: filters::as_given,
         parser: replies::as_is,
+        script: None,
     }
 }
 
 impl Definition {
-    const fn filter(self, filter: fn(PhpArray) -> Arguments) -> Self {
+    /// `class $class extends Command`, with the id `$id`: it sends its
+    /// arguments and gives its reply as they are.
+    pub const fn new(class: &'static str, id: &'static str) -> Self {
+        Self {
+            class: Some(class),
+            ..command(id)
+        }
+    }
+
+    /// `class $class extends ScriptCommand`: `script` is the Lua script
+    /// (`getScript()`), and `keys_count` how many of the arguments are
+    /// keys (`getKeysCount()`): a negative number is for all but the last
+    /// ones.
+    pub const fn script(class: &'static str, script: &'static str, keys_count: i64) -> Self {
+        Self {
+            script: Some((script, keys_count)),
+            ..Self::new(class, "EVALSHA")
+        }
+    }
+
+    /// The class with this `setArguments()`.
+    #[must_use]
+    pub const fn filter(self, filter: fn(PhpArray) -> Arguments) -> Self {
         Self { filter, ..self }
     }
 
-    const fn parser(self, parser: fn(&PhpArray, Value) -> Result<Value, Exception>) -> Self {
+    /// The class with this `parseResponse()`; it is given the command's
+    /// arguments too.
+    #[must_use]
+    pub const fn parser(self, parser: fn(&PhpArray, Value) -> Result<Value, Exception>) -> Self {
         Self { parser, ..self }
     }
 
-    /// `RedisFactory::getCommandClass($commandID)`: the class named
-    /// `name` (upper case). The name of a class is its id without the dot
-    /// (`JSONGET` for `JSON.GET`).
-    pub(super) fn find(name: &str) -> Option<&'static Self> {
+    /// The name of the class.
+    pub fn class(&self) -> String {
+        if let Some(class) = self.class {
+            return class.to_owned();
+        }
+        let name = match self.id {
+            "ECHO" => "ECHO_",
+            "EVAL" => "EVAL_",
+            "FUNCTION" => "FUNCTIONS",
+            "OBJECT" => "OBJECT_",
+            id => &id.replace('.', ""),
+        };
+        let module = self
+            .id
+            .contains('.')
+            .then(|| modules::of(name))
+            .flatten()
+            .map_or_default(|module| format!("{module}\\"));
+        format!("Predis\\Command\\Redis\\{module}{name}")
+    }
+
+    /// `RedisFactory::resolve($commandID)`: the class for `name` (upper
+    /// case). The name of a class is its id without the dot (`JSONGET` for
+    /// `JSON.GET`).
+    pub(super) fn find(name: &str) -> Option<Self> {
         let name = match name {
             // names that are PHP keywords: the classes have others
             "ECHO_" => "ECHO",
@@ -57,6 +112,7 @@ impl Definition {
         COMMANDS
             .iter()
             .find(|command| command.id.bytes().filter(|&c| c != b'.').eq(name.bytes()))
+            .copied()
     }
 }
 
@@ -398,4 +454,46 @@ pub(super) const COMMANDS: &[Definition] = &[
         .parser(replies::topk_list),
     command("TOPK.QUERY"),
     command("TOPK.RESERVE").filter(filters::topk_reserve),
+    command("FT.AGGREGATE").filter(filters::options_2),
+    command("FT.ALIASADD"),
+    command("FT.ALIASDEL"),
+    command("FT.ALIASUPDATE"),
+    command("FT.ALTER").filter(filters::ft_alter),
+    command("FT.CONFIG"),
+    command("FT.CREATE").filter(filters::ft_create),
+    command("FT.CURSOR").filter(filters::options_3),
+    command("FT.DICTADD"),
+    command("FT.DICTDEL"),
+    command("FT.DICTDUMP"),
+    command("FT.DROPINDEX").filter(filters::options_1),
+    command("FT.EXPLAIN").filter(filters::options_2),
+    command("FT.INFO"),
+    command("FT.PROFILE").filter(filters::ft_profile),
+    command("FT.SEARCH").filter(filters::options_2),
+    command("FT.SPELLCHECK").filter(filters::options_2),
+    command("FT.SUGADD").filter(filters::options_3),
+    command("FT.SUGDEL"),
+    command("FT.SUGGET").filter(filters::options_2),
+    command("FT.SUGLEN"),
+    command("FT.SYNDUMP"),
+    command("FT.SYNUPDATE").filter(filters::ft_synupdate),
+    command("FT.TAGVALS"),
+    command("FT._LIST"),
+    command("TS.ADD").filter(filters::options_3),
+    command("TS.ALTER").filter(filters::options_1),
+    command("TS.CREATE").filter(filters::options_1),
+    command("TS.CREATERULE").filter(filters::ts_createrule),
+    command("TS.DECRBY").filter(filters::options_2),
+    command("TS.DEL"),
+    command("TS.DELETERULE"),
+    command("TS.GET").filter(filters::options_1),
+    command("TS.INCRBY").filter(filters::options_2),
+    command("TS.INFO").filter(filters::options_1),
+    command("TS.MADD"),
+    command("TS.MGET").filter(filters::ts_mget),
+    command("TS.MRANGE").filter(filters::ts_mrange),
+    command("TS.MREVRANGE").filter(filters::ts_mrange),
+    command("TS.QUERYINDEX"),
+    command("TS.RANGE").filter(filters::options_3),
+    command("TS.REVRANGE").filter(filters::options_3),
 ];

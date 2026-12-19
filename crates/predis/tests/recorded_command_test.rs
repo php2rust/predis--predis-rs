@@ -1,10 +1,10 @@
-//! The upstream tests of the command classes and of their traits that need
-//! no server, replayed.
+//! The upstream tests of the command classes, of their traits, argument
+//! objects and strategies that need no server, replayed.
 //!
 //! `oracle/recorders/command_tests.php` runs upstream's own test classes
 //! in PHP, each test with each of its data sets, and records every call
-//! that a test makes on its command: the arguments, and what the call
-//! returned or threw. [`replays_upstreams_calls`] makes the same calls on
+//! that a test makes on its command (or argument builder, or strategy):
+//! the arguments, and what the call returned or threw. [`replays_upstreams_calls`] makes the same calls on
 //! the Rust commands and compares each result as `===` does, so it covers
 //! the whole of each test. `tests/data/command/` has the recordings, one
 //! line for each test and data set.
@@ -26,6 +26,12 @@
 //! Upstream: predis/predis tests/Predis/Command/Traits/Limit/LimitObjectTest.php tests/Predis/Command/Traits/Limit/LimitTest.php
 //! Upstream: predis/predis tests/Predis/Command/Traits/To/ServerToTest.php
 //! Upstream: predis/predis tests/Predis/Command/Traits/With/WithCoordTest.php tests/Predis/Command/Traits/With/WithDistTest.php tests/Predis/Command/Traits/With/WithHashTest.php tests/Predis/Command/Traits/With/WithScoresTest.php
+//! Upstream: predis/predis tests/Predis/Command/Argument/Search/AggregateArgumentsTest.php tests/Predis/Command/Argument/Search/CommonArgumentsTest.php tests/Predis/Command/Argument/Search/CreateArgumentsTest.php tests/Predis/Command/Argument/Search/CursorArgumentsTest.php tests/Predis/Command/Argument/Search/DropArgumentsTest.php tests/Predis/Command/Argument/Search/ProfileArgumentsTest.php tests/Predis/Command/Argument/Search/SearchArgumentsTest.php tests/Predis/Command/Argument/Search/SpellcheckArgumentsTest.php tests/Predis/Command/Argument/Search/SugAddArgumentsTest.php tests/Predis/Command/Argument/Search/SugGetArgumentsTest.php
+//! Upstream: predis/predis tests/Predis/Command/Argument/Search/SchemaFields/GeoFieldTest.php tests/Predis/Command/Argument/Search/SchemaFields/GeoShapeFieldTest.php tests/Predis/Command/Argument/Search/SchemaFields/NumericFieldTest.php tests/Predis/Command/Argument/Search/SchemaFields/TagFieldTest.php tests/Predis/Command/Argument/Search/SchemaFields/TextFieldTest.php tests/Predis/Command/Argument/Search/SchemaFields/VectorFieldTest.php
+//! Upstream: predis/predis tests/Predis/Command/Argument/TimeSeries/AddArgumentsTest.php tests/Predis/Command/Argument/TimeSeries/CommonArgumentsTest.php tests/Predis/Command/Argument/TimeSeries/CreateArgumentsTest.php tests/Predis/Command/Argument/TimeSeries/IncrByArgumentsTest.php tests/Predis/Command/Argument/TimeSeries/InfoArgumentsTest.php tests/Predis/Command/Argument/TimeSeries/MRangeArgumentsTest.php tests/Predis/Command/Argument/TimeSeries/RangeArgumentsTest.php
+//! Upstream: predis/predis tests/Predis/Command/Redis/Search/FTAGGREGATE_Test.php tests/Predis/Command/Redis/Search/FTALIASADD_Test.php tests/Predis/Command/Redis/Search/FTALIASDEL_Test.php tests/Predis/Command/Redis/Search/FTALIASUPDATE_Test.php tests/Predis/Command/Redis/Search/FTALTER_Test.php tests/Predis/Command/Redis/Search/FTCONFIG_Test.php tests/Predis/Command/Redis/Search/FTCREATE_Test.php tests/Predis/Command/Redis/Search/FTCURSOR_Test.php tests/Predis/Command/Redis/Search/FTDICTADD_Test.php tests/Predis/Command/Redis/Search/FTDICTDEL_Test.php tests/Predis/Command/Redis/Search/FTDICTDUMP_Test.php tests/Predis/Command/Redis/Search/FTDROPINDEX_Test.php tests/Predis/Command/Redis/Search/FTEXPLAIN_Test.php tests/Predis/Command/Redis/Search/FTINFO_Test.php tests/Predis/Command/Redis/Search/FTPROFILE_Test.php tests/Predis/Command/Redis/Search/FTSEARCH_Test.php tests/Predis/Command/Redis/Search/FTSPELLCHECK_Test.php tests/Predis/Command/Redis/Search/FTSUGADD_Test.php tests/Predis/Command/Redis/Search/FTSUGDEL_Test.php tests/Predis/Command/Redis/Search/FTSUGGET_Test.php tests/Predis/Command/Redis/Search/FTSUGLEN_Test.php tests/Predis/Command/Redis/Search/FTSYNDUMP_Test.php tests/Predis/Command/Redis/Search/FTSYNUPDATE_Test.php tests/Predis/Command/Redis/Search/FTTAGVALS_Test.php tests/Predis/Command/Redis/Search/FT_LIST_Test.php
+//! Upstream: predis/predis tests/Predis/Command/Redis/TimeSeries/TSADD_Test.php tests/Predis/Command/Redis/TimeSeries/TSALTER_Test.php tests/Predis/Command/Redis/TimeSeries/TSCREATERULE_Test.php tests/Predis/Command/Redis/TimeSeries/TSCREATE_Test.php tests/Predis/Command/Redis/TimeSeries/TSDECRBY_Test.php tests/Predis/Command/Redis/TimeSeries/TSDELETERULE_Test.php tests/Predis/Command/Redis/TimeSeries/TSDEL_Test.php tests/Predis/Command/Redis/TimeSeries/TSGET_Test.php tests/Predis/Command/Redis/TimeSeries/TSINCRBY_Test.php tests/Predis/Command/Redis/TimeSeries/TSINFO_Test.php tests/Predis/Command/Redis/TimeSeries/TSMADD_Test.php tests/Predis/Command/Redis/TimeSeries/TSMGET_Test.php tests/Predis/Command/Redis/TimeSeries/TSMRANGE_Test.php tests/Predis/Command/Redis/TimeSeries/TSMREVRANGE_Test.php tests/Predis/Command/Redis/TimeSeries/TSQUERYINDEX_Test.php tests/Predis/Command/Redis/TimeSeries/TSRANGE_Test.php tests/Predis/Command/Redis/TimeSeries/TSREVRANGE_Test.php
+//! Upstream: predis/predis tests/Predis/Command/Strategy/ContainerCommands/Functions/DeleteStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/DumpStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/FlushStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/KillStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/ListStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/LoadStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/RestoreStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/StatsStrategyTest.php
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -34,21 +40,29 @@ use std::path::PathBuf;
 use php_value::json::decode_assoc;
 use php_value::{Key, PhpArray, Value, ops};
 use predis::argument::{ByBox, ByRadius, FromLonLat, FromMember, LimitOffsetCount, To};
+use predis::command::strategy::FunctionsStrategy;
 use predis::command::traits::{self, Arguments};
 use predis::{Command, Exception, Status};
 use rstest::rstest;
+
+use crate::recorded_builders::{Builder, Given, builder, field};
 
 /// The ledger's name of the replay.
 const REPLAY: &str = "crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls";
 
 const RECORDINGS: &[&str] = &[
     "abstract_command",
+    "argument_search",
+    "argument_time_series",
     "bloom_filter",
     "count_min_sketch",
     "cuckoo_filter",
     "json",
     "redis",
+    "search",
+    "strategy",
     "tdigest",
+    "time_series",
     "top_k",
     "traits",
 ];
@@ -83,8 +97,8 @@ fn text(object: &PhpArray, name: &str) -> String {
 }
 
 /// A recorded value. JSON arrays are PHP lists; a JSON object stands for
-/// what JSON cannot say: `map` an array with keys, `new` an object, `hex`
-/// a string that is not UTF-8.
+/// what JSON cannot say: `map` an array with keys, `new` an object (`then`:
+/// the calls made on it), `hex` a string that is not UTF-8.
 fn decoded(value: &Value) -> Value {
     let Value::Array(json) = value else {
         return value.clone();
@@ -107,7 +121,8 @@ fn decoded(value: &Value) -> Value {
     }
     if let Some(arguments) = member(json, "with") {
         let arguments: Vec<Value> = array(arguments).values().map(decoded).collect();
-        return object(&text(json, "new"), &arguments);
+        let calls = member(json, "then").map(array);
+        return object(&text(json, "new"), &arguments, calls);
     }
     if member(json, "hex").is_some() {
         let bytes: Vec<u8> = text(json, "hex")
@@ -120,8 +135,27 @@ fn decoded(value: &Value) -> Value {
     panic!("an unknown value {json:?}")
 }
 
-/// `new $class(...$arguments)`.
-fn object(class: &str, arguments: &[Value]) -> Value {
+/// `new $class(...$arguments)`, and the calls `[$method, $arguments]` on a
+/// builder.
+fn object(class: &str, arguments: &[Value], calls: Option<&PhpArray>) -> Value {
+    if let Some(class) = class.strip_prefix("Predis\\Command\\Argument\\") {
+        if let Some(mut builder) = builder(class) {
+            for call in calls.into_iter().flat_map(PhpArray::values) {
+                let (_, method) = array(call).first().unwrap();
+                let (_, given) = array(call).last().unwrap();
+                let given: Vec<Value> = array(given).values().map(decoded).collect();
+                let method = method.to_php_string().unwrap();
+                builder
+                    .call(&method.to_string_lossy(), &Given(&given))
+                    .unwrap();
+            }
+            return builder.object();
+        }
+        if let Some((field, _)) = field(class, &Given(arguments)) {
+            return field;
+        }
+    }
+    assert!(calls.is_none(), "calls on {class}");
     let name = |i: usize| arguments[i].to_php_string().unwrap();
     let unit = |i: usize| name(i).to_string_lossy().into_owned();
     let int = |i: usize| ops::to_int(&arguments[i]);
@@ -184,6 +218,12 @@ enum Subject {
     Command(Command),
     /// A command of a trait's test: the trait, and the arguments.
     Trait(String, PhpArray),
+    /// An argument builder.
+    Builder(Box<dyn Builder>),
+    /// A field: the class, and `toArray()` when it is constructed.
+    Field(String, PhpArray),
+    /// A strategy of `FUNCTION`.
+    Strategy(FunctionsStrategy),
 }
 
 impl Subject {
@@ -191,6 +231,15 @@ impl Subject {
     fn new(class: &str) -> Self {
         if let Some(name) = class.strip_prefix("Traits\\") {
             return Self::Trait(name.to_owned(), PhpArray::new());
+        }
+        if let Some(name) = class.strip_prefix("Argument\\") {
+            return builder(name).map_or_else(
+                || Self::Field(name.to_owned(), PhpArray::new()),
+                Self::Builder,
+            );
+        }
+        if let Some(name) = class.strip_prefix("Strategy\\ContainerCommands\\") {
+            return Self::Strategy(strategy(name));
         }
         let name = match class.rsplit('\\').next().unwrap() {
             // abstract: the mock has the methods of this class
@@ -216,7 +265,9 @@ impl Subject {
             }
             (Self::Command(command), "setArguments") => command.set_arguments(arguments(0))?,
             (Self::Command(command), "setRawArguments") => command.set_raw_arguments(arguments(0)),
-            (Self::Trait(_, own), "getArguments") => return Ok(Value::Array(own.clone())),
+            (Self::Trait(_, own), "getArguments") | (Self::Field(_, own), "toArray") => {
+                return Ok(Value::Array(own.clone()));
+            }
             (Self::Trait(name, own), "setArguments") => {
                 let option = with.get(1).is_some_and(Value::is_truthy);
                 *own = filter(name, arguments(0), offset, option)?;
@@ -228,9 +279,33 @@ impl Subject {
                 let offset = usize::try_from(ops::to_int(&with[0])).unwrap();
                 return traits::min_max_modifier(arguments(1), offset).map(Value::Array);
             }
+            (Self::Builder(_) | Self::Strategy(_), "__construct") => {}
+            (Self::Builder(builder), "toArray") => return Ok(Value::Array(builder.to_array())),
+            (Self::Builder(builder), _) => builder.call(method, &Given(with))?,
+            (Self::Field(class, own), "__construct") => {
+                (_, *own) = field(class, &Given(with)).expect("a field");
+            }
+            (Self::Strategy(strategy), "processArguments") => {
+                return strategy.process_arguments(arguments(0)).map(Value::Array);
+            }
             (_, other) => panic!("an unknown method {other}"),
         }
         Ok(Value::Null)
+    }
+}
+
+/// The strategy of a class below `Strategy\ContainerCommands`.
+fn strategy(class: &str) -> FunctionsStrategy {
+    match class {
+        "Functions\\DeleteStrategy" => FunctionsStrategy::Delete,
+        "Functions\\DumpStrategy" => FunctionsStrategy::Dump,
+        "Functions\\FlushStrategy" => FunctionsStrategy::Flush,
+        "Functions\\KillStrategy" => FunctionsStrategy::Kill,
+        "Functions\\ListStrategy" => FunctionsStrategy::List,
+        "Functions\\LoadStrategy" => FunctionsStrategy::Load,
+        "Functions\\RestoreStrategy" => FunctionsStrategy::Restore,
+        "Functions\\StatsStrategy" => FunctionsStrategy::Stats,
+        other => panic!("an unknown strategy {other}"),
     }
 }
 
@@ -330,12 +405,17 @@ fn name(case: &PhpArray) -> String {
 
 #[rstest]
 #[case::abstract_command("abstract_command")]
+#[case::argument_search("argument_search")]
+#[case::argument_time_series("argument_time_series")]
 #[case::bloom_filter("bloom_filter")]
 #[case::count_min_sketch("count_min_sketch")]
 #[case::cuckoo_filter("cuckoo_filter")]
 #[case::json("json")]
 #[case::redis("redis")]
+#[case::search("search")]
+#[case::strategy("strategy")]
 #[case::tdigest("tdigest")]
+#[case::time_series("time_series")]
 #[case::top_k("top_k")]
 #[case::traits("traits")]
 fn replays_upstreams_calls(#[case] file: &str) {

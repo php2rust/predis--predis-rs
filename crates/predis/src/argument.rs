@@ -1,8 +1,13 @@
-//! Port of the argument objects of the `GEOSEARCH`, `SORT_RO` and
-//! `FAILOVER` commands: PHP objects whose `toArray()` gives the arguments
-//! that the command sends.
+//! Port of the argument objects: PHP objects whose `toArray()` gives the
+//! arguments that a command sends. Those of the `GEOSEARCH`, `SORT_RO` and
+//! `FAILOVER` commands are here; the modules have the others.
 //!
 //! Upstream: predis/predis src/Command/Argument/ArrayableArgument.php src/Command/Argument/Geospatial/AbstractBy.php src/Command/Argument/Geospatial/ByBox.php src/Command/Argument/Geospatial/ByInterface.php src/Command/Argument/Geospatial/ByRadius.php src/Command/Argument/Geospatial/FromInterface.php src/Command/Argument/Geospatial/FromLonLat.php src/Command/Argument/Geospatial/FromMember.php src/Command/Argument/Server/LimitInterface.php src/Command/Argument/Server/LimitOffsetCount.php src/Command/Argument/Server/To.php
+
+pub mod builder;
+pub mod schema_fields;
+pub mod search;
+pub mod time_series;
 
 use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, php_array};
 

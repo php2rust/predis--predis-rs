@@ -1,6 +1,6 @@
 # Instructions for agents
 
-This repository is the Rust port of predis/predis (https://github.com/predis/predis), pinned in `parity/packages.tsv`. It ports the parts of Predis that symfony/cache uses (php2rust/symfony--symfony-rs, crates/cache), and grows only when a user needs more. It holds that one Composer package: match upstream's repository and package boundaries, and organise the code inside the crate the Rust way; every module names the upstream files it ports in its `//! Upstream:` line.
+This repository is the Rust port of predis/predis (https://github.com/predis/predis), pinned in `parity/packages.tsv`. It ports all of Predis, in steps. It holds that one Composer package: match upstream's repository and package boundaries, and organise the code inside the crate the Rust way; every module names the upstream files it ports in its `//! Upstream:` line.
 
 Keep upstream MIT license and copyright notices, avoid unsafe code and publish = false until the owner decides to publish. Run `python scripts/port_check.py` before a merge: `cargo +nightly fmt --check`, clippy `-D warnings`, `cargo test --workspace --all-features`, the script tests and the sources, parity and classes checks (it reuses `dev_check.py full`), and run the Unix-only checks in a fresh Linux container when applicable.
 
