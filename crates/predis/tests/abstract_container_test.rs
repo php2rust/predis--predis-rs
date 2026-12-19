@@ -1,0 +1,70 @@
+//! Port of tests/Predis/Command/Redis/Container/AbstractContainerTest.php.
+//!
+//! Upstream: predis/predis tests/Predis/Command/Redis/Container/AbstractContainerTest.php
+
+use std::cell::RefCell;
+
+use php_value::Value;
+use predis::command::container::Container;
+use predis::{ClientInterface, Command, Exception, Response};
+
+use crate::support::{assert_same, list, vals};
+
+/// A mock of `ClientInterface` that keeps what it was asked.
+#[derive(Debug, Default)]
+pub struct MockClient {
+    created: RefCell<Vec<(String, Vec<Value>)>>,
+    executed: RefCell<Vec<Command>>,
+}
+
+impl ClientInterface for MockClient {
+    fn create_command(
+        &self,
+        command_id: &str,
+        arguments: Vec<Value>,
+    ) -> Result<Command, Exception> {
+        self.created
+            .borrow_mut()
+            .push((command_id.to_owned(), arguments));
+        Ok(Command::raw("mock", Vec::new()))
+    }
+
+    fn execute_command(&self, command: &Command) -> Result<Response, Exception> {
+        self.executed.borrow_mut().push(command.clone());
+        Ok(Response::Value(list(vals!["value"])))
+    }
+}
+
+fn container(client: &MockClient) -> Container<'_, MockClient> {
+    Container::new(client, "AbstractContainer@anonymous", "test")
+}
+
+#[test]
+fn testGetContainerId() {
+    let client = MockClient::default();
+    assert_eq!("test", container(&client).command_id());
+}
+
+#[test]
+fn testCallReturnsValidCommandResponse() {
+    let client = MockClient::default();
+    let arguments = list(vals!["arg1", "arg2"]);
+    let response = container(&client)
+        .call("test", vec![arguments.clone()])
+        .unwrap();
+    assert_same(&list(vals!["value"]), &response.to_value());
+
+    let created = client.created.borrow();
+    let [(command_id, given)] = created.as_slice() else {
+        panic!("one command is created: {created:?}");
+    };
+    assert_eq!("test", command_id);
+    assert_same(
+        &list(vec![Value::from("TEST"), arguments]),
+        &list(given.clone()),
+    );
+    assert_eq!(
+        [Command::raw("mock", Vec::new())],
+        client.executed.borrow().as_slice()
+    );
+}

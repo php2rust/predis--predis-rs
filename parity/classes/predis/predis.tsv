@@ -2,7 +2,7 @@
 autoload.php	-	2	pending	
 src/Autoloader.php	Autoloader	27	pending	
 src/Client.php	Client	298	ported	crates/predis/src/client.rs
-src/ClientConfiguration.php	ClientConfiguration	20	pending	
+src/ClientConfiguration.php	ClientConfiguration	20	ported	crates/predis/src/command/modules.rs
 src/ClientContextInterface.php	ClientContextInterface	41	pending	
 src/ClientException.php	ClientException	4	ported	crates/predis/src/exception.rs
 src/ClientInterface.php	ClientInterface	50	ported	crates/predis/src/client.rs
@@ -35,51 +35,51 @@ src/Command/Argument/Geospatial/ByRadius.php	ByRadius	15	ported	crates/predis/sr
 src/Command/Argument/Geospatial/FromInterface.php	FromInterface	5	ported	crates/predis/src/argument.rs
 src/Command/Argument/Geospatial/FromLonLat.php	FromLonLat	16	ported	crates/predis/src/argument.rs
 src/Command/Argument/Geospatial/FromMember.php	FromMember	14	ported	crates/predis/src/argument.rs
-src/Command/Argument/Search/AggregateArguments.php	AggregateArguments	74	pending	
-src/Command/Argument/Search/AlterArguments.php	AlterArguments	4	pending	
-src/Command/Argument/Search/CommonArguments.php	CommonArguments	72	pending	
-src/Command/Argument/Search/CreateArguments.php	CreateArguments	82	pending	
-src/Command/Argument/Search/CursorArguments.php	CursorArguments	15	pending	
-src/Command/Argument/Search/DropArguments.php	DropArguments	15	pending	
-src/Command/Argument/Search/ExplainArguments.php	ExplainArguments	4	pending	
-src/Command/Argument/Search/ProfileArguments.php	ProfileArguments	31	pending	
-src/Command/Argument/Search/SchemaFields/AbstractField.php	AbstractField	39	pending	
-src/Command/Argument/Search/SchemaFields/FieldInterface.php	FieldInterface	5	pending	
-src/Command/Argument/Search/SchemaFields/GeoField.php	GeoField	13	pending	
-src/Command/Argument/Search/SchemaFields/GeoShapeField.php	GeoShapeField	31	pending	
-src/Command/Argument/Search/SchemaFields/NumericField.php	NumericField	13	pending	
-src/Command/Argument/Search/SchemaFields/TagField.php	TagField	26	pending	
-src/Command/Argument/Search/SchemaFields/TextField.php	TextField	35	pending	
-src/Command/Argument/Search/SchemaFields/VectorField.php	VectorField	19	pending	
-src/Command/Argument/Search/SearchArguments.php	SearchArguments	136	pending	
-src/Command/Argument/Search/SpellcheckArguments.php	SpellcheckArguments	24	pending	
-src/Command/Argument/Search/SugAddArguments.php	SugAddArguments	9	pending	
-src/Command/Argument/Search/SugGetArguments.php	SugGetArguments	14	pending	
-src/Command/Argument/Search/SynUpdateArguments.php	SynUpdateArguments	4	pending	
+src/Command/Argument/Search/AggregateArguments.php	AggregateArguments	74	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/AlterArguments.php	AlterArguments	4	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/CommonArguments.php	CommonArguments	72	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/CreateArguments.php	CreateArguments	82	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/CursorArguments.php	CursorArguments	15	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/DropArguments.php	DropArguments	15	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/ExplainArguments.php	ExplainArguments	4	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/ProfileArguments.php	ProfileArguments	31	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/SchemaFields/AbstractField.php	AbstractField	39	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SchemaFields/FieldInterface.php	FieldInterface	5	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SchemaFields/GeoField.php	GeoField	13	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SchemaFields/GeoShapeField.php	GeoShapeField	31	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SchemaFields/NumericField.php	NumericField	13	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SchemaFields/TagField.php	TagField	26	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SchemaFields/TextField.php	TextField	35	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SchemaFields/VectorField.php	VectorField	19	ported	crates/predis/src/argument/schema_fields.rs
+src/Command/Argument/Search/SearchArguments.php	SearchArguments	136	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/SpellcheckArguments.php	SpellcheckArguments	24	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/SugAddArguments.php	SugAddArguments	9	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/SugGetArguments.php	SugGetArguments	14	ported	crates/predis/src/argument/search.rs
+src/Command/Argument/Search/SynUpdateArguments.php	SynUpdateArguments	4	ported	crates/predis/src/argument/search.rs
 src/Command/Argument/Server/LimitInterface.php	LimitInterface	5	ported	crates/predis/src/argument.rs
 src/Command/Argument/Server/LimitOffsetCount.php	LimitOffsetCount	16	ported	crates/predis/src/argument.rs
 src/Command/Argument/Server/To.php	To	24	ported	crates/predis/src/argument.rs
-src/Command/Argument/TimeSeries/AddArguments.php	AddArguments	9	pending	
-src/Command/Argument/TimeSeries/AlterArguments.php	AlterArguments	4	pending	
-src/Command/Argument/TimeSeries/CommonArguments.php	CommonArguments	67	pending	
-src/Command/Argument/TimeSeries/CreateArguments.php	CreateArguments	4	pending	
-src/Command/Argument/TimeSeries/DecrByArguments.php	DecrByArguments	4	pending	
-src/Command/Argument/TimeSeries/GetArguments.php	GetArguments	4	pending	
-src/Command/Argument/TimeSeries/IncrByArguments.php	IncrByArguments	14	pending	
-src/Command/Argument/TimeSeries/InfoArguments.php	InfoArguments	15	pending	
-src/Command/Argument/TimeSeries/MGetArguments.php	MGetArguments	4	pending	
-src/Command/Argument/TimeSeries/MRangeArguments.php	MRangeArguments	14	pending	
-src/Command/Argument/TimeSeries/RangeArguments.php	RangeArguments	33	pending	
+src/Command/Argument/TimeSeries/AddArguments.php	AddArguments	9	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/AlterArguments.php	AlterArguments	4	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/CommonArguments.php	CommonArguments	67	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/CreateArguments.php	CreateArguments	4	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/DecrByArguments.php	DecrByArguments	4	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/GetArguments.php	GetArguments	4	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/IncrByArguments.php	IncrByArguments	14	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/InfoArguments.php	InfoArguments	15	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/MGetArguments.php	MGetArguments	4	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/MRangeArguments.php	MRangeArguments	14	ported	crates/predis/src/argument/time_series.rs
+src/Command/Argument/TimeSeries/RangeArguments.php	RangeArguments	33	ported	crates/predis/src/argument/time_series.rs
 src/Command/Command.php	Command	58	ported	crates/predis/src/command.rs
 src/Command/CommandInterface.php	CommandInterface	12	ported	crates/predis/src/command.rs
-src/Command/Factory.php	Factory	56	ported	crates/predis/src/command.rs
-src/Command/FactoryInterface.php	FactoryInterface	6	pending	
+src/Command/Factory.php	Factory	56	ported	crates/predis/src/command/factory.rs
+src/Command/FactoryInterface.php	FactoryInterface	6	ported	crates/predis/src/command/factory.rs
 src/Command/PrefixableCommandInterface.php	PrefixableCommandInterface	5	pending	
 src/Command/Processor/KeyPrefixProcessor.php	KeyPrefixProcessor	424	ported	crates/predis/src/processor.rs
-src/Command/Processor/ProcessorChain.php	ProcessorChain	71	pending	
+src/Command/Processor/ProcessorChain.php	ProcessorChain	71	ported	crates/predis/src/processor/chain.rs
 src/Command/Processor/ProcessorInterface.php	ProcessorInterface	6	ported	crates/predis/src/processor.rs
 src/Command/RawCommand.php	RawCommand	52	ported	crates/predis/src/command.rs
-src/Command/RawFactory.php	RawFactory	12	pending	
+src/Command/RawFactory.php	RawFactory	12	ported	crates/predis/src/command/factory.rs
 src/Command/Redis/ACL.php	ACL	24	ported	crates/predis/src/command/replies.rs
 src/Command/Redis/APPEND.php	APPEND	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/AUTH.php	AUTH	9	ported	crates/predis/src/command/table.rs
@@ -113,15 +113,15 @@ src/Command/Redis/CLUSTER.php	CLUSTER	9	ported	crates/predis/src/command/table.r
 src/Command/Redis/COMMAND.php	COMMAND	13	ported	crates/predis/src/command/table.rs
 src/Command/Redis/CONFIG.php	CONFIG	23	ported	crates/predis/src/command/replies.rs
 src/Command/Redis/COPY.php	COPY	24	ported	crates/predis/src/command/filters.rs
-src/Command/Redis/Container/ACL.php	ACL	9	pending	
-src/Command/Redis/Container/AbstractContainer.php	AbstractContainer	18	pending	
-src/Command/Redis/Container/CLUSTER.php	CLUSTER	9	pending	
-src/Command/Redis/Container/ContainerFactory.php	ContainerFactory	40	pending	
-src/Command/Redis/Container/ContainerInterface.php	ContainerInterface	6	pending	
-src/Command/Redis/Container/FunctionContainer.php	FunctionContainer	9	pending	
-src/Command/Redis/Container/Json/JSONDEBUG.php	JSONDEBUG	9	pending	
-src/Command/Redis/Container/Search/FTCONFIG.php	FTCONFIG	10	pending	
-src/Command/Redis/Container/Search/FTCURSOR.php	FTCURSOR	11	pending	
+src/Command/Redis/Container/ACL.php	ACL	9	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/AbstractContainer.php	AbstractContainer	18	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/CLUSTER.php	CLUSTER	9	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/ContainerFactory.php	ContainerFactory	40	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/ContainerInterface.php	ContainerInterface	6	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/FunctionContainer.php	FunctionContainer	9	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/Json/JSONDEBUG.php	JSONDEBUG	9	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/Search/FTCONFIG.php	FTCONFIG	10	ported	crates/predis/src/command/container.rs
+src/Command/Redis/Container/Search/FTCURSOR.php	FTCURSOR	11	ported	crates/predis/src/command/container.rs
 src/Command/Redis/CountMinSketch/CMSINCRBY.php	CMSINCRBY	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/CountMinSketch/CMSINFO.php	CMSINFO	22	ported	crates/predis/src/command/replies.rs
 src/Command/Redis/CountMinSketch/CMSINITBYDIM.php	CMSINITBYDIM	9	ported	crates/predis/src/command/table.rs
@@ -312,31 +312,31 @@ src/Command/Redis/SUBSCRIBE.php	SUBSCRIBE	14	ported	crates/predis/src/command/ta
 src/Command/Redis/SUBSTR.php	SUBSTR	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/SUNION.php	SUNION	14	ported	crates/predis/src/command/table.rs
 src/Command/Redis/SUNIONSTORE.php	SUNIONSTORE	16	ported	crates/predis/src/command/table.rs
-src/Command/Redis/Search/FTAGGREGATE.php	FTAGGREGATE	18	pending	
-src/Command/Redis/Search/FTALIASADD.php	FTALIASADD	9	pending	
-src/Command/Redis/Search/FTALIASDEL.php	FTALIASDEL	9	pending	
-src/Command/Redis/Search/FTALIASUPDATE.php	FTALIASUPDATE	9	pending	
-src/Command/Redis/Search/FTALTER.php	FTALTER	24	pending	
-src/Command/Redis/Search/FTCONFIG.php	FTCONFIG	10	pending	
-src/Command/Redis/Search/FTCREATE.php	FTCREATE	24	pending	
-src/Command/Redis/Search/FTCURSOR.php	FTCURSOR	18	pending	
-src/Command/Redis/Search/FTDICTADD.php	FTDICTADD	9	pending	
-src/Command/Redis/Search/FTDICTDEL.php	FTDICTDEL	9	pending	
-src/Command/Redis/Search/FTDICTDUMP.php	FTDICTDUMP	9	pending	
-src/Command/Redis/Search/FTDROPINDEX.php	FTDROPINDEX	21	pending	
-src/Command/Redis/Search/FTEXPLAIN.php	FTEXPLAIN	21	pending	
-src/Command/Redis/Search/FTINFO.php	FTINFO	9	pending	
-src/Command/Redis/Search/FTPROFILE.php	FTPROFILE	17	pending	
-src/Command/Redis/Search/FTSEARCH.php	FTSEARCH	18	pending	
-src/Command/Redis/Search/FTSPELLCHECK.php	FTSPELLCHECK	21	pending	
-src/Command/Redis/Search/FTSUGADD.php	FTSUGADD	18	pending	
-src/Command/Redis/Search/FTSUGDEL.php	FTSUGDEL	9	pending	
-src/Command/Redis/Search/FTSUGGET.php	FTSUGGET	18	pending	
-src/Command/Redis/Search/FTSUGLEN.php	FTSUGLEN	9	pending	
-src/Command/Redis/Search/FTSYNDUMP.php	FTSYNDUMP	9	pending	
-src/Command/Redis/Search/FTSYNUPDATE.php	FTSYNUPDATE	23	pending	
-src/Command/Redis/Search/FTTAGVALS.php	FTTAGVALS	9	pending	
-src/Command/Redis/Search/FT_LIST.php	FT_LIST	9	pending	
+src/Command/Redis/Search/FTAGGREGATE.php	FTAGGREGATE	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTALIASADD.php	FTALIASADD	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTALIASDEL.php	FTALIASDEL	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTALIASUPDATE.php	FTALIASUPDATE	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTALTER.php	FTALTER	24	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTCONFIG.php	FTCONFIG	10	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTCREATE.php	FTCREATE	24	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTCURSOR.php	FTCURSOR	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTDICTADD.php	FTDICTADD	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTDICTDEL.php	FTDICTDEL	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTDICTDUMP.php	FTDICTDUMP	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTDROPINDEX.php	FTDROPINDEX	21	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTEXPLAIN.php	FTEXPLAIN	21	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTINFO.php	FTINFO	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTPROFILE.php	FTPROFILE	17	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTSEARCH.php	FTSEARCH	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTSPELLCHECK.php	FTSPELLCHECK	21	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTSUGADD.php	FTSUGADD	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTSUGDEL.php	FTSUGDEL	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTSUGGET.php	FTSUGGET	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTSUGLEN.php	FTSUGLEN	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTSYNDUMP.php	FTSYNDUMP	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FTSYNUPDATE.php	FTSYNUPDATE	23	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/Search/FTTAGVALS.php	FTTAGVALS	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/Search/FT_LIST.php	FT_LIST	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/TDigest/TDIGESTADD.php	TDIGESTADD	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/TDigest/TDIGESTBYRANK.php	TDIGESTBYRANK	28	ported	crates/predis/src/command/replies.rs
 src/Command/Redis/TDigest/TDIGESTBYREVRANK.php	TDIGESTBYREVRANK	28	ported	crates/predis/src/command/replies.rs
@@ -355,23 +355,23 @@ src/Command/Redis/TIME.php	TIME	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/TOUCH.php	TOUCH	14	ported	crates/predis/src/command/table.rs
 src/Command/Redis/TTL.php	TTL	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/TYPE.php	TYPE	25	ported	crates/predis/src/command/replies.rs
-src/Command/Redis/TimeSeries/TSADD.php	TSADD	18	pending	
-src/Command/Redis/TimeSeries/TSALTER.php	TSALTER	18	pending	
-src/Command/Redis/TimeSeries/TSCREATE.php	TSCREATE	18	pending	
-src/Command/Redis/TimeSeries/TSCREATERULE.php	TSCREATERULE	18	pending	
-src/Command/Redis/TimeSeries/TSDECRBY.php	TSDECRBY	18	pending	
-src/Command/Redis/TimeSeries/TSDEL.php	TSDEL	9	pending	
-src/Command/Redis/TimeSeries/TSDELETERULE.php	TSDELETERULE	9	pending	
-src/Command/Redis/TimeSeries/TSGET.php	TSGET	18	pending	
-src/Command/Redis/TimeSeries/TSINCRBY.php	TSINCRBY	18	pending	
-src/Command/Redis/TimeSeries/TSINFO.php	TSINFO	18	pending	
-src/Command/Redis/TimeSeries/TSMADD.php	TSMADD	9	pending	
-src/Command/Redis/TimeSeries/TSMGET.php	TSMGET	20	pending	
-src/Command/Redis/TimeSeries/TSMRANGE.php	TSMRANGE	18	pending	
-src/Command/Redis/TimeSeries/TSMREVRANGE.php	TSMREVRANGE	8	pending	
-src/Command/Redis/TimeSeries/TSQUERYINDEX.php	TSQUERYINDEX	9	pending	
-src/Command/Redis/TimeSeries/TSRANGE.php	TSRANGE	18	pending	
-src/Command/Redis/TimeSeries/TSREVRANGE.php	TSREVRANGE	8	pending	
+src/Command/Redis/TimeSeries/TSADD.php	TSADD	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSALTER.php	TSALTER	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSCREATE.php	TSCREATE	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSCREATERULE.php	TSCREATERULE	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSDECRBY.php	TSDECRBY	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSDEL.php	TSDEL	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/TimeSeries/TSDELETERULE.php	TSDELETERULE	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/TimeSeries/TSGET.php	TSGET	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSINCRBY.php	TSINCRBY	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSINFO.php	TSINFO	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSMADD.php	TSMADD	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/TimeSeries/TSMGET.php	TSMGET	20	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSMRANGE.php	TSMRANGE	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSMREVRANGE.php	TSMREVRANGE	8	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSQUERYINDEX.php	TSQUERYINDEX	9	ported	crates/predis/src/command/table.rs
+src/Command/Redis/TimeSeries/TSRANGE.php	TSRANGE	18	ported	crates/predis/src/command/filters.rs
+src/Command/Redis/TimeSeries/TSREVRANGE.php	TSREVRANGE	8	ported	crates/predis/src/command/filters.rs
 src/Command/Redis/TopK/TOPKADD.php	TOPKADD	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/TopK/TOPKINCRBY.php	TOPKINCRBY	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/TopK/TOPKINFO.php	TOPKINFO	19	ported	crates/predis/src/command/replies.rs
@@ -421,19 +421,19 @@ src/Command/Redis/ZSCAN.php	ZSCAN	43	ported	crates/predis/src/command/filters.rs
 src/Command/Redis/ZSCORE.php	ZSCORE	9	ported	crates/predis/src/command/table.rs
 src/Command/Redis/ZUNION.php	ZUNION	13	ported	crates/predis/src/command/table.rs
 src/Command/Redis/ZUNIONSTORE.php	ZUNIONSTORE	37	ported	crates/predis/src/command/filters.rs
-src/Command/RedisFactory.php	RedisFactory	56	ported	crates/predis/src/command.rs
-src/Command/ScriptCommand.php	ScriptCommand	39	pending	
-src/Command/Strategy/ContainerCommands/Functions/DeleteStrategy.php	DeleteStrategy	9	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/ContainerCommands/Functions/DumpStrategy.php	DumpStrategy	9	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/ContainerCommands/Functions/FlushStrategy.php	FlushStrategy	13	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/ContainerCommands/Functions/KillStrategy.php	KillStrategy	9	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/ContainerCommands/Functions/ListStrategy.php	ListStrategy	16	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/ContainerCommands/Functions/LoadStrategy.php	LoadStrategy	20	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/ContainerCommands/Functions/RestoreStrategy.php	RestoreStrategy	13	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/ContainerCommands/Functions/StatsStrategy.php	StatsStrategy	9	ported	crates/predis/src/command/filters.rs
-src/Command/Strategy/StrategyResolverInterface.php	StrategyResolverInterface	5	pending	
-src/Command/Strategy/SubcommandStrategyInterface.php	SubcommandStrategyInterface	5	pending	
-src/Command/Strategy/SubcommandStrategyResolver.php	SubcommandStrategyResolver	26	ported	crates/predis/src/command/filters.rs
+src/Command/RedisFactory.php	RedisFactory	56	ported	crates/predis/src/command/factory.rs
+src/Command/ScriptCommand.php	ScriptCommand	39	ported	crates/predis/src/command.rs
+src/Command/Strategy/ContainerCommands/Functions/DeleteStrategy.php	DeleteStrategy	9	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/ContainerCommands/Functions/DumpStrategy.php	DumpStrategy	9	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/ContainerCommands/Functions/FlushStrategy.php	FlushStrategy	13	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/ContainerCommands/Functions/KillStrategy.php	KillStrategy	9	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/ContainerCommands/Functions/ListStrategy.php	ListStrategy	16	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/ContainerCommands/Functions/LoadStrategy.php	LoadStrategy	20	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/ContainerCommands/Functions/RestoreStrategy.php	RestoreStrategy	13	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/ContainerCommands/Functions/StatsStrategy.php	StatsStrategy	9	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/StrategyResolverInterface.php	StrategyResolverInterface	5	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/SubcommandStrategyInterface.php	SubcommandStrategyInterface	5	ported	crates/predis/src/command/strategy.rs
+src/Command/Strategy/SubcommandStrategyResolver.php	SubcommandStrategyResolver	26	ported	crates/predis/src/command/strategy.rs
 src/Command/Traits/Aggregate.php	Aggregate	35	ported	crates/predis/src/command/traits.rs
 src/Command/Traits/BitByte.php	BitByte	22	ported	crates/predis/src/command/traits.rs
 src/Command/Traits/BloomFilters/BucketSize.php	BucketSize	32	ported	crates/predis/src/command/traits.rs
