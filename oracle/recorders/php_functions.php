@@ -1,8 +1,9 @@
 <?php
 
 /*
- * Calls of the PHP functions that crates/predis/src/php.rs stands in for,
- * and what PHP returned or threw:
+ * Calls of the PHP functions that the command classes use, and what PHP
+ * returned or threw (crates/predis/tests/php_functions_test.rs compares
+ * php2rust-value's with them):
  *
  *     php oracle/recorders/php_functions.php > crates/predis/tests/data/php_functions.json
  *
@@ -120,7 +121,7 @@ for ($i = 0; $i < 60; ++$i) {
     record('round', 'round', $signed((mt_rand(0, 2000) + 0.5) * 10 ** -$precision), $precision);
 }
 
-// Drawn after round() in php.rs was written: numbers whose last digits are
+// Numbers whose last digits are
 // near the limit of a float, where PHP's result is not the nearest one.
 mt_srand(31337);
 
