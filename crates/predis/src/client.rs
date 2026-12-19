@@ -10,6 +10,7 @@ use php_value::{Key, PhpArray, Value};
 
 use crate::aggregate::{MasterSlaveReplication, RedisCluster, SentinelReplication};
 use crate::command::Command;
+use crate::command::container::Container;
 use crate::connection::{self, Connection, SharedConnection};
 use crate::exception::{Exception, ExceptionClass};
 use crate::options::Options;
@@ -166,6 +167,15 @@ impl Client {
     pub fn call(&self, command_id: &str, arguments: Vec<Value>) -> Result<Response, Exception> {
         let command = self.create_command(command_id, arguments)?;
         self.execute_command(&command)
+    }
+
+    /// `$client->$name`: a container of commands, such as `acl`.
+    ///
+    /// # Errors
+    ///
+    /// An `UnexpectedValueException` for a command without a container.
+    pub fn container(&self, name: &str) -> Result<Container<'_, Self>, Exception> {
+        Container::create(self, name)
     }
 
     /// `executeCommand($command)`.
