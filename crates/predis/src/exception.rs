@@ -21,6 +21,10 @@ pub enum ExceptionClass {
     Server,
     /// `\InvalidArgumentException`.
     InvalidArgument,
+    /// `\OutOfBoundsException`.
+    OutOfBounds,
+    /// `Predis\Cluster\Distributor\EmptyRingException`.
+    EmptyRing,
     /// `\UnexpectedValueException`.
     UnexpectedValue,
     /// `\TypeError`.
@@ -38,6 +42,8 @@ impl ExceptionClass {
             Self::Connection => "Predis\\Connection\\ConnectionException",
             Self::Server => "Predis\\Response\\ServerException",
             Self::InvalidArgument => "InvalidArgumentException",
+            Self::OutOfBounds => "OutOfBoundsException",
+            Self::EmptyRing => "Predis\\Cluster\\Distributor\\EmptyRingException",
             Self::UnexpectedValue => "UnexpectedValueException",
             Self::TypeError => "TypeError",
             Self::Error => "Error",
@@ -56,9 +62,9 @@ impl ExceptionClass {
                 "Predis\\Response\\ResponseInterface",
             ],
             Self::InvalidArgument => &["LogicException"],
-            Self::UnexpectedValue => &["RuntimeException"],
+            Self::OutOfBounds | Self::UnexpectedValue => &["RuntimeException"],
             Self::TypeError => &["Error"],
-            Self::Error => &[],
+            Self::EmptyRing | Self::Error => &[],
         };
         let is_error = matches!(self, Self::TypeError | Self::Error);
         class == self.name()
