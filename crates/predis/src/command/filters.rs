@@ -13,7 +13,8 @@
 )]
 
 use php_value::compare::loose_equals;
-use php_value::{PhpArray, Value, object, ops, php_array};
+use php_value::functions::{array_change_key_case, strtolower, strtoupper};
+use php_value::{KeyCase, PhpArray, Value, object, ops, php_array};
 
 use super::Command;
 use super::strategy::SubcommandStrategyResolver;
@@ -21,10 +22,7 @@ use super::traits::{self, Arguments, as_spelled, enum_keys, in_enum, unexpected}
 use crate::argument;
 use crate::argument::schema_fields::FIELD;
 use crate::exception::{Exception, ExceptionClass};
-use crate::php::{
-    array_of, at, count, countable, exists, is, lower, merge, named, pop, push, push_all, slice,
-    upper, upper_keys,
-};
+use crate::php::{array_of, at, count, countable, exists, is, named, push, push_all};
 
 /// `Command::normalizeArguments()`.
 pub(super) fn normalize_arguments(arguments: PhpArray) -> Arguments {
@@ -81,7 +79,7 @@ pub(super) fn bitop(arguments: PhpArray) -> Arguments {
     if arguments.len() == 3
         && let Value::Array(keys) = at(&arguments, 2)
     {
-        return Ok(merge([
+        return Ok(PhpArray::merge(&[
             &php_array![at(&arguments, 0), at(&arguments, 1)],
             &keys,
         ]));
@@ -125,18 +123,21 @@ pub(super) fn failover(mut arguments: PhpArray) -> Arguments {
 fn counted_list(arguments: &PhpArray) -> Arguments {
     let list = at(arguments, 1);
     let list = countable(&list)?;
-    Ok(merge([&php_array![at(arguments, 0), count(list)], list]))
+    Ok(PhpArray::merge(&[
+        &php_array![at(arguments, 0), count(list)],
+        list,
+    ]))
 }
 
 pub(super) fn fcall_ro(arguments: PhpArray) -> Arguments {
     let mut processed = counted_list(&arguments)?;
-    push_all(&mut processed, slice(&arguments, 2, None).values());
+    push_all(&mut processed, arguments.slice(2, None, false).values());
     Ok(processed)
 }
 
 /// `FUNCTION`: the strategy of its subcommand.
 pub(super) fn function(arguments: PhpArray) -> Arguments {
-    let subcommand = lower(&at(&arguments, 0))?;
+    let subcommand = strtolower(&at(&arguments, 0))?;
     let strategy = SubcommandStrategyResolver::default()
         .resolve("functions", &subcommand.to_string_lossy())?;
     Ok(filter_arguments(&strategy.process_arguments(arguments)?))
@@ -146,9 +147,9 @@ pub(super) fn geoadd(mut arguments: PhpArray) -> Arguments {
     if arguments.len() == 2
         && let Value::Array(items) = at(&arguments, 1)
     {
-        pop(&mut arguments);
+        arguments.pop();
         for item in items.values() {
-            arguments = merge([&arguments, array_of("array_merge", "#2", item)?]);
+            arguments = PhpArray::merge(&[&arguments, array_of("array_merge", "#2", item)?]);
         }
     }
     Ok(arguments)
@@ -158,8 +159,8 @@ pub(super) fn georadius(mut arguments: PhpArray) -> Arguments {
     let Some((_, options @ Value::Array(_))) = arguments.last() else {
         return Ok(arguments);
     };
-    let options = upper_keys(options)?;
-    pop(&mut arguments);
+    let options = array_change_key_case(options, KeyCase::Upper)?;
+    arguments.pop();
     for name in ["WITHCOORD", "WITHDIST", "WITHHASH"] {
         if named(&options, name).is_truthy() {
             push(&mut arguments, name);
@@ -168,7 +169,7 @@ pub(super) fn georadius(mut arguments: PhpArray) -> Arguments {
     push_option(&mut arguments, &options, "COUNT");
     let sort = named(&options, "SORT");
     if !sort.is_null() {
-        push(&mut arguments, upper(&sort)?);
+        push(&mut arguments, strtoupper(&sort)?);
     }
     push_option(&mut arguments, &options, "STORE");
     push_option(&mut arguments, &options, "STOREDIST");
@@ -237,7 +238,7 @@ pub(super) fn getex(mut arguments: PhpArray) -> Arguments {
 fn push_fields(processed: &mut PhpArray, number: i64, fields: &PhpArray) {
     push(processed, "FIELDS");
     push(processed, number);
-    *processed = merge([&*processed, fields]);
+    *processed = PhpArray::merge(&[&*processed, fields]);
 }
 
 /// `HEXPIRE`, `HEXPIREAT`, `HPEXPIRE` and `HPEXPIREAT`.
@@ -248,7 +249,7 @@ pub(super) fn hexpire(arguments: PhpArray) -> Arguments {
         if !in_enum(&["NX", "XX", "GT", "LT"], &flag)? {
             return Err(unexpected("Unsupported flag value"));
         }
-        push(&mut processed, upper(&flag)?);
+        push(&mut processed, strtoupper(&flag)?);
     }
     let fields = at(&arguments, 2);
     if !fields.is_null() {
@@ -278,7 +279,7 @@ fn ttl_modifier(
     if !in_enum(names, modifier)? {
         return Err(modifier_error(names));
     }
-    let name = upper(modifier)?;
+    let name = strtoupper(modifier)?;
     let is_alone = name.as_bytes() == alone.as_bytes();
     if !is_alone && !matches!(value, Value::Int(_)) {
         return Err(unexpected("Modifier value is missing or incorrect type"));
@@ -322,7 +323,7 @@ pub(super) fn hsetex(arguments: PhpArray) -> Arguments {
             if !in_enum(SET_MODIFIERS, &modifier)? {
                 return Err(modifier_error(SET_MODIFIERS));
             }
-            push(&mut processed, upper(&modifier)?);
+            push(&mut processed, strtoupper(&modifier)?);
         }
         let ttl = at(&arguments, 3);
         if !loose_equals(&ttl, &Value::from("")) {
@@ -356,9 +357,9 @@ fn scan(mut arguments: PhpArray, index: i64, no_values: bool) -> Arguments {
     if count(&arguments) != index + 1 || options.as_array().is_none() {
         return Ok(arguments);
     }
-    let options = upper_keys(&options)?;
-    pop(&mut arguments);
-    let mut arguments = merge([&arguments]);
+    let options = array_change_key_case(&options, KeyCase::Upper)?;
+    arguments.pop();
+    let mut arguments = PhpArray::merge(&[&arguments]);
     for name in ["MATCH", "COUNT"] {
         if !empty(&named(&options, name)) {
             push_option(&mut arguments, &options, name);
@@ -393,10 +394,10 @@ pub(super) fn lcs(mut arguments: PhpArray) -> Arguments {
     if matches!(minimum, Value::Int(0)) {
         arguments.insert(4_i64, Value::Bool(false));
     } else if !minimum.is_null() {
-        arguments = merge([
-            &slice(&arguments, 0, Some(4)),
+        arguments = PhpArray::merge(&[
+            &arguments.slice(0, Some(4), false),
             &php_array!["MINMATCHLEN", minimum],
-            &slice(&arguments, 5, None),
+            &arguments.slice(5, None, false),
         ]);
     }
     Ok(filter_arguments(&arguments))
@@ -419,9 +420,9 @@ pub(super) fn blmpop(arguments: PhpArray) -> Arguments {
 pub(super) fn migrate(mut arguments: PhpArray) -> Arguments {
     if let Some((_, Value::Array(modifiers))) = arguments.last() {
         let modifiers = modifiers.clone();
-        pop(&mut arguments);
+        arguments.pop();
         for (modifier, value) in &modifiers {
-            let modifier = upper(&modifier.to_value())?;
+            let modifier = strtoupper(&modifier.to_value())?;
             if matches!(modifier.as_bytes(), b"COPY" | b"REPLACE") && value.is_truthy() {
                 push(&mut arguments, modifier);
             }
@@ -488,7 +489,7 @@ pub(super) fn sort(arguments: PhpArray) -> Arguments {
         return Ok(arguments);
     }
     let mut query = php_array![at(&arguments, 0)];
-    let options = upper_keys(&at(&arguments, 1))?;
+    let options = array_change_key_case(&at(&arguments, 1), KeyCase::Upper)?;
     push_option(&mut query, &options, "BY");
     match named(&options, "GET") {
         Value::Array(patterns) => {
@@ -509,7 +510,7 @@ pub(super) fn sort(arguments: PhpArray) -> Arguments {
     }
     let sort = named(&options, "SORT");
     if !sort.is_null() {
-        push(&mut query, upper(&sort)?);
+        push(&mut query, strtoupper(&sort)?);
     }
     if named(&options, "ALPHA").is_truthy() {
         push(&mut query, "ALPHA");
@@ -519,7 +520,7 @@ pub(super) fn sort(arguments: PhpArray) -> Arguments {
 }
 
 pub(super) fn sort_ro(mut arguments: PhpArray) -> Arguments {
-    match pop(&mut arguments) {
+    match arguments.pop().unwrap_or_default() {
         Value::Bool(true) => push(&mut arguments, "ALPHA"),
         Value::Bool(false) => {}
         other => push(&mut arguments, other),
@@ -594,9 +595,12 @@ pub(super) fn xread(arguments: PhpArray) -> Arguments {
     let streams = at(&arguments, 2);
     if !streams.is_null() {
         push(&mut processed, "STREAMS");
-        processed = merge([&processed, array_of("array_merge", "#2", &streams)?]);
+        processed = PhpArray::merge(&[&processed, array_of("array_merge", "#2", &streams)?]);
     }
-    Ok(merge([&processed, &slice(&arguments, 3, None)]))
+    Ok(PhpArray::merge(&[
+        &processed,
+        &arguments.slice(3, None, false),
+    ]))
 }
 
 pub(super) fn xtrim(arguments: PhpArray) -> Arguments {
@@ -613,7 +617,7 @@ pub(super) fn xtrim(arguments: PhpArray) -> Arguments {
 pub(super) fn zadd(mut arguments: PhpArray) -> Arguments {
     if let Some((_, Value::Array(members))) = arguments.last() {
         let members = members.clone();
-        pop(&mut arguments);
+        arguments.pop();
         for (member, score) in &members {
             push(&mut arguments, score.clone());
             push(&mut arguments, member.to_value());
@@ -661,15 +665,15 @@ fn range(mut arguments: PhpArray, options: RangeOptions) -> Arguments {
         Value::String(text) if text.eq_ignore_ascii_case(b"WITHSCORES") => {
             php_array!["WITHSCORES" => true]
         }
-        given @ Value::Array(_) => upper_keys(&given)?,
+        given @ Value::Array(_) => array_change_key_case(&given, KeyCase::Upper)?,
         _ => return Ok(arguments),
     };
-    pop(&mut arguments);
-    let mut arguments = merge([&arguments]);
+    arguments.pop();
+    let mut arguments = PhpArray::merge(&[&arguments]);
     if options != RangeOptions::WithScores
         && let limit @ Value::Array(_) = named(&given, "LIMIT")
     {
-        let limit = upper_keys(&limit)?;
+        let limit = array_change_key_case(&limit, KeyCase::Upper)?;
         push(&mut arguments, "LIMIT");
         for (index, name) in [(0, "OFFSET"), (1, "COUNT")] {
             let value = named(&limit, name);
@@ -718,7 +722,7 @@ fn aggregate_sets(mut arguments: PhpArray, keys: usize) -> Arguments {
         let weights = named(&options, "weights");
         let aggregate = named(&options, "aggregate");
         if !weights.is_null() || !aggregate.is_null() {
-            pop(&mut arguments);
+            arguments.pop();
             push(
                 &mut arguments,
                 if weights.is_null() {
@@ -757,7 +761,7 @@ pub(super) fn bf_info(mut arguments: PhpArray) -> Arguments {
     if at(&arguments, 1).is_null() {
         return Ok(arguments);
     }
-    let modifier = pop(&mut arguments);
+    let modifier = arguments.pop().unwrap_or_default();
     if is(&modifier, "") {
         return Ok(arguments);
     }
@@ -767,7 +771,7 @@ pub(super) fn bf_info(mut arguments: PhpArray) -> Arguments {
             enum_keys(VALUES)
         )));
     }
-    push(&mut arguments, upper(&modifier)?);
+    push(&mut arguments, strtoupper(&modifier)?);
     Ok(arguments)
 }
 
@@ -807,7 +811,7 @@ pub(super) fn cms_merge(arguments: PhpArray) -> Arguments {
     if empty(&weights) {
         return Ok(processed);
     }
-    Ok(merge([
+    Ok(PhpArray::merge(&[
         &processed,
         &php_array!["WEIGHTS"],
         array_of("array_merge", "#2", &weights)?,
@@ -838,7 +842,7 @@ pub(super) fn tdigest_create(mut arguments: PhpArray) -> Arguments {
         arguments.insert(2_i64, compression);
         arguments.insert(1_i64, Value::from("COMPRESSION"));
     } else if exists(&arguments, 1) && ops::less(&compression, &Value::Int(1)) {
-        pop(&mut arguments);
+        arguments.pop();
     }
     Ok(arguments)
 }
@@ -886,7 +890,10 @@ fn with_options(arguments: &PhpArray, number: i64) -> Arguments {
     if empty(&options) {
         return Ok(processed);
     }
-    Ok(merge([&processed, &argument::to_array(&options)?]))
+    Ok(PhpArray::merge(&[
+        &processed,
+        &argument::to_array(&options)?,
+    ]))
 }
 
 /// The commands of one argument and options.
@@ -909,9 +916,9 @@ fn schema(arguments: &PhpArray, keywords: &PhpArray) -> Arguments {
     let options = at(arguments, 2);
     let mut processed = php_array![at(arguments, 0)];
     if !empty(&options) {
-        processed = merge([&processed, &argument::to_array(&options)?]);
+        processed = PhpArray::merge(&[&processed, &argument::to_array(&options)?]);
     }
-    processed = merge([&processed, keywords]);
+    processed = PhpArray::merge(&[&processed, keywords]);
     let fields = at(arguments, 1);
     for field in array_of("array_reduce", "#1 ($array)", &fields)?.values() {
         if !field
@@ -926,7 +933,7 @@ fn schema(arguments: &PhpArray, keywords: &PhpArray) -> Arguments {
                 ),
             ));
         }
-        processed = merge([&processed, &argument::to_array(field)?]);
+        processed = PhpArray::merge(&[&processed, &argument::to_array(field)?]);
     }
     Ok(processed)
 }
@@ -940,16 +947,16 @@ pub(super) fn ft_create(arguments: PhpArray) -> Arguments {
 }
 
 pub(super) fn ft_profile(arguments: PhpArray) -> Arguments {
-    Ok(merge([
+    Ok(PhpArray::merge(&[
         &php_array![at(&arguments, 0)],
         &argument::to_array(&at(&arguments, 1))?,
     ]))
 }
 
 pub(super) fn ft_synupdate(arguments: PhpArray) -> Arguments {
-    Ok(merge([
+    Ok(PhpArray::merge(&[
         &with_options(&arguments, 2)?,
-        &slice(&arguments, 3, None),
+        &arguments.slice(3, None, false),
     ]))
 }
 
@@ -968,16 +975,16 @@ pub(super) fn ts_createrule(arguments: PhpArray) -> Arguments {
 }
 
 pub(super) fn ts_mget(arguments: PhpArray) -> Arguments {
-    Ok(merge([
+    Ok(PhpArray::merge(&[
         &argument::to_array(&at(&arguments, 0))?,
         &php_array!["FILTER"],
-        &slice(&arguments, 1, None),
+        &arguments.slice(1, None, false),
     ]))
 }
 
 /// `TS.MRANGE` and `TS.MREVRANGE`: the options must be given.
 pub(super) fn ts_mrange(arguments: PhpArray) -> Arguments {
-    Ok(merge([
+    Ok(PhpArray::merge(&[
         &php_array![at(&arguments, 0), at(&arguments, 1)],
         &argument::to_array(&at(&arguments, 2))?,
     ]))

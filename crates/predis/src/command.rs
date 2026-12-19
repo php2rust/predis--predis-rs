@@ -21,7 +21,7 @@ use sha1::{Digest as _, Sha1};
 pub use self::modules::MODULES;
 pub use self::table::Definition;
 use crate::exception::Exception;
-use crate::php::{at, count, merge, slice};
+use crate::php::{at, count};
 
 /// A command: its id and arguments (`CommandInterface`).
 #[derive(Debug, Clone)]
@@ -205,7 +205,7 @@ impl Command {
         } else {
             keys_count
         };
-        merge([&php_array![sha1(script.as_bytes()), keys_count], &arguments])
+        PhpArray::merge(&[&php_array![sha1(script.as_bytes()), keys_count], &arguments])
     }
 
     /// `ScriptCommand::getKeys()`; `None` for another command.
@@ -216,8 +216,7 @@ impl Command {
         } else {
             keys_count
         };
-        let length = usize::try_from(length).unwrap_or(0);
-        Some(slice(&self.arguments, 2, Some(length)))
+        Some(self.arguments.slice(2, Some(length.max(0)), false))
     }
 
     /// `ScriptCommand::getEvalArguments()`: the arguments with the script
@@ -251,7 +250,7 @@ impl Command {
     pub fn normalize_variadic(arguments: PhpArray) -> PhpArray {
         match at(&arguments, 1) {
             Value::Array(members) if arguments.len() == 2 => {
-                merge([&php_array![at(&arguments, 0)], &members])
+                PhpArray::merge(&[&php_array![at(&arguments, 0)], &members])
             }
             _ => arguments,
         }

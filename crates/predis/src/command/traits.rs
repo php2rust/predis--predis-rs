@@ -4,11 +4,12 @@
 //!
 //! Upstream: predis/predis src/Command/Traits/Aggregate.php src/Command/Traits/BitByte.php src/Command/Traits/BloomFilters/BucketSize.php src/Command/Traits/BloomFilters/Capacity.php src/Command/Traits/BloomFilters/Error.php src/Command/Traits/BloomFilters/Expansion.php src/Command/Traits/BloomFilters/Items.php src/Command/Traits/BloomFilters/MaxIterations.php src/Command/Traits/BloomFilters/NoCreate.php src/Command/Traits/By/ByArgument.php src/Command/Traits/By/ByLexByScore.php src/Command/Traits/By/GeoBy.php src/Command/Traits/Count.php src/Command/Traits/DB.php src/Command/Traits/Expire/ExpireOptions.php src/Command/Traits/From/GeoFrom.php src/Command/Traits/Get/Get.php src/Command/Traits/Json/Indent.php src/Command/Traits/Json/Newline.php src/Command/Traits/Json/NxXxArgument.php src/Command/Traits/Json/Space.php src/Command/Traits/Keys.php src/Command/Traits/LeftRight.php src/Command/Traits/Limit/Limit.php src/Command/Traits/Limit/LimitObject.php src/Command/Traits/MinMaxModifier.php src/Command/Traits/Replace.php src/Command/Traits/Rev.php src/Command/Traits/Sorting.php src/Command/Traits/Storedist.php src/Command/Traits/Timeout.php src/Command/Traits/To/ServerTo.php src/Command/Traits/Weights.php src/Command/Traits/With/WithCoord.php src/Command/Traits/With/WithDist.php src/Command/Traits/With/WithHash.php src/Command/Traits/With/WithScores.php src/Command/Traits/With/WithValues.php
 
+use php_value::functions::strtoupper;
 use php_value::{Key, PhpArray, PhpString, Value, numeric, object, ops, php_array};
 
 use crate::argument;
 use crate::exception::{Exception, ExceptionClass};
-use crate::php::{at, count as len, countable, is, key, merge, pop, push, slice, upper};
+use crate::php::{at, count as len, countable, is, key, push};
 
 /// What a trait's `setArguments()` gives, or throws.
 pub type Arguments = Result<PhpArray, Exception>;
@@ -31,10 +32,10 @@ fn index(offset: usize) -> i64 {
 /// The arguments with the one at `offset` replaced (`array_slice()` before
 /// and after it, then `array_merge()`).
 fn replace_at(arguments: &PhpArray, offset: usize, replacement: &PhpArray) -> PhpArray {
-    merge([
-        &slice(arguments, 0, Some(offset)),
+    PhpArray::merge(&[
+        &arguments.slice(0, Some(index(offset)), false),
         replacement,
-        &slice(arguments, offset + 1, None),
+        &arguments.slice(index(offset + 1), None, false),
     ])
 }
 
@@ -49,7 +50,7 @@ fn enum_value(names: &[&str], value: &PhpString) -> Value {
 
 /// `in_array(strtoupper($value), ['NX', ...])`.
 pub(crate) fn in_enum(names: &[&str], value: &Value) -> Result<bool, Exception> {
-    let value = upper(value)?;
+    let value = strtoupper(value)?;
     Ok(names.iter().any(|name| name.as_bytes() == value.as_bytes()))
 }
 
@@ -127,7 +128,7 @@ fn optional_flag(arguments: PhpArray, offset: usize, modifier: &str) -> Argument
 /// The traits of a flag that is the last argument: `true` is the modifier,
 /// `false` is dropped, another value stays.
 fn last_flag(mut arguments: PhpArray, modifier: &str) -> PhpArray {
-    match pop(&mut arguments) {
+    match arguments.pop().unwrap_or_default() {
         Value::Bool(true) => push(&mut arguments, modifier),
         Value::Bool(false) => {}
         other => push(&mut arguments, other),
@@ -195,7 +196,7 @@ pub fn aggregate(arguments: PhpArray, offset: usize) -> Arguments {
 /// `BitByte`: a last argument `bit` or `byte` in upper case.
 pub fn bit_byte(mut arguments: PhpArray) -> Arguments {
     const VALUES: &[&str] = &["BIT", "BYTE"];
-    let value = pop(&mut arguments);
+    let value = arguments.pop().unwrap_or_default();
     if value.is_null() {
         return Ok(arguments);
     }
@@ -212,12 +213,12 @@ pub fn bit_byte(mut arguments: PhpArray) -> Arguments {
 /// upper case.
 pub fn expire_options(mut arguments: PhpArray) -> Arguments {
     const VALUES: &[&str] = &["NX", "XX", "GT", "LT"];
-    let value = pop(&mut arguments);
+    let value = arguments.pop().unwrap_or_default();
     if value.is_null() {
         return Ok(arguments);
     }
     let value = if in_enum(VALUES, &value)? {
-        Value::String(upper(&value)?)
+        Value::String(strtoupper(&value)?)
     } else {
         value
     };
@@ -331,10 +332,10 @@ pub fn count(arguments: PhpArray, offset: usize, any: bool) -> Arguments {
         // a count of -1
         return Ok(counted);
     }
-    Ok(merge([
-        &slice(&counted, 0, Some(offset + 2)),
+    Ok(PhpArray::merge(&[
+        &counted.slice(0, Some(index(offset + 2)), false),
         &php_array!["ANY"],
-        &slice(&arguments, offset + 2, None),
+        &arguments.slice(index(offset + 2), None, false),
     ]))
 }
 
@@ -422,7 +423,11 @@ pub fn nx_xx(arguments: PhpArray, offset: usize) -> Arguments {
             enum_keys(VALUES)
         )));
     }
-    Ok(replace_at(&arguments, offset, &php_array![upper(&value)?]))
+    Ok(replace_at(
+        &arguments,
+        offset,
+        &php_array![strtoupper(&value)?],
+    ))
 }
 
 /// `Keys`: the keys of the array argument, after their number with
@@ -436,7 +441,7 @@ pub fn keys(arguments: &PhpArray, offset: usize, with_numkeys: bool) -> Argument
         return Err(unexpected("Wrong keys argument type or position offset"));
     };
     let keys = if with_numkeys {
-        merge([&php_array![len(&keys)], &keys])
+        PhpArray::merge(&[&php_array![len(&keys)], &keys])
     } else {
         keys
     };
@@ -471,10 +476,10 @@ pub fn left_right(mut arguments: PhpArray, offset: usize) -> Arguments {
 /// An `UnexpectedValueException` for another value.
 pub fn limit(arguments: &PhpArray, offset: usize) -> Arguments {
     if missing(arguments, offset) {
-        return Ok(slice(arguments, 0, Some(offset)));
+        return Ok(arguments.slice(0, Some(index(offset)), false));
     }
     match at(arguments, index(offset)) {
-        Value::Bool(false) => Ok(slice(arguments, 0, Some(offset))),
+        Value::Bool(false) => Ok(arguments.slice(0, Some(index(offset)), false)),
         Value::Bool(true) => Ok(replace_at(arguments, offset, &php_array!["LIMIT"])),
         Value::Int(limit) => Ok(replace_at(arguments, offset, &php_array!["LIMIT", limit])),
         _ => Err(unexpected("Wrong limit argument type")),
@@ -575,7 +580,7 @@ pub fn weights(mut arguments: PhpArray, offset: usize) -> Arguments {
     Ok(replace_at(
         &arguments,
         offset,
-        &merge([&php_array!["WEIGHTS"], &weights]),
+        &PhpArray::merge(&[&php_array!["WEIGHTS"], &weights]),
     ))
 }
 

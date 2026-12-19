@@ -3,11 +3,12 @@
 //!
 //! Upstream: predis/predis src/Command/Strategy/StrategyResolverInterface.php src/Command/Strategy/SubcommandStrategyInterface.php src/Command/Strategy/SubcommandStrategyResolver.php src/Command/Strategy/ContainerCommands/Functions/DeleteStrategy.php src/Command/Strategy/ContainerCommands/Functions/DumpStrategy.php src/Command/Strategy/ContainerCommands/Functions/FlushStrategy.php src/Command/Strategy/ContainerCommands/Functions/KillStrategy.php src/Command/Strategy/ContainerCommands/Functions/ListStrategy.php src/Command/Strategy/ContainerCommands/Functions/LoadStrategy.php src/Command/Strategy/ContainerCommands/Functions/RestoreStrategy.php src/Command/Strategy/ContainerCommands/Functions/StatsStrategy.php
 
+use php_value::functions::strtoupper;
 use php_value::{PhpArray, Value, php_array};
 
 use super::traits::Arguments;
 use crate::exception::{Exception, ExceptionClass};
-use crate::php::{at, pop, push, upper};
+use crate::php::{at, push};
 
 /// A strategy of `ContainerCommands\Functions` (`SubcommandStrategyInterface`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +58,7 @@ impl FunctionsStrategy {
             Self::Load => {
                 let mut processed = php_array![at(&arguments, 0)];
                 let mut rest = arguments.clone();
-                match pop(&mut rest) {
+                match rest.pop().unwrap_or_default() {
                     Value::Bool(true) => push(&mut processed, "REPLACE"),
                     Value::Bool(false) => {}
                     other => push(&mut processed, other),
@@ -77,7 +78,7 @@ fn with_mode(arguments: &PhpArray, index: i64) -> Arguments {
     }
     let mode = at(arguments, index);
     if !mode.is_null() {
-        push(&mut processed, upper(&mode)?);
+        push(&mut processed, strtoupper(&mode)?);
     }
     Ok(processed)
 }
