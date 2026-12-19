@@ -11,12 +11,14 @@ pub mod distributor;
 pub mod hash;
 pub mod slot_map;
 
-use std::fmt::Display;
+use std::any::Any;
+use std::fmt;
 
 use php_value::{Value, ops};
 
+use self::distributor::Node;
 pub use self::distributor::{Distributor, HashRing, KetamaRing};
-pub use self::hash::{Crc16, HashGenerator, crc16};
+pub use self::hash::{Crc16, HashGenerator, SharedHashGenerator, crc16};
 pub use self::slot_map::{SimpleSlotMap, SlotMap, SlotRange};
 use crate::command::Command;
 use crate::exception::{Exception, ExceptionClass};
@@ -323,10 +325,29 @@ fn extract_key_tag(key: &[u8]) -> &[u8] {
     key
 }
 
+/// `Predis\Cluster\StrategyInterface`: the slot of a command's keys.
+pub trait Strategy: Any + fmt::Debug + Send + Sync {
+    /// `getSlot($command)`: `None` for a command without a slot.
+    ///
+    /// # Errors
+    ///
+    /// The `EmptyRingException` of a distributor without nodes.
+    fn slot(&self, command: &Command) -> Result<Option<u32>, Exception>;
+
+    /// `getSlotByKey($key)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::slot`].
+    fn slot_by_key(&self, key: &[u8]) -> Result<u32, Exception>;
+}
+
 /// `Predis\Cluster\RedisStrategy`: the slots of redis-cluster.
 #[derive(Debug, Clone)]
 pub struct RedisStrategy {
     commands: Handlers,
+    /// `None` for [`crc16`].
+    hash_generator: Option<SharedHashGenerator>,
 }
 
 impl Default for RedisStrategy {
@@ -341,6 +362,16 @@ impl RedisStrategy {
     pub fn new() -> Self {
         Self {
             commands: Handlers::new(),
+            hash_generator: None,
+        }
+    }
+
+    /// `new RedisStrategy($hashGenerator)`.
+    #[must_use]
+    pub fn with_hash_generator(hash_generator: SharedHashGenerator) -> Self {
+        Self {
+            hash_generator: Some(hash_generator),
+            ..Self::new()
         }
     }
 
@@ -371,9 +402,13 @@ impl RedisStrategy {
 
     /// `getSlotByKey($key)`.
     #[must_use]
-    #[expect(clippy::unused_self, reason = "an instance method upstream")]
     pub fn slot_by_key(&self, key: &[u8]) -> u16 {
-        crc16(extract_key_tag(key)) & 0x3fff
+        let key = extract_key_tag(key);
+        self.hash_generator.as_ref().map_or_else(
+            || crc16(key) & 0x3fff,
+            // Below 2^14, so it fits.
+            |generator| (generator.hash(key) & 0x3fff) as u16,
+        )
     }
 
     /// `checkSameSlotForKeys($keys)`.
@@ -394,6 +429,16 @@ impl RedisStrategy {
     }
 }
 
+impl Strategy for RedisStrategy {
+    fn slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
+        Ok(Self::slot(self, command).map(u32::from))
+    }
+
+    fn slot_by_key(&self, key: &[u8]) -> Result<u32, Exception> {
+        Ok(Self::slot_by_key(self, key).into())
+    }
+}
+
 /// `Predis\Cluster\PredisStrategy`: the slots of a distributor, for keys
 /// that the client shards itself.
 #[derive(Debug)]
@@ -402,7 +447,7 @@ pub struct PredisStrategy<D> {
     distributor: D,
 }
 
-impl<N: Display + PartialEq> Default for PredisStrategy<HashRing<N>> {
+impl<N: Node> Default for PredisStrategy<HashRing<N>> {
     fn default() -> Self {
         Self::new(HashRing::new())
     }
@@ -460,6 +505,16 @@ impl<D: Distributor> PredisStrategy<D> {
     pub fn slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
         let key = self.commands.key(command, same_tag);
         key.map(|key| self.slot_by_key(&key)).transpose()
+    }
+}
+
+impl<D: Distributor> Strategy for PredisStrategy<D> {
+    fn slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
+        Self::slot(self, command)
+    }
+
+    fn slot_by_key(&self, key: &[u8]) -> Result<u32, Exception> {
+        Self::slot_by_key(self, key)
     }
 }
 

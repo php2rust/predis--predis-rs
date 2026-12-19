@@ -2,8 +2,9 @@
 //!
 //! Upstream: predis/predis src/Command/Factory.php src/Command/FactoryInterface.php src/Command/RawFactory.php src/Command/RedisFactory.php
 
+use std::any::Any;
 use std::collections::HashMap;
-use std::fmt;
+use std::{fmt, sync};
 
 use php_value::{PhpArray, Value};
 
@@ -20,7 +21,7 @@ pub(super) fn not_registered(name: &str) -> Exception {
 }
 
 /// `Predis\Command\FactoryInterface`.
-pub trait Factory: fmt::Debug + Send + Sync {
+pub trait Factory: Any + fmt::Debug + Send + Sync {
     /// `supports(...$commandIDs)`: whether the factory has each command.
     fn supports(&self, command_ids: &[&str]) -> bool;
 
@@ -32,6 +33,13 @@ pub trait Factory: fmt::Debug + Send + Sync {
     /// argument that the command refuses.
     fn create(&self, command_id: &str, arguments: Vec<Value>) -> Result<Command, Exception>;
 }
+
+/// A factory that the options share with each client made with them.
+#[expect(
+    clippy::disallowed_types,
+    reason = "clients made from one another use one factory, as PHP objects are shared"
+)]
+pub type SharedFactory = sync::Arc<dyn Factory>;
 
 /// `Predis\Command\RawFactory`: each command is a `RawCommand`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

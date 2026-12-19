@@ -2,11 +2,21 @@
 //!
 //! Upstream: predis/predis src/Cluster/Hash/HashGeneratorInterface.php src/Cluster/Hash/CRC16.php
 
+use std::any::Any;
+use std::{fmt, sync};
+
 /// `Predis\Cluster\Hash\HashGeneratorInterface`.
-pub trait HashGenerator {
+pub trait HashGenerator: Any + fmt::Debug + Send + Sync {
     /// `hash($value)`.
     fn hash(&self, value: &[u8]) -> u32;
 }
+
+/// A hash generator that the options and a strategy share.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the option `crc16` gives its object to each cluster made from it, as PHP objects are shared"
+)]
+pub type SharedHashGenerator = sync::Arc<dyn HashGenerator>;
 
 /// `Predis\Cluster\Hash\CRC16`: the hash of redis-cluster.
 #[derive(Debug, Clone, Copy, Default)]

@@ -42,6 +42,8 @@ const fn command(id: &'static str) -> Definition {
     }
 }
 
+const RAW_COMMAND: &str = "Predis\\Command\\RawCommand";
+
 impl Definition {
     /// `class $class extends Command`, with the id `$id`: it sends its
     /// arguments and gives its reply as they are.
@@ -95,6 +97,19 @@ impl Definition {
             .flatten()
             .map_or_default(|module| format!("{module}\\"));
         format!("Predis\\Command\\Redis\\{module}{name}")
+    }
+
+    /// The class of Predis with this name, such as
+    /// `Predis\Command\Redis\GET`; `None` for another one.
+    pub fn by_class(name: &str) -> Option<Self> {
+        let name = name.trim_start_matches('\\');
+        if name.eq_ignore_ascii_case(RAW_COMMAND) {
+            return Some(Self::new(RAW_COMMAND, ""));
+        }
+        let mut commands = COMMANDS.iter();
+        commands
+            .find(|command| command.class().eq_ignore_ascii_case(name))
+            .copied()
     }
 
     /// `RedisFactory::resolve($commandID)`: the class for `name` (upper

@@ -3,6 +3,8 @@
 //!
 //! Upstream: predis/predis src/Response/Status.php src/Response/Error.php src/Response/ErrorInterface.php src/Response/ResponseInterface.php
 
+pub mod iterator;
+
 use std::fmt;
 
 use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
