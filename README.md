@@ -19,14 +19,43 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: the parts that symfony/cache uses: the client (over the [redis](https://crates.io/crates/redis) crate) of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix, replies, and the commands the cache sends. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes (all but the Search, `FT.*`, and TimeSeries, `TS.*`, commands), and the parts of the client that symfony/cache uses: the client (over the [redis](https://crates.io/crates/redis) crate) of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix and replies. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 125 | 4 | 3,391 |
-| **Total** | 3,520 | 125 | 4 | 3,391 |
+| predis/predis | 3,520 | 1,409 | 4 | 2,107 |
+| **Total** | 3,520 | 1,409 | 4 | 2,107 |
+
+## Recorded tests
+
+The upstream tests of the command classes that need no server are recorded,
+not written again. `oracle/recorders/command_tests.php` runs upstream's own
+tests in PHP and writes the calls that each test makes on its command, with
+their results, to `crates/predis/tests/data/command/`;
+`crates/predis/tests/recorded_command_test.rs` replays them. To record them
+again, with PHP 8.4 and the checkout of `scripts/fetch-upstream.sh`:
+
+```sh
+php oracle/recorders/command_tests.php Redis/Json > crates/predis/tests/data/command/json.json
+```
+
+`Redis/*` gives `redis.json`, `Redis/AbstractCommand` `abstract_command.json`,
+`Traits` `traits.json`, and each module's directory the file of its name.
+
+## Differences from Predis
+
+- The Search and TimeSeries commands are refused as unknown commands.
+- A missing argument reads as `null` as in PHP, but without PHP's
+  "Undefined array key" warning.
+- `Command::set_arguments` and `Command::parse_response` return the
+  exception that PHP throws, a `TypeError` too.
+- `HSCAN` looks for `NOVALUES` in the arguments that the command has, not
+  in a copy of those given to `setArguments()`, so it also finds one given
+  to `setRawArguments()`.
+- The exception of a `toArray()` method that the caller writes for an
+  argument object of their own arrives as an `Error` with its message.
 
 ## Checks
 
