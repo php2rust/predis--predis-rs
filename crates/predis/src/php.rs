@@ -55,17 +55,27 @@ pub fn push_all<'a>(array: &mut PhpArray, values: impl IntoIterator<Item = &'a V
     }
 }
 
-/// `array_pop($array)`.
+/// `array_pop($array)`: the next key is the popped one again, if that was
+/// the highest.
 pub fn pop(array: &mut PhpArray) -> Value {
     let Some((last, value)) = array.last().map(|(k, v)| (k.clone(), v.clone())) else {
         return Value::Null;
     };
-    // Built again, not `remove()`: the next key is lowered too.
-    *array = array
-        .iter()
-        .filter(|(k, _)| **k != last)
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
+    let next = array.next_index();
+    array.remove(&last);
+    if let Key::Int(last) = last
+        && next == last.checked_add(1)
+    {
+        // `remove()` keeps the next key, so the array is built again; a
+        // value for a moment before the next key sets that.
+        *array = array.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        if let Some(before) = last.checked_sub(1).map(Key::Int)
+            && !array.contains_key(&before)
+        {
+            array.insert(before.clone(), Value::Null);
+            array.remove(&before);
+        }
+    }
     value
 }
 
@@ -165,42 +175,119 @@ pub fn is(value: &Value, text: &str) -> bool {
     matches!(value, Value::String(s) if s.as_bytes() == text.as_bytes())
 }
 
-/// `round($value, 5)`: PHP rounds the shortest decimal text of the number,
-/// a half away from zero, not its exact binary value.
-pub fn round5(value: f64) -> f64 {
-    let text = value.abs().to_string();
-    let Some((kept, rest)) = text
-        .split_once('.')
-        .and_then(|(_, fraction)| fraction.split_at_checked(5))
-    else {
+/// `round($value, $precision)`: a half away from zero. The number is
+/// rounded up when it is not below the float next to the half, so that
+/// 1.005 is 1.01, though its exact value is a little less than the half.
+/// This also has PHP's results near the limit of a float's digits, which
+/// are not always the nearest ones.
+pub fn round(value: f64, precision: i32) -> f64 {
+    // From here on a float has no digits to round.
+    const LIMIT: f64 = 1e16;
+    let Ok(power) = format!("1e{}", precision.unsigned_abs()).parse::<f64>() else {
         return value;
     };
-    let whole = text.split('.').next().unwrap_or_default();
-    let up = u128::from(rest.as_bytes().first().is_some_and(|&digit| digit >= b'5'));
-    format!("{whole}{kept}")
-        .parse::<u128>()
-        .ok()
-        .and_then(|scaled| format!("{}e-5", scaled + up).parse::<f64>().ok())
-        .map_or(value, |rounded| rounded.copysign(value))
+    let unscaled = |scaled: f64| {
+        if precision < 0 {
+            scaled * power
+        } else {
+            scaled / power
+        }
+    };
+    let number = value.abs();
+    let scaled = if precision < 0 {
+        number / power
+    } else {
+        number * power
+    };
+    let is_integer = precision == 0 && number.floor().to_bits() == number.to_bits();
+    if is_integer || scaled.is_nan() || scaled >= LIMIT {
+        return value;
+    }
+    let below = scaled.floor();
+    let half = below + 0.5;
+    let rounded = if number >= unscaled(half) {
+        half.floor() + 1.0
+    } else {
+        below
+    };
+    unscaled(rounded).copysign(value)
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "test code: a panic is a failure")]
 mod tests {
-    use rstest::rstest;
+    use php_value::json::decode_assoc;
+    use php_value::ops;
 
     use super::*;
 
-    /// Recorded with `round($value, 5)` in PHP 8.4.27.
-    #[rstest]
-    #[case(2_281.859_995, 2_281.86)]
-    #[case(77.052_005, 77.052_01)]
-    #[case(9_659.072_975, 9_659.072_98)]
-    #[case(-1.000_005, -1.000_01)]
-    #[case(13.361_389_338_970_184, 13.361_39)]
-    #[case(166.274_2, 166.274_2)]
-    #[case(0.000_004, 0.0)]
-    #[case(1e22, 1e22)]
-    fn rounds_as_php(#[case] value: f64, #[case] expected: f64) {
-        assert_eq!(expected.to_bits(), round5(value).to_bits());
+    /// A recorded call, with the function of this file.
+    fn called(function: &str, with: &PhpArray) -> Result<Value, Exception> {
+        let argument = |index| at(with, index);
+        let array = |index| argument(index).as_array().cloned().unwrap();
+        let size = |value: &Value| usize::try_from(ops::to_int(value)).unwrap();
+        Ok(match function {
+            "array_slice" => {
+                let length = exists(with, 2).then(|| size(&argument(2)));
+                slice(&array(0), size(&argument(1)), length).into()
+            }
+            "array_merge" => merge(with.values().map(|array| array.as_array().unwrap())).into(),
+            "array_pop, []=" => {
+                let mut array = array(0);
+                let popped = pop(&mut array);
+                let left = array.clone();
+                push(&mut array, "next");
+                PhpArray::list([popped, left.into(), array.into()]).into()
+            }
+            "array_change_key_case" => upper_keys(&argument(0))?.into(),
+            "strtoupper" => upper(&argument(0))?.into(),
+            "strtolower" => lower(&argument(0))?.into(),
+            "round" => {
+                let precision = i32::try_from(ops::to_int(&argument(1))).unwrap();
+                round(ops::to_float(&argument(0)), precision).into()
+            }
+            other => panic!("an unknown function {other}"),
+        })
+    }
+
+    /// The calls that `oracle/recorders/php_functions.php` made in PHP.
+    #[test]
+    fn does_as_php_does() {
+        let json = include_bytes!("../tests/data/php_functions.json");
+        let calls = decode_assoc(json, 512, false).unwrap();
+        let calls = calls.as_array().unwrap();
+        assert_ne!(0, calls.len(), "no recorded call");
+        let mut failures = Vec::new();
+        for call in calls.values().filter_map(Value::as_array) {
+            let function = named(call, "call").to_php_string().unwrap();
+            let with = named(call, "with");
+            let actual = called(&function.to_string_lossy(), with.as_array().unwrap());
+            let is_same = match &actual {
+                // The bits too: `===` takes -0.0 for 0.0.
+                Ok(Value::Float(actual)) => {
+                    matches!(named(call, "returns"), Value::Float(returned)
+                        if returned.to_bits() == actual.to_bits())
+                }
+                Ok(actual) => {
+                    call.contains_key(&Key::from("returns"))
+                        && named(call, "returns").identical(actual)
+                }
+                Err(thrown) => {
+                    let thrown = [thrown.class.name(), thrown.message.as_str()];
+                    let thrown = PhpArray::list(thrown.map(Value::from));
+                    named(call, "throws").identical(&thrown.into())
+                }
+            };
+            if !is_same {
+                failures.push(format!("{call:?}\n    Rust: {actual:?}"));
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "{} of {} calls differ from PHP:\n{}",
+            failures.len(),
+            calls.len(),
+            failures.join("\n")
+        );
     }
 }
