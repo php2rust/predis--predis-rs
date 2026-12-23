@@ -1,8 +1,9 @@
-//! Port of Predis' transactions (`MULTI`/`EXEC`): the state of one. The
-//! transaction itself is not ported yet.
+//! Port of Predis' transactions (`MULTI`/`EXEC`).
 //!
 //! Upstream: none
 
+mod multi_exec;
 pub mod state;
 
+pub use multi_exec::MultiExec;
 pub use state::MultiExecState;
