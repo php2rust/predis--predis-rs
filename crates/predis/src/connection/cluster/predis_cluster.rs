@@ -12,7 +12,8 @@ use crate::cluster::{Distributor, HashRing, PredisStrategy};
 use crate::command::Command;
 use crate::connection::pool::Pool;
 use crate::connection::{
-    AggregateConnection, ClusterConnection, Connection, NodeConnection, SharedNode,
+    AggregateConnection, ClusterConnection, Connection, NodeConnection, Selection,
+    SharedConnection, SharedNode, found,
 };
 use crate::exception::{Exception, ExceptionClass, same_node};
 use crate::parameters::string_of;
@@ -156,6 +157,41 @@ impl<D: Distributor<Node = RingNode>> Connection for PredisCluster<D> {
 
     fn as_cluster(&self) -> Option<&dyn ClusterConnection> {
         Some(self)
+    }
+
+    fn connection_by(
+        &self,
+        selector: &str,
+        value: &Selection<'_>,
+    ) -> Option<Result<Option<SharedConnection>, Exception>> {
+        let node = match selector {
+            "id" => self.connection_by_id(&value.string()),
+            "alias" => self.connection_by_alias(&value.string()),
+            "slot" => match u32::try_from(value.int()) {
+                Ok(slot) => {
+                    return Some(
+                        self.connection_by_slot(slot)
+                            .map(|node| node.map(|node| node as SharedConnection)),
+                    );
+                }
+                Err(_) => None,
+            },
+            "key" => {
+                let key = self.connection_by_key(value.string().as_bytes());
+                return Some(key.map(|node| node.map(|node| node as SharedConnection)));
+            }
+            "command" => match value {
+                Selection::Command(command) => {
+                    return Some(
+                        self.connection_by_command(command)
+                            .map(|node| Some(node as _)),
+                    );
+                }
+                Selection::Value(_) => return None,
+            },
+            _ => return None,
+        };
+        found(node)
     }
 }
 

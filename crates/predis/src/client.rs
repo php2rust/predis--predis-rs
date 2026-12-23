@@ -1,22 +1,31 @@
 //! Port of Predis\Client.
 //!
-//! Commands by id (`__call()`), raw commands, and pipelines; a list of
-//! connection parameters makes the aggregate connection of the `cluster`,
-//! `replication` or `aggregate` option.
+//! Commands by id (`__call()`), raw commands, and the contexts that the
+//! client makes: pipelines, transactions, PUB/SUB and MONITOR consumers. A
+//! list of connection parameters makes the aggregate connection of the
+//! `cluster`, `replication` or `aggregate` option.
 //!
-//! Upstream: predis/predis src/Client.php src/ClientInterface.php src/Pipeline/Pipeline.php
+//! PHP's `pipeline()`, `transaction()` and `pubSubLoop()` take their
+//! options, a callable, or both; here each form is a method of its own.
+//!
+//! Upstream: predis/predis src/Client.php src/ClientInterface.php src/ClientContextInterface.php
 
-use php_value::{Key, Value};
+use php_value::{Key, PhpArray, Value};
 
-use crate::command::Command;
 use crate::command::container::Container;
-use crate::connection::{Node, SharedConnection};
+use crate::command::{self, Command};
+use crate::connection::{Node, Selection, SharedConnection};
 use crate::exception::{Exception, ExceptionClass};
+use crate::monitor::Consumer as MonitorConsumer;
 use crate::options::Options;
 use crate::options::option::Aggregate;
-use crate::response::Response;
+use crate::pipeline::Pipeline;
+use crate::pub_sub::{Consumer as PubSubConsumer, Message};
+use crate::response::{Error as ErrorResponse, Response};
+use crate::transaction::MultiExec;
 
-/// What the containers need of a client (`Predis\ClientInterface`).
+/// `Predis\ClientInterface`: what the pipelines, transactions, consumers,
+/// iterators and command containers need of a client.
 pub trait ClientInterface {
     /// `createCommand($commandID, $arguments)`.
     ///
@@ -33,6 +42,36 @@ pub trait ClientInterface {
     ///
     /// The exception of a failed connection, or of an error reply.
     fn execute_command(&self, command: &Command) -> Result<Response, Exception>;
+
+    /// `getOptions()`.
+    fn options(&self) -> &Options;
+
+    /// `getConnection()`.
+    fn connection(&self) -> &SharedConnection;
+
+    /// `getCommandFactory()`.
+    ///
+    /// # Errors
+    ///
+    /// The exception of an invalid `commands` option.
+    fn command_factory(&self) -> Result<&command::factory::SharedFactory, Exception> {
+        self.options().commands()
+    }
+
+    /// `$client->$commandID(...$arguments)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::create_command`] and [`Self::execute_command`].
+    fn call(&self, command_id: &str, arguments: Vec<Value>) -> Result<Response, Exception> {
+        let command = self.create_command(command_id, arguments)?;
+        self.execute_command(&command)
+    }
+
+    /// `disconnect()`.
+    fn disconnect(&self) {
+        self.connection().disconnect();
+    }
 }
 
 impl ClientInterface for Client {
@@ -46,6 +85,22 @@ impl ClientInterface for Client {
 
     fn execute_command(&self, command: &Command) -> Result<Response, Exception> {
         Self::execute_command(self, command)
+    }
+
+    fn options(&self) -> &Options {
+        &self.options
+    }
+
+    fn connection(&self) -> &SharedConnection {
+        &self.connection
+    }
+
+    fn call(&self, command_id: &str, arguments: Vec<Value>) -> Result<Response, Exception> {
+        Self::call(self, command_id, arguments)
+    }
+
+    fn disconnect(&self) {
+        Self::disconnect(self);
     }
 }
 
@@ -65,17 +120,19 @@ impl Client {
     ///
     /// The `InvalidArgumentException` of invalid parameters or options.
     pub fn new(parameters: &Value, options: &Value) -> Result<Self, Exception> {
-        let options = match options {
-            Value::Null => Options::default(),
-            Value::Array(array) => Options::new(array),
-            _ => {
-                return Err(Exception::new(
-                    ExceptionClass::InvalidArgument,
-                    "Invalid type for client options",
-                ));
-            }
-        };
-        Self::with_options(parameters, options)
+        Self::with_options(parameters, Self::create_options(options)?)
+    }
+
+    /// `createOptions($options)`: an array, or `null` for the defaults.
+    fn create_options(options: &Value) -> Result<Options, Exception> {
+        match options {
+            Value::Null => Ok(Options::default()),
+            Value::Array(array) => Ok(Options::new(array)),
+            _ => Err(Exception::new(
+                ExceptionClass::InvalidArgument,
+                "Invalid type for client options",
+            )),
+        }
     }
 
     /// `new Client($parameters, $options)` with options that are not all
@@ -130,6 +187,22 @@ impl Client {
         ))
     }
 
+    /// `new Client($callable, $options)`: the callable makes the connection
+    /// from the options.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`], or what the callable gives.
+    pub fn with_initializer(
+        initializer: impl FnOnce(&Options) -> Result<SharedConnection, Exception>,
+        options: &Value,
+    ) -> Result<Self, Exception> {
+        let options = Self::create_options(options)?;
+        let connection = initializer(&options)?;
+        options.commands()?;
+        Ok(Self::from_connection(connection, options))
+    }
+
     /// `new Client($connection, $options)`: a client over an existing
     /// connection.
     pub const fn from_connection(connection: SharedConnection, options: Options) -> Self {
@@ -144,9 +217,56 @@ impl Client {
         &self.options
     }
 
+    /// `getCommandFactory()`.
+    ///
+    /// # Errors
+    ///
+    /// The exception of an invalid `commands` option.
+    pub fn command_factory(&self) -> Result<&command::factory::SharedFactory, Exception> {
+        self.options.commands()
+    }
+
     /// `getConnection()`.
     pub const fn connection(&self) -> &SharedConnection {
         &self.connection
+    }
+
+    /// `getClientBy($selector, $value)`: a client over the connection of
+    /// the aggregate that the selector finds (`id`, `key`, `slot`, `role`,
+    /// `alias` or `command`), with the same options.
+    ///
+    /// # Errors
+    ///
+    /// An `InvalidArgumentException` for an unknown selector, one that the
+    /// connection does not have, or no connection; or what the connection
+    /// throws.
+    pub fn client_by<'a>(
+        &self,
+        selector: &str,
+        value: impl Into<Selection<'a>>,
+    ) -> Result<Self, Exception> {
+        let selector = selector.to_lowercase();
+        if !["id", "key", "slot", "role", "alias", "command"].contains(&&*selector) {
+            return Err(Exception::new(
+                ExceptionClass::InvalidArgument,
+                format!("Invalid selector type: `{selector}`"),
+            ));
+        }
+        let value = value.into();
+        let Some(connection) = self.connection.connection_by(&selector, &value) else {
+            let class = self.connection.class();
+            return Err(Exception::new(
+                ExceptionClass::InvalidArgument,
+                format!("Selecting connection by {selector} is not supported by {class}"),
+            ));
+        };
+        let Some(connection) = connection? else {
+            return Err(Exception::new(
+                ExceptionClass::InvalidArgument,
+                format!("Cannot find a connection by {selector} matching `{value}`"),
+            ));
+        };
+        Ok(Self::from_connection(connection, self.options.clone()))
     }
 
     /// `connect()`.
@@ -163,9 +283,27 @@ impl Client {
         self.connection.disconnect();
     }
 
+    /// `quit()`: the same as `disconnect()`.
+    pub fn quit(&self) {
+        self.disconnect();
+    }
+
     /// `isConnected()`.
     pub fn is_connected(&self) -> bool {
         self.connection.is_connected()
+    }
+
+    /// `pack($value)`: the value as it is, as only a Relay connection
+    /// (not ported) packs values.
+    #[expect(clippy::unused_self, reason = "a method of the client in PHP")]
+    pub const fn pack(&self, value: Value) -> Value {
+        value
+    }
+
+    /// `unpack($value)`: the value as it is, as [`Self::pack`].
+    #[expect(clippy::unused_self, reason = "a method of the client in PHP")]
+    pub const fn unpack(&self, value: Value) -> Value {
+        value
     }
 
     /// `createCommand($commandID, $arguments)`: a command of the option
@@ -204,32 +342,47 @@ impl Client {
         Container::create(self, name)
     }
 
-    /// `executeCommand($command)`.
+    /// `executeCommand($command)`: a reply that is not a status, an error
+    /// or another response object is parsed by the command.
     ///
     /// # Errors
     ///
     /// As [`Self::call`].
     pub fn execute_command(&self, command: &Command) -> Result<Response, Exception> {
         let response = self.connection.execute(command)?;
-        self.on_response(command, response)
+        if let Response::Error(error) = response {
+            return self.on_error_response(command, error);
+        }
+        if response.is_response() {
+            return Ok(response);
+        }
+        match response {
+            Response::Value(value) => Ok(Response::Value(command.parse_response(value)?)),
+            response => Ok(response),
+        }
     }
 
-    /// The reply of a command: an error reply throws with the `exceptions`
-    /// option, a value is parsed by the command. An iterator over the reply
-    /// is a `ResponseInterface` as a status is, and stays as it is.
-    fn on_response(&self, command: &Command, response: Response) -> Result<Response, Exception> {
-        Ok(match response {
-            Response::Error(e) if self.options.exceptions() => {
-                return Err(Exception::new(ExceptionClass::Server, e.message()));
-            }
-            Response::Value(Value::Object(object))
-                if object.instance_of("Predis\\Response\\ResponseInterface") =>
-            {
-                Response::Value(Value::Object(object))
-            }
-            Response::Value(v) => Response::Value(command.parse_response(v)?),
-            other => other,
-        })
+    /// `onErrorResponse($command, $response)`: a script that the server
+    /// does not have (`NOSCRIPT`) is sent again as `EVAL`; another error
+    /// is thrown with the `exceptions` option.
+    fn on_error_response(
+        &self,
+        command: &Command,
+        error: ErrorResponse,
+    ) -> Result<Response, Exception> {
+        if error.error_type() == "NOSCRIPT"
+            && let Some(eval) = command.eval_command()
+        {
+            return match self.execute_command(&eval)? {
+                response if response.is_response() => Ok(response),
+                Response::Value(value) => Ok(Response::Value(command.parse_response(value)?)),
+                response => Ok(response),
+            };
+        }
+        if self.options.exceptions() {
+            return Err(Exception::new(ExceptionClass::Server, error.message()));
+        }
+        Ok(Response::Error(error))
     }
 
     /// `executeRaw($arguments, &$error)`: the command as given, its reply
@@ -255,28 +408,151 @@ impl Client {
         })
     }
 
-    /// `$client->pipeline(function ($pipe) { ... })`: the commands sent
-    /// together, then each reply. With the `exceptions` option the first
-    /// error reply throws a `ServerException`.
+    /// `$client->pipeline(function ($pipe) { ... })` with each command
+    /// of the list: the commands sent together, then each reply. With the
+    /// `exceptions` option an error reply throws a `ServerException`.
     ///
     /// # Errors
     ///
     /// A `ClientException` for an unregistered command (before anything
     /// is sent), a `ConnectionException`, or a `ServerException`.
     pub fn pipeline(&self, commands: Vec<(&str, Vec<Value>)>) -> Result<Vec<Response>, Exception> {
-        let commands = commands
-            .into_iter()
-            .map(|(id, args)| self.create_command(id, args))
-            .collect::<Result<Vec<_>, _>>()?;
-        if commands.is_empty() {
-            return Ok(Vec::new());
+        self.pipeline_with(None, |pipe| {
+            for (id, arguments) in commands {
+                pipe.call(id, arguments)?;
+            }
+            Ok(())
+        })
+    }
+
+    /// `$client->pipeline($options)`: a pipeline; the options `atomic`
+    /// (in a transaction) and `fire-and-forget` (no replies) choose its
+    /// kind.
+    ///
+    /// # Errors
+    ///
+    /// The `ClientException` of an atomic pipeline without `MULTI`,
+    /// `EXEC` and `DISCARD`.
+    pub fn create_pipeline(
+        &self,
+        options: Option<&PhpArray>,
+    ) -> Result<Pipeline<'_, Self>, Exception> {
+        let option = |name: &str| options.and_then(|options| options.get(&Key::from(name)));
+        let is_set = |name: &str| option(name).is_some_and(Value::is_truthy);
+        if is_set("atomic") {
+            Pipeline::atomic(self)
+        } else if is_set("fire-and-forget") {
+            Ok(Pipeline::fire_and_forget(self))
+        } else {
+            Ok(Pipeline::new(self))
         }
-        self.connection.switch_to_master()?;
-        let responses = self.connection.execute_all(&commands)?;
-        commands
-            .iter()
-            .zip(responses)
-            .map(|(command, response)| self.on_response(command, response))
-            .collect()
+    }
+
+    /// `$client->pipeline($options, $callable)`: the callable fills the
+    /// pipeline, then it is executed.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::create_pipeline`] and [`Pipeline::execute_with`].
+    pub fn pipeline_with(
+        &self,
+        options: Option<&PhpArray>,
+        block: impl FnOnce(&mut Pipeline<'_, Self>) -> Result<(), Exception>,
+    ) -> Result<Vec<Response>, Exception> {
+        self.create_pipeline(options)?.execute_with(block)
+    }
+
+    /// `$client->transaction($options)`: a `MULTI`/`EXEC` transaction.
+    ///
+    /// # Errors
+    ///
+    /// As [`MultiExec::new`].
+    pub fn create_transaction(
+        &self,
+        options: Option<&PhpArray>,
+    ) -> Result<MultiExec<'_, Self>, Exception> {
+        MultiExec::new(self, options)
+    }
+
+    /// `$client->transaction($options, $callable)`: the callable fills the
+    /// transaction, then it is executed; `None` for an empty one.
+    ///
+    /// # Errors
+    ///
+    /// As [`MultiExec::new`] and [`MultiExec::execute_with`].
+    pub fn transaction_with(
+        &self,
+        options: Option<&PhpArray>,
+        block: impl FnMut(&mut MultiExec<'_, Self>) -> Result<(), Exception>,
+    ) -> Result<Option<Vec<Response>>, Exception> {
+        self.create_transaction(options)?.execute_with(block)
+    }
+
+    /// `$client->pubSubLoop($options)`: a PUB/SUB consumer, subscribed to
+    /// the channels of the options `subscribe` and `psubscribe`.
+    ///
+    /// # Errors
+    ///
+    /// As [`PubSubConsumer::new`].
+    pub fn pub_sub(
+        &self,
+        options: Option<&PhpArray>,
+    ) -> Result<PubSubConsumer<'_, Self>, Exception> {
+        PubSubConsumer::new(self, options)
+    }
+
+    /// `$client->pubSubLoop($options, $callable)`: the callable gets each
+    /// message until the consumer stops; when it gives `false` the
+    /// consumer is stopped.
+    ///
+    /// # Errors
+    ///
+    /// As [`PubSubConsumer::new`], what reading a message throws, or what
+    /// the callable gives.
+    pub fn pub_sub_loop(
+        &self,
+        options: Option<&PhpArray>,
+        mut callable: impl FnMut(&mut PubSubConsumer<'_, Self>, Message) -> Result<bool, Exception>,
+    ) -> Result<(), Exception> {
+        let mut consumer = self.pub_sub(options)?;
+        consumer.rewind();
+        while consumer.valid() {
+            let message = consumer.current()?;
+            if !callable(&mut consumer, message)? {
+                consumer.stop(false)?;
+            }
+            consumer.advance();
+        }
+        Ok(())
+    }
+
+    /// `monitor()`: a consumer of what the server is sent.
+    ///
+    /// # Errors
+    ///
+    /// As [`MonitorConsumer::new`].
+    pub fn monitor(&self) -> Result<MonitorConsumer<'_, Self>, Exception> {
+        MonitorConsumer::new(self)
+    }
+
+    /// `getIterator()`: a client for each node of a cluster, or for the
+    /// connection itself, by the node's `host:port`.
+    ///
+    /// # Errors
+    ///
+    /// What a cluster throws when it lists its nodes.
+    pub fn clients(&self) -> Result<Vec<(String, Self)>, Exception> {
+        let nodes = self.connection.nodes()?.into_iter();
+        let clients = nodes.map(|node| {
+            #[expect(
+                clippy::redundant_closure_for_method_calls,
+                reason = "a method of a trait object"
+            )]
+            let name = node
+                .as_node()
+                .map_or_else(|| node.class().to_owned(), |node| node.id());
+            (name, Self::from_connection(node, self.options.clone()))
+        });
+        Ok(clients.collect())
     }
 }

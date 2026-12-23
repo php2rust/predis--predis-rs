@@ -19,7 +19,7 @@ mod stream;
 use std::any::{self, Any};
 use std::{fmt, sync};
 
-use php_value::Value;
+use php_value::{Value, ops};
 
 pub use self::composite::CompositeStreamConnection;
 pub use self::factory::{Factory, FactoryInterface, Initializer, SharedFactory};
@@ -182,6 +182,84 @@ pub trait Connection: Any + fmt::Debug + Send + Sync {
     fn as_sentinel(&self) -> Option<&SentinelReplication> {
         None
     }
+
+    /// `$this->getConnectionBy$selector($value)`, for the selectors of
+    /// `Client::getClientBy()` (`id`, `key`, `slot`, `role`, `alias` and
+    /// `command`, in lower case): `None` when the class has no such method.
+    fn connection_by(
+        &self,
+        _selector: &str,
+        _value: &Selection<'_>,
+    ) -> Option<Result<Option<SharedConnection>, Exception>> {
+        None
+    }
+}
+
+/// The value that `Client::getClientBy()` selects a connection with: a
+/// string or an integer, or a command.
+#[derive(Debug, Clone)]
+pub enum Selection<'a> {
+    /// An id, a key, a slot, a role or an alias.
+    Value(Value),
+    /// A command.
+    Command(&'a Command),
+}
+
+impl Selection<'_> {
+    /// The value as a string, as PHP's methods take it.
+    pub fn string(&self) -> String {
+        match self {
+            Self::Value(value) => string_of(value),
+            Self::Command(command) => command.id().to_owned(),
+        }
+    }
+
+    /// The value as an integer (a slot).
+    pub fn int(&self) -> i64 {
+        match self {
+            Self::Value(value) => ops::to_int(value),
+            Self::Command(_) => 0,
+        }
+    }
+}
+
+impl fmt::Display for Selection<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.string())
+    }
+}
+
+impl From<Value> for Selection<'_> {
+    fn from(value: Value) -> Self {
+        Self::Value(value)
+    }
+}
+
+impl From<&str> for Selection<'_> {
+    fn from(value: &str) -> Self {
+        Self::Value(Value::from(value))
+    }
+}
+
+impl From<i64> for Selection<'_> {
+    fn from(value: i64) -> Self {
+        Self::Value(Value::Int(value))
+    }
+}
+
+impl<'a> From<&'a Command> for Selection<'a> {
+    fn from(command: &'a Command) -> Self {
+        Self::Command(command)
+    }
+}
+
+/// A node as a connection, for [`Connection::connection_by`].
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the value of `Connection::connection_by`"
+)]
+pub fn found(node: Option<SharedNode>) -> Option<Result<Option<SharedConnection>, Exception>> {
+    Some(Ok(node.map(|node| node as SharedConnection)))
 }
 
 impl dyn Connection {
