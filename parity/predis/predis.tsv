@@ -88,7 +88,7 @@ tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testSingleNo
 tests/Predis/Cluster/Distributor/KetamaRingTest.php	KetamaRingTest::testSubsequendAddAndRemoveFromRing	ported	crates/predis/tests/hash_ring_test.rs::testSubsequendAddAndRemoveFromRing
 tests/Predis/Cluster/Hash/CRC16Test.php	CRC16Test::testHashGeneration	ported	crates/predis/tests/crc16_test.rs::testHashGeneration
 tests/Predis/Cluster/Hash/CRC16Test.php	CRC16Test::testHashGenerationWithIntegerValues	ported	crates/predis/tests/crc16_test.rs::testHashGenerationWithIntegerValues
-tests/Predis/Cluster/Hash/PhpiredisCRC16Test.php	PhpiredisCRC16Test::testHashGeneration	pending	
+tests/Predis/Cluster/Hash/PhpiredisCRC16Test.php	PhpiredisCRC16Test::testHashGeneration	n/a: needs the phpiredis C extension	
 tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testAllKeysCommands	ported	crates/predis/tests/predis_strategy_test.rs::testAllKeysCommands
 tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testFakeKeyCommandsWithOneKey	ported	crates/predis/tests/predis_strategy_test.rs::testFakeKeyCommandsWithOneKey
 tests/Predis/Cluster/PredisStrategyTest.php	PredisStrategyTest::testFirstKeyCommands	ported	crates/predis/tests/predis_strategy_test.rs::testFirstKeyCommands
@@ -2835,7 +2835,7 @@ tests/Predis/Configuration/Option/AggregateTest.php	AggregateTest::testThrowsExc
 tests/Predis/Configuration/Option/AggregateTest.php	AggregateTest::testThrowsExceptionOnInvalidReturnTypeOfConnectionInitializer	ported	crates/predis/tests/aggregate_option_test.rs::testThrowsExceptionOnInvalidReturnTypeOfConnectionInitializer
 tests/Predis/Configuration/Option/CRC16Test.php	CRC16Test::testAcceptsCallableAsHashGeneratorInitializer	ported	crates/predis/tests/crc16_option_test.rs::testAcceptsCallableAsHashGeneratorInitializer
 tests/Predis/Configuration/Option/CRC16Test.php	CRC16Test::testAcceptsHashGeneratorInstance	ported	crates/predis/tests/crc16_option_test.rs::testAcceptsHashGeneratorInstance
-tests/Predis/Configuration/Option/CRC16Test.php	CRC16Test::testAcceptsShortNameStringPhpiredis	pending	
+tests/Predis/Configuration/Option/CRC16Test.php	CRC16Test::testAcceptsShortNameStringPhpiredis	n/a: needs the phpiredis C extension	
 tests/Predis/Configuration/Option/CRC16Test.php	CRC16Test::testAcceptsShortNameStringPredis	ported	crates/predis/tests/crc16_option_test.rs::testAcceptsShortNameStringPredis
 tests/Predis/Configuration/Option/CRC16Test.php	CRC16Test::testDefaultOptionValue	ported	crates/predis/tests/crc16_option_test.rs::testDefaultOptionValue
 tests/Predis/Configuration/Option/CRC16Test.php	CRC16Test::testThrowsExceptionOnInvalidReturnTypeOfHashGeneratorInitializer	ported	crates/predis/tests/crc16_option_test.rs::testThrowsExceptionOnInvalidReturnTypeOfHashGeneratorInitializer
@@ -3063,82 +3063,82 @@ tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithDefau
 tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithIPv4	ported	crates/predis/tests/parameters_test.rs::testToStringWithIPv4
 tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithIPv6	ported	crates/predis/tests/parameters_test.rs::testToStringWithIPv6
 tests/Predis/Connection/ParametersTest.php	ParametersTest::testToStringWithUnixScheme	ported	crates/predis/tests/parameters_test.rs::testToStringWithUnixScheme
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testAcceptsTcpNodelayParameter	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testCanBeSerialized	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testConnectForcesConnection	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testConstructorDoesNotOpenConnection	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testDisconnectForcesDisconnection	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testDoesNotThrowExceptionOnConnectWhenAlreadyConnected	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testDoesNotThrowExceptionOnDisconnectWhenAlreadyDisconnected	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExecutesCommandOnServer	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExecutesCommandWithHolesInArguments	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExecutesMultipleCommandsOnServer	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExposesParameters	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testGetResourceForcesConnection	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsBulkResponses	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsCommandFromServer	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsErrorResponsesAsResponseErrorObjects	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsIntegerResponses	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsMultibulkResponsesAsArrays	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsStatusResponses	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSendingCommandForcesConnection	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSendsInitializationCommandsOnConnection	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeRedis	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeRediss	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeTCP	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeTls	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeUnix	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnConnectionTimeout	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnConnectionTimeoutIPv6	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnInitializationCommandFailure	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnInvalidScheme	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnProtocolDesynchronizationErrors	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnReadWriteTimeout	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnUnresolvableHostname	pending	
-tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testWritesCommandToServer	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testAcceptsTcpNodelayParameter	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testCanBeSerialized	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testConnectForcesConnection	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testConstructorDoesNotOpenConnection	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testDisconnectForcesDisconnection	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testDoesNotThrowExceptionOnConnectWhenAlreadyConnected	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testDoesNotThrowExceptionOnDisconnectWhenAlreadyDisconnected	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExecutesCommandOnServer	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExecutesCommandWithHolesInArguments	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExecutesMultipleCommandsOnServer	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExposesParameters	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testGetResourceForcesConnection	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentConnectionsToSameNodeDoNotShareResourceUsingDifferentPersistentID	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentConnectionsToSameNodeShareResource	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentParameterWithFalseLikeValues	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentParameterWithTrueLikeValues	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsBulkResponses	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsCommandFromServer	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsErrorResponsesAsResponseErrorObjects	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsIntegerResponses	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsMultibulkResponsesAsArrays	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsStatusResponses	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSendingCommandForcesConnection	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSendsInitializationCommandsOnConnection	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeRedis	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeRediss	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeTCP	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeTls	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeUnix	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testTcpDelayContextFlagIsNotSetByDefault	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testTcpNodelayParameterDoesNotSetContextFlagWhenFalse	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testTcpNodelayParameterSetsContextFlagWhenTrue	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnConnectionTimeout	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnConnectionTimeoutIPv6	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnInitializationCommandFailure	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnInvalidScheme	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnProtocolDesynchronizationErrors	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnReadWriteTimeout	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	pending	
-tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testWritesCommandToServer	pending	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testAcceptsTcpNodelayParameter	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testCanBeSerialized	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testConnectForcesConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testConstructorDoesNotOpenConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testDisconnectForcesDisconnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testDoesNotThrowExceptionOnConnectWhenAlreadyConnected	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testDoesNotThrowExceptionOnDisconnectWhenAlreadyDisconnected	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExecutesCommandOnServer	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExecutesCommandWithHolesInArguments	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExecutesMultipleCommandsOnServer	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testExposesParameters	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testGetResourceForcesConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsBulkResponses	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsCommandFromServer	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsErrorResponsesAsResponseErrorObjects	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsIntegerResponses	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsMultibulkResponsesAsArrays	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testReadsStatusResponses	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSendingCommandForcesConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSendsInitializationCommandsOnConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeRedis	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeRediss	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeTCP	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeTls	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testSupportsSchemeUnix	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnConnectionTimeout	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnConnectionTimeoutIPv6	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnInitializationCommandFailure	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnInvalidScheme	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnProtocolDesynchronizationErrors	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnReadWriteTimeout	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testThrowsExceptionOnUnresolvableHostname	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisSocketConnectionTest.php	PhpiredisSocketConnectionTest::testWritesCommandToServer	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testAcceptsTcpNodelayParameter	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testCanBeSerialized	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testConnectForcesConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testConstructorDoesNotOpenConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testDisconnectForcesDisconnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testDoesNotThrowExceptionOnConnectWhenAlreadyConnected	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testDoesNotThrowExceptionOnDisconnectWhenAlreadyDisconnected	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExecutesCommandOnServer	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExecutesCommandWithHolesInArguments	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExecutesMultipleCommandsOnServer	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testExposesParameters	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testGetResourceForcesConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentConnectionsToSameNodeDoNotShareResourceUsingDifferentPersistentID	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentConnectionsToSameNodeShareResource	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentParameterWithFalseLikeValues	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testPersistentParameterWithTrueLikeValues	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsBulkResponses	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsCommandFromServer	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsErrorResponsesAsResponseErrorObjects	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsIntegerResponses	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsMultibulkResponsesAsArrays	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testReadsStatusResponses	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSendingCommandForcesConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSendsInitializationCommandsOnConnection	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeRedis	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeRediss	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeTCP	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeTls	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testSupportsSchemeUnix	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testTcpDelayContextFlagIsNotSetByDefault	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testTcpNodelayParameterDoesNotSetContextFlagWhenFalse	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testTcpNodelayParameterSetsContextFlagWhenTrue	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnConnectionTimeout	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnConnectionTimeoutIPv6	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnInitializationCommandFailure	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnInvalidScheme	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnProtocolDesynchronizationErrors	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnReadWriteTimeout	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	n/a: needs the phpiredis C extension	
+tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testWritesCommandToServer	n/a: needs the phpiredis C extension	
 tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testAcceptsTcpNodelayParameter	pending	
 tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testCanBeSerialized	pending	
 tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testConnectForcesConnection	pending	
@@ -3323,18 +3323,18 @@ tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testThrow
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testThrowsExceptionOnReadWriteTimeout	ported	crates/predis/tests/stream_connection_test.rs::testThrowsExceptionOnReadWriteTimeout
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	ported	crates/predis/tests/stream_connection_test.rs::testThrowsExceptionOnUnixDomainSocketNotFound
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testWritesCommandToServer	ported	crates/predis/tests/stream_connection_test.rs::testWritesCommandToServer
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testAddingConnectCommandsIsNotSupported	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testCanBeSerialized	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testExecutesMultipleCommandsOnServer	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testIsConnectedAlwaysReturnsTrue	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testReadingFromConnectionIsNotSupported	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testReadingResponsesIsNotSupported	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testRejectCommandAuth	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testRejectCommandSelect	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testSupportsSchemeUnix	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testThrowExceptionWhenUnableToConnect	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testThrowsExceptionOnInvalidScheme	pending	
-tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testWritingCommandsIsNotSupported	pending	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testAddingConnectCommandsIsNotSupported	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testCanBeSerialized	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testExecutesMultipleCommandsOnServer	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testIsConnectedAlwaysReturnsTrue	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testReadingFromConnectionIsNotSupported	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testReadingResponsesIsNotSupported	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testRejectCommandAuth	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testRejectCommandSelect	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testSupportsSchemeUnix	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testThrowExceptionWhenUnableToConnect	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testThrowsExceptionOnInvalidScheme	n/a: needs a Webdis server, an HTTP gateway outside Redis	
+tests/Predis/Connection/WebdisConnectionTest.php	WebdisConnectionTest::testWritingCommandsIsNotSupported	n/a: needs a Webdis server, an HTTP gateway outside Redis	
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testConstructorStartsConsumer	pending	
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testGarbageCollectorRunStopsConsumer	pending	
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testMonitorAgainstRedisServer	pending	
