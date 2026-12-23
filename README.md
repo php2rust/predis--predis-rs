@@ -19,14 +19,14 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client (over the [redis](https://crates.io/crates/redis) crate) of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix and replies, and the hash rings and slot maps of a sharded client. All of Predis is ported in steps; transactions, Pub/Sub, `MONITOR`, the iterators and the session handler are not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client with its connections (TCP, Unix sockets, TLS with [rustls](https://crates.io/crates/rustls)) and text protocol, of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix and replies, and the hash rings and slot maps of a sharded client. All of Predis is ported in steps; transactions, Pub/Sub, `MONITOR`, the iterators and the session handler are not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 2,745 | 4 | 771 |
-| **Total** | 3,520 | 2,745 | 4 | 771 |
+| predis/predis | 3,520 | 3,137 | 4 | 379 |
+| **Total** | 3,520 | 3,137 | 4 | 379 |
 
 ## Recorded tests
 
@@ -70,7 +70,32 @@ differ between them, except for the order of a set's members: the few tests
 whose reply is a time, a random member or the state of the server are named in
 `connected_tests.php` and have Rust tests of their own.
 
+The tests of the aggregate connections (clusters and replications) use mock
+objects for the servers. `oracle/recorders/connection_tests.php` writes each
+call on the connection and what the connection then did with its servers to
+`crates/predis/tests/data/connection.json`;
+`crates/predis/tests/recorded_connection_test.rs` expects the same of the Rust
+connections. `oracle/recorders/connection_errors.php` records what PHP says of
+a server that is not there, does not answer, or has a TLS certificate that is
+refused, for `crates/predis/tests/connection_errors_test.rs`. The certificates
+are made for each run.
+
 ## Differences from Predis
+
+- The connections that need an extension of PHP (phpiredis, Relay, Webdis) are
+  not ported: naming one gives a `NotSupportedException`, and the scheme
+  `http` is unknown.
+- A reply has limits, after which there is a `ProtocolException`: 512 MiB for
+  a string, 2^32 - 1 elements for an array, and 128 arrays in one another. PHP
+  has none, and reads a length that is not a number as 0.
+- TLS is version 1.2 or 1.3. The options of `ssl` that are not ported
+  (`capath`, `ciphers`, `security_level`, `verify_depth`,
+  `min_proto_version`, `max_proto_version`, the capture of certificates) are
+  refused with a `NotSupportedException`. A persistent stream whose TLS fails
+  is closed; PHP keeps it. The TLS code moves to the crate that
+  php2rust-compatibility-tools shares, once that has it.
+- The option `commands` knows the names of Predis' command classes only; a
+  class of your own is given as `OptionValue::Definitions`.
 
 - The methods of an argument builder take the builder and give it back, and
   the constructor arguments of a schema field are methods (`.alias()`,
@@ -80,9 +105,8 @@ whose reply is a time, a random member or the state of the server are named in
 - The classes of commands are values (`command::Definition`) with functions
   for `setArguments()` and `parseResponse()`; the script and the number of
   keys of a script command are constants of its class.
-- `Client` makes its commands from upstream's list only: it takes no factory
-  yet (the `commands` option). Its containers are a method,
-  `client.container("acl")` for `$client->acl`.
+- The containers of `Client` are a method, `client.container("acl")` for
+  `$client->acl`.
 - A distributor gives its hash itself (`HashGenerator`), not through
   `getHashGenerator()`, and its nodes are compared by value.
 - A `SlotMap` is iterated as its `to_array()`.
@@ -136,5 +160,6 @@ docker run -d --rm --name redis-cluster --network predis-test \
 | `REDIS_6_SERVER` | `redis-6:6379` |
 | `REDIS_CLUSTER_ENDPOINTS` | `redis-cluster:16379,redis-cluster:16380,redis-cluster:16381` |
 | `REDIS_SERVER_HOST` (and `REDIS_SERVER_PORT`, default 6379) | `redis-8`, or any Redis server from 6.2 on: these tests flush database `REDIS_SERVER_DBNUM` (default 15) only |
+| `REDIS_TLS_SERVER`, `REDIS_TLS_CA` | `host:port` of a Redis server with `tls-port` and `tls-auth-clients no`, and the file of the authority of its certificate |
 
 Not affiliated with or endorsed by the Predis project. See LICENSE and LICENSE-UPSTREAM for copyright and license notices.

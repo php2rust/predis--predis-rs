@@ -35,6 +35,8 @@ namespace PHPUnit\Framework {
 
     abstract class TestCase extends Assert
     {
+        use \Recorder\Mocking;
+
         /** @var array{class?: string, message?: string, pattern?: string} */
         public array $expected = [];
 
@@ -155,6 +157,18 @@ namespace PHPUnit\Framework {
         public static function assertInstanceOf(string $class, $actual, string $message = ''): void
         {
             self::check($actual instanceof $class, $message . get_debug_type($actual) . " is not a $class");
+        }
+
+        public static function assertArrayNotHasKey($key, $array, string $message = ''): void
+        {
+            self::check(!array_key_exists($key, $array), $message . "the key $key");
+        }
+
+        public static function assertContainsOnlyInstancesOf(string $class, iterable $haystack, string $message = ''): void
+        {
+            foreach ($haystack as $value) {
+                self::assertInstanceOf($class, $value, $message);
+            }
         }
 
         public static function assertNotEmpty($actual, string $message = ''): void

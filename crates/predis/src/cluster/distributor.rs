@@ -61,8 +61,13 @@ pub trait Distributor: HashGenerator {
     }
 }
 
+/// What a node of a ring can be.
+pub trait Node: fmt::Debug + fmt::Display + PartialEq + Send + Sync + 'static {}
+
+impl<N: fmt::Debug + fmt::Display + PartialEq + Send + Sync + 'static> Node for N {}
+
 /// The hashes of a ring, and the place that its search ends at.
-pub trait Algorithm {
+pub trait Algorithm: 'static {
     /// `DEFAULT_REPLICAS`.
     const DEFAULT_REPLICAS: i64;
 
@@ -264,13 +269,13 @@ impl<N: fmt::Display, A: Algorithm> Ring<N, A> {
     }
 }
 
-impl<N, A: Algorithm> HashGenerator for Ring<N, A> {
+impl<N: Node, A: Algorithm> HashGenerator for Ring<N, A> {
     fn hash(&self, value: &[u8]) -> u32 {
         A::hash(value)
     }
 }
 
-impl<N: fmt::Display + PartialEq, A: Algorithm> Distributor for Ring<N, A> {
+impl<N: Node, A: Algorithm> Distributor for Ring<N, A> {
     type Node = N;
 
     fn add(&mut self, node: N, weight: Option<i64>) {

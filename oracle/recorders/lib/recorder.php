@@ -69,7 +69,7 @@ function load(string $file, array $patterns): void
     eval('?>' . $source);
 }
 
-function dataSets(\ReflectionMethod $method, object $test): array
+function dataSets(\ReflectionMethod $method, object $test): iterable
 {
     if (!preg_match('/@dataProvider\s+(\w+)/', (string) $method->getDocComment(), $match)) {
         return [null => []];
@@ -119,6 +119,7 @@ spl_autoload_register(static function (string $class): void {
 });
 require __DIR__ . '/clock.php';
 require __DIR__ . '/made.php';
+require __DIR__ . '/mocks.php';
 require __DIR__ . '/phpunit.php';
 require __DIR__ . '/builder.php';
 foreach (['ArrayHasSameValuesConstraint', 'OneOfConstraint', 'AssertSameWithPrecisionConstraint', 'RedisCommandConstraint'] as $name) {
