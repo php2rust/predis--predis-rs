@@ -3,7 +3,7 @@ autoload.php	-	2	pending
 src/Autoloader.php	Autoloader	27	pending	
 src/Client.php	Client	298	ported	crates/predis/src/client.rs
 src/ClientConfiguration.php	ClientConfiguration	20	ported	crates/predis/src/command/modules.rs
-src/ClientContextInterface.php	ClientContextInterface	41	pending	
+src/ClientContextInterface.php	ClientContextInterface	41	ported	crates/predis/src/client.rs
 src/ClientException.php	ClientException	4	ported	crates/predis/src/exception.rs
 src/ClientInterface.php	ClientInterface	50	ported	crates/predis/src/client.rs
 src/Cluster/ClusterStrategy.php	ClusterStrategy	292	ported	crates/predis/src/cluster.rs
@@ -21,12 +21,12 @@ src/Cluster/SimpleSlotMap.php	SimpleSlotMap	84	ported	crates/predis/src/cluster/
 src/Cluster/SlotMap.php	SlotMap	225	ported	crates/predis/src/cluster/slot_map.rs
 src/Cluster/SlotRange.php	SlotRange	51	ported	crates/predis/src/cluster/slot_map.rs
 src/Cluster/StrategyInterface.php	StrategyInterface	9	ported	crates/predis/src/cluster.rs
-src/Collection/Iterator/CursorBasedIterator.php	CursorBasedIterator	101	pending	
-src/Collection/Iterator/HashKey.php	HashKey	22	pending	
-src/Collection/Iterator/Keyspace.php	Keyspace	14	pending	
-src/Collection/Iterator/ListKey.php	ListKey	92	pending	
-src/Collection/Iterator/SetKey.php	SetKey	16	pending	
-src/Collection/Iterator/SortedSetKey.php	SortedSetKey	22	pending	
+src/Collection/Iterator/CursorBasedIterator.php	CursorBasedIterator	101	ported	crates/predis/src/collection/iterator.rs
+src/Collection/Iterator/HashKey.php	HashKey	22	ported	crates/predis/src/collection/iterator.rs
+src/Collection/Iterator/Keyspace.php	Keyspace	14	ported	crates/predis/src/collection/iterator.rs
+src/Collection/Iterator/ListKey.php	ListKey	92	ported	crates/predis/src/collection/iterator.rs
+src/Collection/Iterator/SetKey.php	SetKey	16	ported	crates/predis/src/collection/iterator.rs
+src/Collection/Iterator/SortedSetKey.php	SortedSetKey	22	ported	crates/predis/src/collection/iterator.rs
 src/Command/Argument/ArrayableArgument.php	ArrayableArgument	5	ported	crates/predis/src/argument.rs
 src/Command/Argument/Geospatial/AbstractBy.php	AbstractBy	15	ported	crates/predis/src/argument.rs
 src/Command/Argument/Geospatial/ByBox.php	ByBox	17	ported	crates/predis/src/argument.rs
@@ -507,12 +507,12 @@ src/Connection/Replication/ReplicationInterface.php	ReplicationInterface	11	port
 src/Connection/Replication/SentinelReplication.php	SentinelReplication	406	ported	crates/predis/src/connection/replication/sentinel.rs
 src/Connection/StreamConnection.php	StreamConnection	236	ported	crates/predis/src/connection/stream.rs
 src/Connection/WebdisConnection.php	WebdisConnection	185	pending	
-src/Monitor/Consumer.php	Consumer	94	pending	
+src/Monitor/Consumer.php	Consumer	94	ported	crates/predis/src/monitor.rs
 src/NotSupportedException.php	NotSupportedException	4	ported	crates/predis/src/exception.rs
-src/Pipeline/Atomic.php	Atomic	74	pending	
+src/Pipeline/Atomic.php	Atomic	74	ported	crates/predis/src/pipeline.rs
 src/Pipeline/ConnectionErrorProof.php	ConnectionErrorProof	81	pending	
-src/Pipeline/FireAndForget.php	FireAndForget	14	pending	
-src/Pipeline/Pipeline.php	Pipeline	119	ported	crates/predis/src/client.rs
+src/Pipeline/FireAndForget.php	FireAndForget	14	ported	crates/predis/src/pipeline.rs
+src/Pipeline/Pipeline.php	Pipeline	119	ported	crates/predis/src/pipeline.rs
 src/Pipeline/RelayAtomic.php	RelayAtomic	41	pending	
 src/Pipeline/RelayPipeline.php	RelayPipeline	42	pending	
 src/PredisException.php	PredisException	5	ported	crates/predis/src/exception.rs
@@ -531,9 +531,9 @@ src/Protocol/Text/Handler/StreamableMultiBulkResponse.php	StreamableMultiBulkRes
 src/Protocol/Text/ProtocolProcessor.php	ProtocolProcessor	67	ported	crates/predis/src/protocol/text.rs
 src/Protocol/Text/RequestSerializer.php	RequestSerializer	19	ported	crates/predis/src/protocol/text.rs
 src/Protocol/Text/ResponseReader.php	ResponseReader	52	ported	crates/predis/src/protocol/text.rs
-src/PubSub/AbstractConsumer.php	AbstractConsumer	103	pending	
-src/PubSub/Consumer.php	Consumer	90	pending	
-src/PubSub/DispatcherLoop.php	DispatcherLoop	85	pending	
+src/PubSub/AbstractConsumer.php	AbstractConsumer	103	ported	crates/predis/src/pub_sub.rs
+src/PubSub/Consumer.php	Consumer	90	ported	crates/predis/src/pub_sub.rs
+src/PubSub/DispatcherLoop.php	DispatcherLoop	85	ported	crates/predis/src/pub_sub.rs
 src/PubSub/RelayConsumer.php	RelayConsumer	59	pending	
 src/Replication/MissingMasterException.php	MissingMasterException	5	ported	crates/predis/src/exception.rs crates/predis/src/replication.rs
 src/Replication/ReplicationStrategy.php	ReplicationStrategy	183	ported	crates/predis/src/replication.rs
@@ -547,6 +547,6 @@ src/Response/ResponseInterface.php	ResponseInterface	4	ported	crates/predis/src/
 src/Response/ServerException.php	ServerException	14	ported	crates/predis/src/exception.rs
 src/Response/Status.php	Status	32	ported	crates/predis/src/response.rs
 src/Session/Handler.php	Handler	65	pending	
-src/Transaction/AbortedMultiExecException.php	AbortedMultiExecException	15	pending	
-src/Transaction/MultiExec.php	MultiExec	283	pending	
+src/Transaction/AbortedMultiExecException.php	AbortedMultiExecException	15	ported	crates/predis/src/transaction/multi_exec.rs
+src/Transaction/MultiExec.php	MultiExec	283	ported	crates/predis/src/transaction/multi_exec.rs
 src/Transaction/MultiExecState.php	MultiExecState	66	ported	crates/predis/src/transaction/state.rs

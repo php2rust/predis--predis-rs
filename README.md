@@ -19,14 +19,14 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client with its connections (TCP, Unix sockets, TLS with [rustls](https://crates.io/crates/rustls)) and text protocol, of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines, the key prefix and replies, and the hash rings and slot maps of a sharded client. All of Predis is ported in steps; transactions, Pub/Sub, `MONITOR`, the iterators and the session handler are not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client with its connections (TCP, Unix sockets, TLS with [rustls](https://crates.io/crates/rustls)) and text protocol, of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines (plain, atomic and fire-and-forget), `MULTI`/`EXEC` transactions with check-and-set and retries, the Pub/Sub consumer and its dispatcher loop, the `MONITOR` consumer, the iterators of `SCAN`, `SSCAN`, `ZSCAN`, `HSCAN` and `LRANGE`, the key prefix and replies, and the hash rings and slot maps of a sharded client. All of Predis is ported in steps; the session handler is not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 3,137 | 4 | 379 |
-| **Total** | 3,520 | 3,137 | 4 | 379 |
+| predis/predis | 3,520 | 3,351 | 94 | 75 |
+| **Total** | 3,520 | 3,351 | 94 | 75 |
 
 ## Recorded tests
 
@@ -92,10 +92,20 @@ are made for each run.
   (`capath`, `ciphers`, `security_level`, `verify_depth`,
   `min_proto_version`, `max_proto_version`, the capture of certificates) are
   refused with a `NotSupportedException`. A persistent stream whose TLS fails
-  is closed; PHP keeps it. The TLS code moves to the crate that
+  is closed; PHP keeps it. A certificate of X.509 version 1 (one made without
+  extensions) is refused, as php2rust-http-stream refuses it; PHP with OpenSSL
+  accepts it. The TLS code moves to the crate that
   php2rust-compatibility-tools shares, once that has it.
 - The option `commands` knows the names of Predis' command classes only; a
   class of your own is given as `OptionValue::Definitions`.
+- `Pipeline\ConnectionErrorProof` and the Relay pipeline and transaction are
+  not ported. A pipeline, a transaction and a consumer borrow their client,
+  and a transaction or a pipeline is filled by a closure given to
+  `execute_with()` (`$tx->execute($callable)`).
+- `AbortedMultiExecException::getTransaction()` is not ported: the
+  exception does not hold the transaction that borrowed the client.
+- `Client::getIterator()` is `Client::clients()`, a list of the node id and
+  its client.
 
 - The methods of an argument builder take the builder and give it back, and
   the constructor arguments of a schema field are methods (`.alias()`,
