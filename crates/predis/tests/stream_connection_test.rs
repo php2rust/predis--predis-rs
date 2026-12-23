@@ -4,6 +4,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Connection/StreamConnectionTest.php tests/Predis/Connection/CompositeStreamConnectionTest.php
 
+use std::sync::MutexGuard;
+
 use php_value::{Key, PhpArray, Value};
 use predis::command::factory::{Factory as _, RedisFactory};
 use predis::command::{Command, Definition};
@@ -15,7 +17,9 @@ use rstest::rstest;
 
 use self::Class::{Composite, Stream};
 use crate::mock_connection::Shared;
-use crate::support::{assert_same, assert_throws, assoc, list, node_parameters, reply, vals};
+use crate::support::{
+    assert_same, assert_throws, assoc, list, node_parameters, reply, server_parameters, vals,
+};
 use crate::test_server::{TestServer, Then};
 
 /// `getConnectionClass()`.
@@ -479,25 +483,26 @@ fn testPersistentParameterWithTrueLikeValues(#[values(Stream, Composite)] class:
     }
 }
 
-/// Two connections to the same server with these values of `persistent`.
-fn persistent(class: Class, values: [Value; 2]) -> Option<[Resource; 2]> {
-    let parameters = values.map(|value| {
-        let (_lock, parameters) = node_parameters(&[("persistent", value)])?;
-        Some(class.create(parameters).unwrap())
-    });
-    let [Some(first), Some(second)] = parameters else {
-        return None;
-    };
+/// Two connections to the same server with these values of `persistent`,
+/// and the lock of the server: the persistent streams of a server are
+/// shared, and closed by the tests.
+fn persistent(
+    class: Class,
+    [first, second]: [Value; 2],
+) -> Option<(MutexGuard<'static, ()>, [Resource; 2])> {
+    let (lock, first) = node_parameters(&[("persistent", first)])?;
+    let second = server_parameters(&[("persistent", second)])?;
+    let [first, second] = [first, second].map(|parameters| class.create(parameters).unwrap());
     let resources = [resource(&first), resource(&second)];
     for resource in &resources {
         assert_eq!("persistent stream", resource.resource_type());
     }
-    Some(resources)
+    Some((lock, resources))
 }
 
 #[rstest]
 fn testPersistentConnectionsToSameNodeShareResource(#[values(Stream, Composite)] class: Class) {
-    let Some([first, second]) = persistent(class, [true.into(), true.into()]) else {
+    let Some((_lock, [first, second])) = persistent(class, [true.into(), true.into()]) else {
         return;
     };
     assert_eq!(first, second);
@@ -509,7 +514,7 @@ fn testPersistentConnectionsToSameNodeShareResource(#[values(Stream, Composite)]
 fn testPersistentConnectionsToSameNodeDoNotShareResourceUsingDifferentPersistentID(
     #[values(Stream, Composite)] class: Class,
 ) {
-    let Some([first, second]) = persistent(class, ["conn1".into(), "conn2".into()]) else {
+    let Some((_lock, [first, second])) = persistent(class, ["conn1".into(), "conn2".into()]) else {
         return;
     };
     assert_ne!(first, second);

@@ -185,6 +185,32 @@ impl Response {
         }
     }
 
+    /// A value as a reply: a status or an error object is that reply.
+    pub fn from_value(value: Value) -> Self {
+        if let Value::Object(object) = &value {
+            if let Some(status) = object.downcast_ref::<Status>() {
+                return Self::Status(status.clone());
+            }
+            if let Some(error) = object.downcast_ref::<Error>() {
+                return Self::Error(error.clone());
+            }
+        }
+        Self::Value(value)
+    }
+
+    /// `$reply instanceof ResponseInterface`: a status, an error, or an
+    /// object such as an iterator over a reply, which Predis gives as it
+    /// is, without `parseResponse()`.
+    pub fn is_response(&self) -> bool {
+        match self {
+            Self::Value(Value::Object(object)) => {
+                object.instance_of("Predis\\Response\\ResponseInterface")
+            }
+            Self::Value(_) => false,
+            Self::Status(_) | Self::Error(_) => true,
+        }
+    }
+
     /// Whether this is the status `OK` (`Status::get('OK') === $reply`).
     pub fn is_ok(&self) -> bool {
         matches!(self, Self::Status(s) if s.payload() == "OK")

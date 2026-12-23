@@ -38,6 +38,8 @@ pub enum ExceptionClass {
     TypeError,
     /// `\Error`.
     Error,
+    /// `Predis\Transaction\AbortedMultiExecException`.
+    AbortedMultiExec,
 }
 
 impl ExceptionClass {
@@ -57,6 +59,7 @@ impl ExceptionClass {
             Self::UnexpectedValue => "UnexpectedValueException",
             Self::TypeError => "TypeError",
             Self::Error => "Error",
+            Self::AbortedMultiExec => "Predis\\Transaction\\AbortedMultiExecException",
         }
     }
 
@@ -64,7 +67,9 @@ impl ExceptionClass {
     /// hierarchy.
     pub fn is_a(self, class: &str) -> bool {
         let parents: &[&str] = match self {
-            Self::Client | Self::NotSupported => &["Predis\\PredisException"],
+            Self::Client | Self::NotSupported | Self::AbortedMultiExec => {
+                &["Predis\\PredisException"]
+            }
             Self::MissingMaster => &["Predis\\ClientException", "Predis\\PredisException"],
             Self::Connection | Self::Protocol | Self::Role => {
                 &["Predis\\CommunicationException", "Predis\\PredisException"]

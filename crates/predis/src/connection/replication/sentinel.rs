@@ -17,7 +17,7 @@ use crate::command::Command;
 use crate::connection::pool::{Picker, Pool};
 use crate::connection::{
     AggregateConnection, Connection, Method, NO_REPLY, Node, NodeConnection, ReplicationConnection,
-    SharedFactory, SharedNode, not_found,
+    Selection, SharedConnection, SharedFactory, SharedNode, found, not_found,
 };
 use crate::exception::{Exception, ExceptionClass, same_node};
 use crate::parameters::{Parameters, string_of};
@@ -450,6 +450,25 @@ impl Connection for SentinelReplication {
 
     fn as_sentinel(&self) -> Option<&Self> {
         Some(self)
+    }
+    fn connection_by(
+        &self,
+        selector: &str,
+        value: &Selection<'_>,
+    ) -> Option<Result<Option<SharedConnection>, Exception>> {
+        let node = match (selector, value) {
+            ("id", _) => self.connection_by_id(&value.string()),
+            ("role", _) => {
+                let node = self.connection_by_role(&value.string());
+                return Some(node.map(|node| node.map(|node| node as SharedConnection)));
+            }
+            ("command", Selection::Command(command)) => {
+                let node = self.connection_by_command(command);
+                return Some(node.map(|node| Some(node as SharedConnection)));
+            }
+            _ => return None,
+        };
+        found(node)
     }
 }
 

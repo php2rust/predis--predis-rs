@@ -15,7 +15,7 @@ use crate::command::Command;
 use crate::connection::pool::{Picker, Pool};
 use crate::connection::{
     AggregateConnection, ClusterConnection, Connection, Method, NO_REPLY, NodeConnection,
-    SharedFactory, SharedNode,
+    Selection, SharedConnection, SharedFactory, SharedNode, found,
 };
 use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::string_of;
@@ -426,6 +426,20 @@ impl Connection for RedisCluster {
 
     fn as_cluster(&self) -> Option<&dyn ClusterConnection> {
         Some(self)
+    }
+
+    fn connection_by(
+        &self,
+        selector: &str,
+        value: &Selection<'_>,
+    ) -> Option<Result<Option<SharedConnection>, Exception>> {
+        let node = match (selector, value) {
+            ("id", _) => return found(self.connection_by_id(&value.string())),
+            ("slot", _) => self.connection_by_slot(value.int()),
+            ("command", Selection::Command(command)) => self.connection_by_command(command),
+            _ => return None,
+        };
+        Some(node.map(|node| Some(node as SharedConnection)))
     }
 }
 

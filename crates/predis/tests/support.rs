@@ -43,6 +43,11 @@ pub fn assoc(entries: &[(&str, Value)]) -> PhpArray {
     array
 }
 
+/// An array with these keys: `[1 => 'a', 'foo' => 'bar']`.
+pub fn keyed(entries: Vec<(Key, Value)>) -> Value {
+    Value::Array(entries.into_iter().collect())
+}
+
 /// A PHP list.
 pub fn list(values: Vec<Value>) -> Value {
     Value::Array(PhpArray::list(values))
@@ -157,6 +162,12 @@ fn lock() -> MutexGuard<'static, ()> {
 pub fn node_parameters(
     additional: &[(&str, Value)],
 ) -> Option<(MutexGuard<'static, ()>, Parameters)> {
+    let parameters = server_parameters(additional)?;
+    Some((lock(), parameters))
+}
+
+/// The parameters of the server of `REDIS_SERVER_HOST`, without the lock.
+pub fn server_parameters(additional: &[(&str, Value)]) -> Option<Parameters> {
     let host = address("REDIS_SERVER_HOST")?;
     let port = env::var("REDIS_SERVER_PORT").unwrap_or_else(|_| "6379".to_owned());
     let database = env::var("REDIS_SERVER_DBNUM").unwrap_or_else(|_| "15".to_owned());
@@ -167,7 +178,35 @@ pub fn node_parameters(
         ("database", Value::from(database)),
     ]);
     parameters.extend(additional.iter().cloned());
-    Some((lock(), Parameters::new(&parameters)))
+    Some(Parameters::new(&parameters))
+}
+
+/// `createClient($parameters, $options)` of a connected test: a client of
+/// the server of `REDIS_SERVER_HOST`, connected, with its database
+/// flushed; `None` without `REDIS_SERVER_HOST`.
+pub fn client_with(
+    parameters: &[(&str, Value)],
+    options: &[(&str, Value)],
+) -> Option<(MutexGuard<'static, ()>, Client)> {
+    let (guard, parameters) = node_parameters(parameters)?;
+    let client = connected(&parameters, options);
+    reply(client.call("FLUSHDB", Vec::new()));
+    Some((guard, client))
+}
+
+/// Another `createClient($parameters, $options)` in a test that has the
+/// lock of [`client_with`] already.
+pub fn another_client(parameters: &[(&str, Value)], options: &[(&str, Value)]) -> Client {
+    let parameters = server_parameters(parameters).expect("the first client has a server");
+    connected(&parameters, options)
+}
+
+fn connected(parameters: &Parameters, options: &[(&str, Value)]) -> Client {
+    let parameters = Value::Array(parameters.to_array().clone());
+    let options = Value::Array(assoc(options));
+    let client = Client::new(&parameters, &options).expect("valid parameters");
+    client.connect().expect("the Redis server answers");
+    client
 }
 
 /// The client of a connected test; `None` without `REDIS_SERVER_HOST`.
