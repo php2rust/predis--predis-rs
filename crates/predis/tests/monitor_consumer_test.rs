@@ -1,0 +1,150 @@
+//! Port of tests/Predis/Monitor/ConsumerTest.php. Upstream's partial mocks
+//! of `Predis\Client` (`createCommand`, `executeCommand`, `disconnect`)
+//! are checked on the mock connection below the client.
+//!
+//! Upstream: predis/predis tests/Predis/Monitor/ConsumerTest.php
+
+use php_value::Value;
+use predis::monitor::Consumer;
+use predis::{Client, ExceptionClass, Options, Response};
+
+use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
+use crate::multi_exec_test::client_with_factory;
+use crate::support::{another_client, client_with, reply, vals};
+
+fn client_of(node: &FakeNode) -> Client {
+    Client::from_connection(node.connection(), Options::default())
+}
+
+#[test]
+fn testMonitorConsumerRequireMonitorCommand() {
+    let (client, factory) = client_with_factory(vec![(vec!["MONITOR"], false)]);
+    let error = Consumer::new(&client).unwrap_err();
+    assert_eq!(ExceptionClass::NotSupported, error.class);
+    assert_eq!(
+        "'MONITOR' is not supported by the current command factory.",
+        error.message
+    );
+    assert!(factory.0.lock().unwrap().is_empty());
+}
+
+#[test]
+fn testMonitorConsumerDoesNotWorkOnClusters() {
+    let cluster = FakeAggregate::new(Kind::Cluster);
+    let client = Client::from_connection(cluster.connection(), Options::default());
+    let error = Consumer::new(&client).unwrap_err();
+    assert_eq!(ExceptionClass::NotSupported, error.class);
+    assert!(
+        error
+            .message
+            .contains("Cannot initialize a monitor consumer over cluster connections"),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn testConstructorStartsConsumer() {
+    let node = FakeNode::new();
+    let client = client_of(&node);
+    let monitor = Consumer::new(&client).unwrap();
+    let executed = node.calls_of("executeCommand");
+    assert_eq!(1, executed.len());
+    assert!(executed[0].is_command("MONITOR", &[]));
+    drop(monitor);
+}
+
+#[test]
+fn testStoppingConsumerClosesConnection() {
+    let node = FakeNode::new();
+    let client = client_of(&node);
+    let mut monitor = Consumer::new(&client).unwrap();
+    monitor.stop();
+    drop(monitor);
+    assert_eq!(2, node.count("disconnect"));
+}
+
+#[test]
+fn testGarbageCollectorRunStopsConsumer() {
+    let node = FakeNode::new();
+    let client = client_of(&node);
+    let monitor = Consumer::new(&client).unwrap();
+    drop(monitor);
+    assert_eq!(1, node.count("disconnect"));
+}
+
+#[test]
+fn testReadsMessageFromConnectionToRedis24() {
+    let node = FakeNode::new();
+    let message = "1323367530.939137 (db 15) \"MONITOR\"";
+    node.on_read_replies(vec![Response::Value(Value::from(message))]);
+    let client = client_of(&node);
+    let monitor = Consumer::new(&client).unwrap();
+    let payload = monitor.current().unwrap();
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "PHP's (int) cast of the timestamp"
+    )]
+    let timestamp = payload.timestamp as i64;
+    assert_eq!(1_323_367_530, timestamp);
+    assert_eq!(15, payload.database);
+    assert_eq!(None, payload.client);
+    assert_eq!("MONITOR", payload.command);
+    assert_eq!(None, payload.arguments);
+    drop(monitor);
+    assert_eq!(1, node.count("read"));
+}
+
+#[test]
+fn testReadsMessageFromConnectionToRedis26() {
+    let node = FakeNode::new();
+    let message = "1323367530.939137 [15 127.0.0.1:37265] \"MONITOR\"";
+    node.on_read_replies(vec![Response::Value(Value::from(message))]);
+    let client = client_of(&node);
+    let monitor = Consumer::new(&client).unwrap();
+    let payload = monitor.current().unwrap();
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "PHP's (int) cast of the timestamp"
+    )]
+    let timestamp = payload.timestamp as i64;
+    assert_eq!(1_323_367_530, timestamp);
+    assert_eq!(15, payload.database);
+    assert_eq!(Some("127.0.0.1:37265"), payload.client.as_deref());
+    assert_eq!("MONITOR", payload.command);
+    assert_eq!(None, payload.arguments);
+    drop(monitor);
+    assert_eq!(1, node.count("read"));
+}
+
+#[test]
+fn testMonitorAgainstRedisServer() {
+    let parameters = [("read_write_timeout", Value::Int(2))];
+    let Some((_lock, producer)) = client_with(&parameters, &[]) else {
+        return;
+    };
+    let consumer = another_client(&parameters, &[]);
+    let mut echoed = Vec::new();
+    let mut monitor = Consumer::new(&consumer).unwrap();
+    for message in ["message1", "message2", "QUIT"] {
+        reply(producer.call("echo", vals![message]));
+    }
+    while let Some(message) = monitor.next() {
+        let message = message.unwrap();
+        if message.command == "ECHO" {
+            let arguments = message.arguments.unwrap_or_default();
+            let arguments = arguments.trim_matches('"').to_owned();
+            let quit = arguments == "QUIT";
+            echoed.push(arguments);
+            if quit {
+                monitor.stop();
+            }
+        }
+    }
+    assert_eq!(vec!["message1", "message2", "QUIT"], echoed);
+    assert!(!monitor.valid());
+    drop(monitor);
+    assert_eq!(
+        Value::from("PONG"),
+        reply(consumer.call("ping", Vec::new()))
+    );
+}
