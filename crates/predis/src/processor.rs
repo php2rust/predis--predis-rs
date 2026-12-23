@@ -6,6 +6,7 @@
 
 mod chain;
 
+use std::any::Any;
 use std::{fmt, sync};
 
 use php_value::{Key, PhpArray, PhpString, Value, ops};
@@ -16,7 +17,7 @@ use crate::php::{at, count};
 
 /// `Predis\Command\Processor\ProcessorInterface`: what changes a command
 /// before it is sent.
-pub trait Processor: fmt::Debug + Send + Sync {
+pub trait Processor: Any + fmt::Debug + Send + Sync {
     /// `process($command)`.
     fn process(&self, command: &mut Command);
 }

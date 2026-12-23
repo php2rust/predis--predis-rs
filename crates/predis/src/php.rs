@@ -5,6 +5,8 @@
 //!
 //! Upstream: none
 
+use std::sync::{Mutex, MutexGuard};
+
 use php_value::{Key, PhpArray, Value};
 
 use crate::exception::{Exception, ExceptionClass};
@@ -93,4 +95,15 @@ pub fn key(value: &Value) -> Result<Key, Exception> {
 /// `$value === $text`.
 pub fn is(value: &Value, text: &str) -> bool {
     matches!(value, Value::String(s) if s.as_bytes() == text.as_bytes())
+}
+
+/// Locks, also after a panic of another thread while it had the lock: the
+/// values here are whole between any two statements.
+pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    loop {
+        if let Ok(guard) = mutex.lock() {
+            return guard;
+        }
+        mutex.clear_poison();
+    }
 }

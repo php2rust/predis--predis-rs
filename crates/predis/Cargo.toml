@@ -5,16 +5,24 @@ edition = "2024"
 license = "MIT"
 publish = false
 autotests = false
-description = "Port of predis/predis: the client, its parameters and options, the key prefix, replies, and its commands, over the redis crate"
+description = "Port of predis/predis: the client, its parameters and options, the key prefix, replies, its commands and its connections"
 
 [dependencies]
 crc32fast = "1.5.0"
 md-5 = "0.11.0"
+php-hash = { workspace = true }
 php-value = { workspace = true }
-redis = { version = "1.8.5", default-features = false }
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "0.8.5"
 sha1 = "0.11.0"
+# Unix sockets with a peek, a connection that is not waited for.
+socket2 = { version = "0.6.7", features = ["all"] }
+# The names of a certificate, and who signed it.
+x509-parser = { version = "0.18.1", features = ["verify"] }
 
 [dev-dependencies]
+# The certificates of the tests, made for each run.
+rcgen = { version = "0.14.12", default-features = false, features = ["pem", "ring"] }
 rstest = { version = "0.28.0", default-features = false }
 
 [[test]]

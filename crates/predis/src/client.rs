@@ -1,19 +1,19 @@
 //! Port of Predis\Client.
 //!
 //! Commands by id (`__call()`), raw commands, and pipelines; a list of
-//! connection parameters makes the aggregate connection of the `cluster`
-//! (`redis`) or `replication` (`predis`, `sentinel`) option.
+//! connection parameters makes the aggregate connection of the `cluster`,
+//! `replication` or `aggregate` option.
 //!
 //! Upstream: predis/predis src/Client.php src/ClientInterface.php src/Pipeline/Pipeline.php
 
-use php_value::{Key, PhpArray, Value};
+use php_value::{Key, Value};
 
-use crate::aggregate::{MasterSlaveReplication, RedisCluster, SentinelReplication};
 use crate::command::Command;
 use crate::command::container::Container;
-use crate::connection::{self, Connection, SharedConnection};
+use crate::connection::{Node, SharedConnection};
 use crate::exception::{Exception, ExceptionClass};
 use crate::options::Options;
+use crate::options::option::Aggregate;
 use crate::response::Response;
 
 /// What the containers need of a client (`Predis\ClientInterface`).
@@ -58,14 +58,12 @@ pub struct Client {
 
 impl Client {
     /// `new Client($parameters, $options)`: `$parameters` is a URI, an
-    /// array of parameters, or `null` for the defaults; `$options` an
-    /// array or `null`.
+    /// array of parameters, a list of those for several servers, or `null`
+    /// for the defaults; `$options` an array or `null`.
     ///
     /// # Errors
     ///
-    /// Upstream's `InvalidArgumentException` for invalid parameters or
-    /// options; `NotSupportedException` for a list of parameters (not
-    /// ported).
+    /// The `InvalidArgumentException` of invalid parameters or options.
     pub fn new(parameters: &Value, options: &Value) -> Result<Self, Exception> {
         let options = match options {
             Value::Null => Options::default(),
@@ -77,28 +75,59 @@ impl Client {
                 ));
             }
         };
-        let node = |c| SharedConnection::new(Connection::Node(c));
-        let connection = match parameters {
-            Value::Null => node(connection::create(
-                &Value::Array(PhpArray::new()),
-                &options.parameters(),
-            )?),
-            Value::String(_) => node(connection::create(parameters, &options.parameters())?),
-            Value::Array(array) if array.get(&Key::Int(0)).is_none() => {
-                node(connection::create(parameters, &options.parameters())?)
+        Self::with_options(parameters, options)
+    }
+
+    /// `new Client($parameters, $options)` with options that are not all
+    /// PHP values, such as a connection factory.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`].
+    pub fn with_options(parameters: &Value, options: Options) -> Result<Self, Exception> {
+        match parameters {
+            Value::Array(nodes) if nodes.get(&Key::Int(0)).is_some_and(|n| !n.is_null()) => {
+                let nodes = nodes.values().cloned().map(Node::from).collect();
+                Self::with_nodes(nodes, options)
             }
-            Value::Array(array) => aggregate(&options, array)?,
-            _ => {
-                return Err(Exception::new(
-                    ExceptionClass::InvalidArgument,
-                    "Invalid type for connection parameters",
-                ));
+            Value::Null | Value::String(_) | Value::Array(_) => {
+                let connection = options.connections()?.create(parameters)?;
+                options.commands()?;
+                Ok(Self::from_connection(connection, options))
             }
-        };
-        Ok(Self {
-            options,
-            connection,
-        })
+            _ => Err(Exception::new(
+                ExceptionClass::InvalidArgument,
+                "Invalid type for connection parameters",
+            )),
+        }
+    }
+
+    /// `new Client($parameters, $options)` with a list of servers: the
+    /// option `cluster`, `replication` or `aggregate` makes the connection.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`], or an `InvalidArgumentException` without one of
+    /// these options.
+    pub fn with_nodes(nodes: Vec<Node>, options: Options) -> Result<Self, Exception> {
+        for option in [
+            Aggregate::Cluster,
+            Aggregate::Replication,
+            Aggregate::Aggregate,
+        ] {
+            if options.defined(option.name())
+                && let Some(initializer) = options.aggregate(option)?
+            {
+                let is_automatic = option != Aggregate::Aggregate;
+                let connection = initializer.create(&options, nodes, is_automatic)?;
+                options.commands()?;
+                return Ok(Self::from_connection(connection, options));
+            }
+        }
+        Err(Exception::new(
+            ExceptionClass::InvalidArgument,
+            "Array of connection parameters requires `cluster`, `replication` or `aggregate` client option",
+        ))
     }
 
     /// `new Client($connection, $options)`: a client over an existing
@@ -139,8 +168,9 @@ impl Client {
         self.connection.is_connected()
     }
 
-    /// `createCommand($commandID, $arguments)`: the command, its keys
-    /// prefixed by the `prefix` option.
+    /// `createCommand($commandID, $arguments)`: a command of the option
+    /// `commands`, by default with its keys prefixed by the option
+    /// `prefix`.
     ///
     /// # Errors
     ///
@@ -150,11 +180,7 @@ impl Client {
         command_id: &str,
         arguments: Vec<Value>,
     ) -> Result<Command, Exception> {
-        let mut command = Command::create(command_id, arguments)?;
-        if let Some(prefix) = self.options.prefix() {
-            prefix.process(&mut command);
-        }
-        Ok(command)
+        self.options.commands()?.create(command_id, arguments)
     }
 
     /// `$client->$commandID(...$arguments)`.
@@ -189,11 +215,17 @@ impl Client {
     }
 
     /// The reply of a command: an error reply throws with the `exceptions`
-    /// option, a value is parsed by the command.
+    /// option, a value is parsed by the command. An iterator over the reply
+    /// is a `ResponseInterface` as a status is, and stays as it is.
     fn on_response(&self, command: &Command, response: Response) -> Result<Response, Exception> {
         Ok(match response {
             Response::Error(e) if self.options.exceptions() => {
                 return Err(Exception::new(ExceptionClass::Server, e.message()));
+            }
+            Response::Value(Value::Object(object))
+                if object.instance_of("Predis\\Response\\ResponseInterface") =>
+            {
+                Response::Value(Value::Object(object))
             }
             Response::Value(v) => Response::Value(command.parse_response(v)?),
             other => other,
@@ -239,6 +271,7 @@ impl Client {
         if commands.is_empty() {
             return Ok(Vec::new());
         }
+        self.connection.switch_to_master()?;
         let responses = self.connection.execute_all(&commands)?;
         commands
             .iter()
@@ -246,105 +279,4 @@ impl Client {
             .map(|(command, response)| self.on_response(command, response))
             .collect()
     }
-}
-
-/// The option's value as PHP's `gettype()` names it.
-const fn type_name(value: &Value) -> &'static str {
-    match value {
-        Value::Null => "NULL",
-        Value::Bool(_) => "boolean",
-        Value::Int(_) => "integer",
-        Value::Float(_) => "double",
-        Value::String(_) => "string",
-        Value::Array(_) => "array",
-        _ => "object",
-    }
-}
-
-/// The `cluster` or `replication` option as a string.
-fn option_string(options: &Options, name: &str, class: &str) -> Result<String, Exception> {
-    match options.get(name) {
-        Some(Value::String(s)) => Ok(s.to_string_lossy().into_owned()),
-        Some(other) => Err(Exception::new(
-            ExceptionClass::InvalidArgument,
-            format!(
-                "Predis\\Configuration\\Option\\{class} expects either a string or a callable value, {} given",
-                type_name(other)
-            ),
-        )),
-        None => Ok(String::new()),
-    }
-}
-
-/// `createConnection()` with a list of parameters: the initializer of
-/// the `cluster` option, else of `replication`, with each node added
-/// (`Aggregate::aggregate()`; a Sentinel replication takes the list as
-/// its Sentinels).
-fn aggregate(options: &Options, nodes: &PhpArray) -> Result<SharedConnection, Exception> {
-    let defaults = options.parameters();
-    let nodes: Vec<Value> = nodes.iter().map(|(_, v)| v.clone()).collect();
-    let create = |node: &Value| -> Result<SharedConnection, Exception> {
-        Ok(SharedConnection::new(Connection::Node(connection::create(
-            node, &defaults,
-        )?)))
-    };
-    if options.defined("cluster") {
-        let cluster = option_string(options, "cluster", "Cluster")?;
-        return match cluster.as_str() {
-            "redis" | "redis-cluster" => {
-                let connection = RedisCluster::new(defaults.clone());
-                for node in &nodes {
-                    connection.add(create(node)?)?;
-                }
-                Ok(SharedConnection::new(Connection::Cluster(connection)))
-            }
-            "predis" => Err(Exception::new(
-                ExceptionClass::NotSupported,
-                "Client-side sharding (PredisCluster) is not ported",
-            )),
-            other => Err(Exception::new(
-                ExceptionClass::InvalidArgument,
-                format!(
-                    "Predis\\Configuration\\Option\\Cluster expects either `predis`, `redis` or `redis-cluster` as valid string values, `{other}` given"
-                ),
-            )),
-        };
-    }
-    if options.defined("replication") {
-        let replication = option_string(options, "replication", "Replication")?;
-        return match replication.as_str() {
-            "sentinel" | "redis-sentinel" => {
-                let service = options
-                    .get("service")
-                    .and_then(Value::to_php_string)
-                    .map_or_default(|s| s.to_string_lossy().into_owned());
-                Ok(SharedConnection::new(Connection::Sentinel(
-                    SentinelReplication::new(&service, &nodes, defaults.clone())?,
-                )))
-            }
-            "predis" => {
-                let connection = MasterSlaveReplication::new();
-                for node in &nodes {
-                    connection.add(create(node)?)?;
-                }
-                Ok(SharedConnection::new(Connection::Replication(connection)))
-            }
-            other => Err(Exception::new(
-                ExceptionClass::InvalidArgument,
-                format!(
-                    "Predis\\Configuration\\Option\\Replication expects either `predis`, `sentinel` or `redis-sentinel` as valid string values, `{other}` given"
-                ),
-            )),
-        };
-    }
-    if options.defined("aggregate") {
-        return Err(Exception::new(
-            ExceptionClass::NotSupported,
-            "The aggregate option (a callable) is not ported",
-        ));
-    }
-    Err(Exception::new(
-        ExceptionClass::InvalidArgument,
-        "Array of connection parameters requires `cluster`, `replication` or `aggregate` client option",
-    ))
 }
