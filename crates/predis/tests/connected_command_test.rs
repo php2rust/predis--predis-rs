@@ -144,7 +144,7 @@ fn call(client: &Client, event: &PhpArray, with: &PhpArray) -> Result<Value, Exc
     let with: Vec<Value> = with.values().map(decoded).collect();
     if member(event, "connection").is_some() {
         assert_eq!("read", method);
-        let node = client.connection().node().expect("one server");
+        let node = client.connection().as_node().expect("one server");
         return node.read().map(predis::Response::into_value);
     }
     if method == "executeRaw" {

@@ -26,7 +26,7 @@ fn testUnsubscribesFromAllSubscribedChannels() {
     }
 
     let first = channel(redis.call("unsubscribe", Vec::new()));
-    let second = channel(redis.connection().node().expect("one server").read());
+    let second = channel(redis.connection().as_node().expect("one server").read());
     let mut channels = [first, second];
     channels.sort();
     assert_eq!(["channel:bar", "channel:foo"], channels);
