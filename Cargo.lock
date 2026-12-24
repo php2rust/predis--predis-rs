@@ -427,7 +427,7 @@ dependencies = [
 [[package]]
 name = "php2rust-hash"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=ab1f1529b2546e589bebfc8a54e84cd8e1bd4934#ab1f1529b2546e589bebfc8a54e84cd8e1bd4934"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
 dependencies = [
  "crc32fast",
  "hmac",
@@ -442,7 +442,7 @@ dependencies = [
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=ab1f1529b2546e589bebfc8a54e84cd8e1bd4934#ab1f1529b2546e589bebfc8a54e84cd8e1bd4934"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
 dependencies = [
  "getrandom 0.4.4",
  "jiff",
