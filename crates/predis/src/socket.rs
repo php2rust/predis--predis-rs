@@ -3,7 +3,8 @@
 //!
 //! A [`Resource`] is the handle that PHP gives: its copies are the same
 //! stream, and it is closed for all of them. The persistent ones stay open
-//! for the process, by address, as PHP keeps them.
+//! for the process, by address, as PHP keeps them, and each has one user at
+//! a time.
 //!
 //! The module is to move to `php2rust-value` with the sockets of
 //! php2rust-http-stream; it has nothing of Redis.
@@ -18,6 +19,7 @@ use std::io::{self, ErrorKind, Read as _, Write as _};
 use std::mem::MaybeUninit;
 use std::net::{SocketAddr, ToSocketAddrs as _};
 use std::sync::{self, LazyLock, Mutex, MutexGuard};
+use std::thread::{self, ThreadId};
 use std::time::{Duration, Instant};
 
 use php_value::PhpArray;
@@ -286,8 +288,34 @@ impl PartialEq for Resource {
 
 impl Eq for Resource {}
 
-/// The persistent streams by name.
-static PERSISTENT: LazyLock<Mutex<HashMap<String, Resource>>> = LazyLock::new(Mutex::default);
+/// A persistent stream, and the thread that got it last.
+struct Persistent {
+    owner: ThreadId,
+    stream: Resource,
+}
+
+/// The persistent streams by name. A PHP process serves one request at a
+/// time, so a persistent stream has one user. A Rust server runs requests
+/// at the same time, each on a thread: a stream goes to another thread only
+/// when nothing else uses it, or one request would read the replies of
+/// another one.
+static PERSISTENT: LazyLock<Mutex<HashMap<String, Vec<Persistent>>>> =
+    LazyLock::new(Mutex::default);
+
+/// The persistent stream of this name that this thread has, or else one
+/// that nobody uses.
+fn known_stream(name: &str) -> Option<Resource> {
+    lock(&PERSISTENT).get_mut(name).and_then(|streams| {
+        let this = thread::current().id();
+        let is_free = |known: &Persistent| Shared::strong_count(&known.stream.0) == 1;
+        let index = streams
+            .iter()
+            .position(|known| known.owner == this)
+            .or_else(|| streams.iter().position(is_free))?;
+        streams[index].owner = this;
+        Some(streams[index].stream.clone())
+    })
+}
 
 impl Resource {
     fn new(socket: Socket, name: Option<String>, nodelay: bool) -> Self {
@@ -341,8 +369,10 @@ impl Resource {
     /// `fclose($stream)`, for every copy; a persistent stream is not given
     /// again.
     pub fn close(&self) {
-        if let Some(name) = &self.0.name {
-            lock(&PERSISTENT).retain(|other, stream| other != name || stream != self);
+        if let Some(name) = &self.0.name
+            && let Some(streams) = lock(&PERSISTENT).get_mut(name)
+        {
+            streams.retain(|known| known.stream != *self);
         }
         *self.lock() = None;
     }
@@ -392,8 +422,7 @@ pub fn stream_socket_client(
         let socket = open(address, options)?;
         return Ok(Resource::new(socket, None, options.nodelay));
     }
-    let known = lock(&PERSISTENT).get(address).cloned();
-    if let Some(stream) = known {
+    if let Some(stream) = known_stream(address) {
         let is_alive = stream.lock().as_ref().is_some_and(Socket::is_alive);
         if is_alive {
             return Ok(stream);
@@ -402,7 +431,13 @@ pub fn stream_socket_client(
     }
     let socket = open(address, options)?;
     let stream = Resource::new(socket, Some(address.to_owned()), options.nodelay);
-    lock(&PERSISTENT).insert(address.to_owned(), stream.clone());
+    lock(&PERSISTENT)
+        .entry(address.to_owned())
+        .or_default()
+        .push(Persistent {
+            owner: thread::current().id(),
+            stream: stream.clone(),
+        });
     Ok(stream)
 }
 

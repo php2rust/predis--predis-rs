@@ -4,7 +4,9 @@
 //!
 //! Upstream: predis/predis tests/Predis/Connection/StreamConnectionTest.php tests/Predis/Connection/CompositeStreamConnectionTest.php
 
+use std::net::TcpListener;
 use std::sync::MutexGuard;
+use std::thread;
 
 use php_value::{Key, PhpArray, Value};
 use predis::command::factory::{Factory as _, RedisFactory};
@@ -544,6 +546,33 @@ fn keeps_a_persistent_stream() {
     let refused = connection.connect();
     assert_throws(refused, ExceptionClass::Connection, "Connection refused");
     assert!(!first.is_open());
+}
+
+/// Two requests at the same time (no upstream test: a PHP process has one):
+/// one never reads the replies of the other, and the next one gets the
+/// stream that is free again.
+#[test]
+fn a_persistent_stream_has_one_request_at_a_time() {
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = i64::from(server.local_addr().unwrap().port());
+    let open = || {
+        let parameters = [("port", port.into()), ("persistent", true.into())];
+        resource(&Stream.with(&parameters).unwrap())
+    };
+    let in_another_request = || thread::scope(|scope| scope.spawn(|| open()).join().unwrap());
+
+    let first = open();
+    let second = in_another_request();
+    assert_ne!(first, second);
+    drop(second);
+    // Only the registry has the second stream now: the third request does
+    // not open another one.
+    server.set_nonblocking(true).unwrap();
+    let accept = || server.incoming().map_while(Result::ok).collect::<Vec<_>>();
+    let accepted = accept();
+    drop(in_another_request());
+    assert_eq!((2, 0), (accepted.len(), accept().len()));
+    assert!(first.is_open());
 }
 
 #[rstest]
