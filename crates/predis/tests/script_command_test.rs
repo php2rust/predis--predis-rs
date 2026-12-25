@@ -2,9 +2,9 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/ScriptCommandTest.php
 
-use php_value::{PhpArray, Value};
-use predis::Command;
-use predis::command::Definition;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::Command;
+use php2rs_predis_predis::command::Definition;
 
 use crate::support::{assert_arguments, vals};
 

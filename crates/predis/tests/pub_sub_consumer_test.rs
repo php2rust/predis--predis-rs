@@ -5,13 +5,14 @@
 //!
 //! Upstream: predis/predis tests/Predis/PubSub/ConsumerTest.php
 
-use std::ptr;
+use std::time::Duration;
+use std::{ptr, thread};
 
-use php_value::Value;
-use predis::command::factory::SharedFactory;
-use predis::options::OptionValue;
-use predis::pub_sub::Consumer;
-use predis::{Client, ExceptionClass, Options, Response};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::command::factory::SharedFactory;
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::pub_sub::Consumer;
+use php2rs_predis_predis::{Client, ExceptionClass, Options, Response};
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
 use crate::mock_connection::Shared;
@@ -272,4 +273,41 @@ fn testPubSubAgainstRedisServer() {
         Value::from("ECHO"),
         reply(consumer.call("echo", vals!["ECHO"]))
     );
+}
+
+#[test]
+fn testPubSubAgainstRedisServerBlocking() {
+    let parameters = [("read_write_timeout", Value::Int(-1))];
+    let Some((_lock, producer)) = client_with(&parameters, &[]) else {
+        return;
+    };
+    let consumer = another_client(&parameters, &[]);
+    let mut messages = Vec::new();
+    let mut pubsub = Consumer::new(&consumer, None).unwrap();
+    pubsub.subscribe(vals!["channel:foo"]).unwrap();
+    // Upstream forks; the producer publishes while the consumer waits.
+    let producing = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(100));
+        for payload in ["message1", "message2", "QUIT"] {
+            reply(producer.call("publish", vals!["channel:foo", payload]));
+        }
+    });
+    while let Some(message) = pubsub.next() {
+        let message = message.unwrap();
+        if message.kind != "message" {
+            continue;
+        }
+        let quit = message.payload == Value::from("QUIT");
+        messages.push(message.payload);
+        if quit {
+            pubsub.stop(false).unwrap();
+        }
+    }
+    assert_eq!(vals!["message1", "message2", "QUIT"], messages);
+    assert!(!pubsub.valid());
+    assert_eq!(
+        Value::from("ECHO"),
+        reply(consumer.call("echo", vals!["ECHO"]))
+    );
+    producing.join().unwrap();
 }

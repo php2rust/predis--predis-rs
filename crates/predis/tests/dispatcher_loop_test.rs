@@ -7,9 +7,9 @@
 use std::cell::RefCell;
 use std::ptr;
 
-use php_value::Value;
-use predis::Client;
-use predis::pub_sub::{Consumer, DispatcherLoop};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::Client;
+use php2rs_predis_predis::pub_sub::{Consumer, DispatcherLoop};
 
 use crate::support::{another_client, client_with, reply, vals};
 

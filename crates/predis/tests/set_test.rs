@@ -3,8 +3,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/SET_Test.php
 
-use php_value::ops::to_int;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::ops::to_int;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use crate::commands::{command_id, filtered, parsed, raw_arguments};
 use crate::support::{assert_arguments, assert_same, client, reply, server, vals};

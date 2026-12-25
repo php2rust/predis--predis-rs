@@ -15,9 +15,9 @@ use std::io::{self, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr, TcpStream};
 use std::sync;
 
-use php_hash::{Output, hash};
-use php_value::error_handler::{self, ErrorLevel};
-use php_value::{Key, PhpArray, Thrown, Value, ops};
+use php2rs_compatibility_tools::hash::{Output, hash};
+use php2rs_compatibility_tools::value::error_handler::{self, ErrorLevel};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value, ops};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::client::{Resumption, WebPkiServerVerifier};
 use rustls::crypto::{self, CryptoProvider};
@@ -38,13 +38,11 @@ const TLS_1_2: i64 = 32;
 const TLS_1_3: i64 = 64;
 
 /// The options of PHP that this module refuses.
-const UNSUPPORTED: [&str; 8] = [
+const UNSUPPORTED: [&str; 6] = [
     "capath",
     "ciphers",
     "security_level",
     "verify_depth",
-    "min_proto_version",
-    "max_proto_version",
     "capture_peer_cert",
     "capture_peer_cert_chain",
 ];
@@ -178,11 +176,41 @@ fn refuse_handshake<T>(error: &io::Error) -> Result<T, Refused> {
     }
 }
 
-/// The versions of `crypto_type`.
+/// The bits of `STREAM_CRYPTO_METHOD_*` that `min_proto_version` and
+/// `max_proto_version` (`STREAM_CRYPTO_PROTO_*`, the same bits) leave.
+fn limited(method: i64, options: Options<'_>) -> i64 {
+    const PROTOCOLS: [i64; 4] = [8, 16, TLS_1_2, TLS_1_3];
+    let limit = |name| {
+        let value = options.get(name).filter(|value| !value.is_null());
+        value.map(ops::to_int)
+    };
+    let all = PROTOCOLS.iter().sum::<i64>();
+    let min = limit("min_proto_version").filter(|min| PROTOCOLS.contains(min));
+    let above = min.map_or(all, |min| all & !(min - 1));
+    // PHP leaves nothing for a maximum that is not a protocol.
+    let below = limit("max_proto_version").map_or(all, |max| {
+        if PROTOCOLS.contains(&max) {
+            all & (2 * max - 1)
+        } else {
+            0
+        }
+    });
+    let limited = method & above & below;
+    // As recorded: without any protocol left, PHP offers the newest one.
+    if limited == 0 && method & all != 0 {
+        TLS_1_3
+    } else {
+        limited
+    }
+}
+
+/// The versions of `crypto_type`, `min_proto_version` and
+/// `max_proto_version`.
 fn versions(options: Options<'_>) -> Result<Vec<&'static SupportedProtocolVersion>, Refused> {
     let method = options
         .get("crypto_type")
         .map_or(METHOD_TLS_CLIENT, ops::to_int);
+    let method = limited(method, options);
     let versions: Vec<_> = [(TLS_1_2, &version::TLS12), (TLS_1_3, &version::TLS13)]
         .into_iter()
         .filter(|(bit, _)| method & bit != 0)
@@ -190,7 +218,7 @@ fn versions(options: Options<'_>) -> Result<Vec<&'static SupportedProtocolVersio
         .collect();
     if versions.is_empty() {
         return Err(Refused::Unsupported(
-            "The SSL context option `crypto_type` has to allow TLS 1.2 or 1.3".to_owned(),
+            "The SSL context options `crypto_type`, `min_proto_version` and `max_proto_version` have to allow TLS 1.2 or 1.3".to_owned(),
         ));
     }
     Ok(versions)

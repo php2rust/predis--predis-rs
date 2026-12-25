@@ -517,6 +517,7 @@ crates/predis/src/parameters.rs	predis/predis	src/Connection/ParametersInterface
 crates/predis/src/pipeline.rs	predis/predis	src/Pipeline/Pipeline.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/pipeline.rs	predis/predis	src/Pipeline/Atomic.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/pipeline.rs	predis/predis	src/Pipeline/FireAndForget.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/pipeline/connection_error_proof.rs	predis/predis	src/Pipeline/ConnectionErrorProof.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/processor.rs	predis/predis	src/Command/Processor/KeyPrefixProcessor.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/processor.rs	predis/predis	src/Command/Processor/ProcessorInterface.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/processor/chain.rs	predis/predis	src/Command/Processor/ProcessorChain.php	07105e050622ed80bd60808367ced9e379f31530
@@ -547,6 +548,7 @@ crates/predis/src/response.rs	predis/predis	src/Response/ResponseInterface.php	0
 crates/predis/src/response/iterator.rs	predis/predis	src/Response/Iterator/MultiBulk.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/response/iterator.rs	predis/predis	src/Response/Iterator/MultiBulkIterator.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/response/iterator.rs	predis/predis	src/Response/Iterator/MultiBulkTuple.php	07105e050622ed80bd60808367ced9e379f31530
+crates/predis/src/session.rs	predis/predis	src/Session/Handler.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/transaction/multi_exec.rs	predis/predis	src/Transaction/MultiExec.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/transaction/multi_exec.rs	predis/predis	src/Transaction/AbortedMultiExecException.php	07105e050622ed80bd60808367ced9e379f31530
 crates/predis/src/transaction/state.rs	predis/predis	src/Transaction/MultiExecState.php	07105e050622ed80bd60808367ced9e379f31530

@@ -11,7 +11,7 @@
 use std::fmt;
 use std::marker::PhantomData;
 
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 use crate::argument::ARRAYABLE;
 use crate::php::{count, push};

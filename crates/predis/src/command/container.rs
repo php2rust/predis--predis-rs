@@ -3,7 +3,7 @@
 //!
 //! Upstream: predis/predis src/Command/Redis/Container/AbstractContainer.php src/Command/Redis/Container/ACL.php src/Command/Redis/Container/CLUSTER.php src/Command/Redis/Container/ContainerFactory.php src/Command/Redis/Container/ContainerInterface.php src/Command/Redis/Container/FunctionContainer.php src/Command/Redis/Container/Json/JSONDEBUG.php src/Command/Redis/Container/Search/FTCONFIG.php src/Command/Redis/Container/Search/FTCURSOR.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use super::modules;
 use crate::client::ClientInterface;

@@ -2,10 +2,10 @@
 //!
 //! Upstream: predis/predis tests/Predis/Pipeline/AtomicTest.php
 
-use php_value::Value;
-use predis::pipeline::Pipeline;
-use predis::response::Error;
-use predis::{Client, ExceptionClass, Options, Response, Status};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::pipeline::Pipeline;
+use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::{Client, ExceptionClass, Options, Response, Status};
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
 use crate::pipeline_test::client_of;

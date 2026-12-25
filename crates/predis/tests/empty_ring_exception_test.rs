@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Cluster/Distributor/EmptyRingExceptionTest.php
 
-use predis::{Exception, ExceptionClass};
+use php2rs_predis_predis::{Exception, ExceptionClass};
 
 use crate::support::assert_throws;
 

@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::command::{Command, sha1};
 use crate::exception::{Exception, ExceptionClass};

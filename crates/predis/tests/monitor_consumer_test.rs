@@ -4,9 +4,9 @@
 //!
 //! Upstream: predis/predis tests/Predis/Monitor/ConsumerTest.php
 
-use php_value::Value;
-use predis::monitor::Consumer;
-use predis::{Client, ExceptionClass, Options, Response};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::monitor::Consumer;
+use php2rs_predis_predis::{Client, ExceptionClass, Options, Response};
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
 use crate::multi_exec_test::client_with_factory;

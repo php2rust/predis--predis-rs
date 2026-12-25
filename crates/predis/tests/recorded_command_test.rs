@@ -33,10 +33,10 @@
 //! Upstream: predis/predis tests/Predis/Command/Redis/TimeSeries/TSADD_Test.php tests/Predis/Command/Redis/TimeSeries/TSALTER_Test.php tests/Predis/Command/Redis/TimeSeries/TSCREATERULE_Test.php tests/Predis/Command/Redis/TimeSeries/TSCREATE_Test.php tests/Predis/Command/Redis/TimeSeries/TSDECRBY_Test.php tests/Predis/Command/Redis/TimeSeries/TSDELETERULE_Test.php tests/Predis/Command/Redis/TimeSeries/TSDEL_Test.php tests/Predis/Command/Redis/TimeSeries/TSGET_Test.php tests/Predis/Command/Redis/TimeSeries/TSINCRBY_Test.php tests/Predis/Command/Redis/TimeSeries/TSINFO_Test.php tests/Predis/Command/Redis/TimeSeries/TSMADD_Test.php tests/Predis/Command/Redis/TimeSeries/TSMGET_Test.php tests/Predis/Command/Redis/TimeSeries/TSMRANGE_Test.php tests/Predis/Command/Redis/TimeSeries/TSMREVRANGE_Test.php tests/Predis/Command/Redis/TimeSeries/TSQUERYINDEX_Test.php tests/Predis/Command/Redis/TimeSeries/TSRANGE_Test.php tests/Predis/Command/Redis/TimeSeries/TSREVRANGE_Test.php
 //! Upstream: predis/predis tests/Predis/Command/Strategy/ContainerCommands/Functions/DeleteStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/DumpStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/FlushStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/KillStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/ListStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/LoadStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/RestoreStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/StatsStrategyTest.php
 
-use php_value::{PhpArray, Value, ops};
-use predis::command::strategy::FunctionsStrategy;
-use predis::command::traits::{self, Arguments};
-use predis::{Command, Exception};
+use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
+use php2rs_predis_predis::command::strategy::FunctionsStrategy;
+use php2rs_predis_predis::command::traits::{self, Arguments};
+use php2rs_predis_predis::{Command, Exception};
 use rstest::rstest;
 
 use crate::recorded_builders::{Builder, Given, builder, field};

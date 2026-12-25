@@ -2,11 +2,11 @@
 //!
 //! Upstream: predis/predis tests/Predis/Replication/ReplicationStrategyTest.php
 
-use php_value::{PhpArray, Value};
-use predis::argument::{ByRadius, FromLonLat};
-use predis::command::Definition;
-use predis::replication::{ReadOnly, ReplicationStrategy};
-use predis::{Command, ExceptionClass};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::argument::{ByRadius, FromLonLat};
+use php2rs_predis_predis::command::Definition;
+use php2rs_predis_predis::replication::{ReadOnly, ReplicationStrategy};
+use php2rs_predis_predis::{Command, ExceptionClass};
 use rstest::rstest;
 
 use crate::support::{assert_throws, assoc, vals};

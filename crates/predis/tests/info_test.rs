@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/INFO_Test.php
 
-use php_value::{Key, Value};
-use predis::Command;
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_predis_predis::Command;
 
 use crate::support::redis_8;
 

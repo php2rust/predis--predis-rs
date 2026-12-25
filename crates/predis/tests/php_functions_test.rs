@@ -1,21 +1,21 @@
-//! The array, string and math functions of `php2rust-value` that the
+//! The array, string and math functions of `php2rs-compatibility-tools` that the
 //! command classes use, against the calls that
 //! `oracle/recorders/php_functions.php` made in PHP.
 //!
 //! Upstream: none
 
-use php_value::functions::{
+use php2rs_compatibility_tools::value::functions::{
     array_change_key_case, array_merge, array_pop, array_slice, round, strtolower, strtoupper,
 };
-use php_value::json::decode_assoc;
-use php_value::{Key, KeyCase, PhpArray, Thrown, Value, ops};
+use php2rs_compatibility_tools::value::json::decode_assoc;
+use php2rs_compatibility_tools::value::{Key, KeyCase, PhpArray, Thrown, Value, ops};
 
 /// `$array[$key] ?? null`.
 fn at(array: &PhpArray, key: impl Into<Key>) -> Value {
     array.get(&key.into()).cloned().unwrap_or_default()
 }
 
-/// A recorded call, with the function of php2rust-value.
+/// A recorded call, with the function of php2rs-compatibility-tools.
 fn called(function: &str, with: &PhpArray) -> Result<Value, Thrown> {
     let argument = |index: i64| at(with, index);
     let int = |index| ops::to_int(&argument(index));

@@ -10,7 +10,7 @@
 //!
 //! Upstream: predis/predis src/Client.php src/ClientInterface.php src/ClientContextInterface.php
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use crate::command::container::Container;
 use crate::command::{self, Command};

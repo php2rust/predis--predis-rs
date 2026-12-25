@@ -2,10 +2,10 @@
 //!
 //! Upstream: predis/predis tests/Predis/Configuration/Option/PrefixTest.php
 
-use php_value::{PhpArray, PhpObject, PhpString, Value};
-use predis::options::OptionValue;
-use predis::processor::{Processor, SharedProcessor};
-use predis::{Command, Options};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Value};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::processor::{Processor, SharedProcessor};
+use php2rs_predis_predis::{Command, Options};
 
 use crate::mock_connection::Shared;
 use crate::support::{Counter, callable, is_same};

@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/PredisExceptionTest.php
 
-use predis::{Exception, ExceptionClass};
+use php2rs_predis_predis::{Exception, ExceptionClass};
 
 #[test]
 fn testExceptionMessage() {

@@ -2,10 +2,10 @@
 //!
 //! Upstream: predis/predis tests/Predis/Cluster/PredisStrategyTest.php
 
-use php_value::{PhpArray, Value};
-use predis::Command;
-use predis::cluster::{Distributor as _, Handler, HashRing, PredisStrategy};
-use predis::command::Definition;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::Command;
+use php2rs_predis_predis::cluster::{Distributor as _, Handler, HashRing, PredisStrategy};
+use php2rs_predis_predis::command::Definition;
 
 use crate::cluster_commands::{EXPECTED_COMMANDS, expected_commands};
 use crate::support::{assoc, list, vals};

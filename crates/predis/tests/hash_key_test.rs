@@ -3,8 +3,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Collection/Iterator/HashKeyTest.php
 
-use php_value::{Key, Value};
-use predis::collection::iterator::{CursorBasedIterator, Scan};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_predis_predis::collection::iterator::{CursorBasedIterator, Scan};
 
 use crate::scan_client::ScanClient;
 use crate::support::{assert_same, keyed, list};

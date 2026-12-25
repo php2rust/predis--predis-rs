@@ -4,7 +4,7 @@
 
 use std::{error, fmt, ptr};
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::connection::{NodeConnection, SharedNode};
 use crate::response::Error;

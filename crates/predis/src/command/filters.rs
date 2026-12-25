@@ -12,9 +12,9 @@
     reason = "the functions have the signature of the command table"
 )]
 
-use php_value::compare::loose_equals;
-use php_value::functions::{array_change_key_case, strtolower, strtoupper};
-use php_value::{KeyCase, PhpArray, Value, object, ops, php_array};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::functions::{array_change_key_case, strtolower, strtoupper};
+use php2rs_compatibility_tools::value::{KeyCase, PhpArray, Value, object, ops, php_array};
 
 use super::Command;
 use super::strategy::SubcommandStrategyResolver;
@@ -997,7 +997,7 @@ pub(super) const fn as_given(arguments: PhpArray) -> Arguments {
 
 #[cfg(test)]
 mod tests {
-    use php_value::Key;
+    use php2rs_compatibility_tools::value::Key;
 
     use super::*;
 

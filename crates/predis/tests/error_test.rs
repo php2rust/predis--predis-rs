@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Response/ErrorTest.php
 
-use predis::{Error, Response};
+use php2rs_predis_predis::{Error, Response};
 
 const ERR_WRONG_KEY_TYPE: &str = "ERR Operation against a key holding the wrong kind of value";
 

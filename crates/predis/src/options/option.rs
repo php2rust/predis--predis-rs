@@ -7,8 +7,8 @@ mod aggregate;
 
 use std::sync;
 
-use php_value::filter::{FILTER_VALIDATE_BOOLEAN, filter_var};
-use php_value::{PhpArray, Value, ops};
+use php2rs_compatibility_tools::value::filter::{FILTER_VALIDATE_BOOLEAN, filter_var};
+use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
 
 pub use self::aggregate::{Aggregate, AggregateInitializer, SharedAggregateCallable};
 use super::{OptionValue, Options};

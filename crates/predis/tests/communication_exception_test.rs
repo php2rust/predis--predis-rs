@@ -3,8 +3,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/CommunicationExceptionTest.php tests/Predis/Connection/ConnectionExceptionTest.php tests/Predis/Protocol/ProtocolExceptionTest.php
 
-use predis::ExceptionClass::{Connection, Protocol, Role};
-use predis::{Exception, ExceptionClass, SharedNode};
+use php2rs_predis_predis::ExceptionClass::{Connection, Protocol, Role};
+use php2rs_predis_predis::{Exception, ExceptionClass, SharedNode};
 use rstest::rstest;
 
 use crate::mock_connection::Shared;

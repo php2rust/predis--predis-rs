@@ -9,13 +9,13 @@ use std::collections::VecDeque;
 use std::process;
 use std::sync::Mutex;
 
-use php_value::{PhpArray, Value};
-use predis::command::Command;
-use predis::command::factory::{Factory, SharedFactory};
-use predis::options::OptionValue;
-use predis::response::Error;
-use predis::transaction::MultiExec;
-use predis::{Client, Exception, ExceptionClass, Options, Response, Status};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::command::factory::{Factory, SharedFactory};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::transaction::MultiExec;
+use php2rs_predis_predis::{Client, Exception, ExceptionClass, Options, Response, Status};
 
 use crate::fake_connection::FakeNode;
 use crate::mock_connection::Shared;

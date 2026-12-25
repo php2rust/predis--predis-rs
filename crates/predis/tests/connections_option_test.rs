@@ -4,12 +4,12 @@
 
 use std::any::Any;
 
-use php_value::Value;
-use php_value::object::StdClass;
-use predis::connection::{Connection as _, Factory, Initializer, SharedFactory};
-use predis::options::OptionValue;
-use predis::protocol::text::ProtocolProcessor;
-use predis::{Exception, ExceptionClass, Options, Parameters, SharedNode};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_predis_predis::connection::{Connection as _, Factory, Initializer, SharedFactory};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::protocol::text::ProtocolProcessor;
+use php2rs_predis_predis::{Exception, ExceptionClass, Options, Parameters, SharedNode};
 
 use crate::mock_connection::Shared;
 use crate::scripted_connection::ScriptedConnection;

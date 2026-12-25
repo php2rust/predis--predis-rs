@@ -9,7 +9,7 @@
 
 use std::fmt;
 
-use php_value::{Value, ops};
+use php2rs_compatibility_tools::value::{Value, ops};
 
 use crate::client::ClientInterface;
 use crate::exception::{Exception, ExceptionClass};

@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/RawCommandTest.php
 
-use php_value::{PhpArray, Value};
-use predis::Command;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::Command;
 
 use crate::support::{assert_arguments, vals};
 

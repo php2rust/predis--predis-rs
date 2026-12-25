@@ -4,8 +4,8 @@
 
 use std::fmt::Write as _;
 
-use php_value::{Key, Value};
-use predis::{ExceptionClass, Parameters};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_predis_predis::{ExceptionClass, Parameters};
 
 use crate::support::{assert_same, assert_throws, assoc, list, vals};
 

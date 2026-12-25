@@ -5,7 +5,7 @@
 
 use std::{fmt, sync};
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use super::{Shared, invalid};
 use crate::cluster::RedisStrategy;

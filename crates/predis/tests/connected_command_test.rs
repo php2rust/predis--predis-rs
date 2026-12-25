@@ -28,8 +28,8 @@
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use php_value::{Key, PhpArray, Value, ops};
-use predis::{Client, Command, Exception};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
+use php2rs_predis_predis::{Client, Command, Exception};
 use rstest::rstest;
 
 use crate::recording::{
@@ -139,13 +139,13 @@ fn call(client: &Client, event: &PhpArray, with: &PhpArray) -> Result<Value, Exc
         } else {
             client.execute_command(&command)
         };
-        return reply.map(predis::Response::into_value);
+        return reply.map(php2rs_predis_predis::Response::into_value);
     }
     let with: Vec<Value> = with.values().map(decoded).collect();
     if member(event, "connection").is_some() {
         assert_eq!("read", method);
         let node = client.connection().as_node().expect("one server");
-        return node.read().map(predis::Response::into_value);
+        return node.read().map(php2rs_predis_predis::Response::into_value);
     }
     if method == "executeRaw" {
         let arguments: Vec<Value> = array(&with[0]).values().cloned().collect();
@@ -158,7 +158,7 @@ fn call(client: &Client, event: &PhpArray, with: &PhpArray) -> Result<Value, Exc
     } else {
         client.call(&method, with)
     };
-    reply.map(predis::Response::into_value)
+    reply.map(php2rs_predis_predis::Response::into_value)
 }
 
 /// Replays a test: the first call with another outcome than PHP's.

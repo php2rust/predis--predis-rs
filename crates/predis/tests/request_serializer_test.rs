@@ -2,10 +2,10 @@
 //!
 //! Upstream: predis/predis tests/Predis/Protocol/Text/RequestSerializerTest.php
 
-use php_value::{Key, PhpArray, Value};
-use predis::command::Command;
-use predis::protocol::RequestSerializer as _;
-use predis::protocol::text::RequestSerializer;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::protocol::RequestSerializer as _;
+use php2rs_predis_predis::protocol::text::RequestSerializer;
 
 use crate::support::vals;
 

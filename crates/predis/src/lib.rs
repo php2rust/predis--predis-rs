@@ -29,6 +29,7 @@ pub mod protocol;
 pub mod pub_sub;
 pub mod replication;
 pub mod response;
+pub mod session;
 mod socket;
 pub mod transaction;
 

@@ -5,10 +5,10 @@
 //!
 //! Upstream: predis/predis tests/Predis/Cluster/RedisStrategyTest.php
 
-use php_value::{PhpArray, Value};
-use predis::cluster::{Handler, RedisStrategy};
-use predis::command::Definition;
-use predis::{Command, ExceptionClass};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::cluster::{Handler, RedisStrategy};
+use php2rs_predis_predis::command::Definition;
+use php2rs_predis_predis::{Command, ExceptionClass};
 
 use crate::cluster_commands::{EXPECTED_COMMANDS, expected_commands};
 use crate::support::vals;

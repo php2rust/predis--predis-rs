@@ -9,11 +9,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{PhpArray, PhpString, Value};
-use predis::command::Definition;
-use predis::command::factory::{Factory as _, RedisFactory};
-use predis::processor::{Processor, ProcessorChain};
-use predis::{Command, ExceptionClass};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_predis_predis::command::Definition;
+use php2rs_predis_predis::command::factory::{Factory as _, RedisFactory};
+use php2rs_predis_predis::processor::{Processor, ProcessorChain};
+use php2rs_predis_predis::{Command, ExceptionClass};
 
 use crate::support::{assert_arguments, assert_throws, vals};
 

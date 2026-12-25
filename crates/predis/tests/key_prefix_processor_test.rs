@@ -8,10 +8,10 @@
 
 use std::str;
 
-use php_value::json::decode_assoc;
-use php_value::{Key, PhpArray, Value};
-use predis::processor::{self, Strategy};
-use predis::{Command, KeyPrefixProcessor};
+use php2rs_compatibility_tools::value::json::decode_assoc;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::processor::{self, Strategy};
+use php2rs_predis_predis::{Command, KeyPrefixProcessor};
 
 use crate::support::{assert_arguments, bytes, vals};
 

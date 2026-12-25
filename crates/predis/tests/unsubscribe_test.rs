@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/UNSUBSCRIBE_Test.php
 
-use php_value::{Key, Value};
-use predis::{Exception, Response};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_predis_predis::{Exception, Response};
 
 use crate::support::{assert_same, list, redis_8, reply, vals};
 

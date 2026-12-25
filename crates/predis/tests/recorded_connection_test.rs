@@ -8,18 +8,18 @@
 use std::any::Any;
 use std::time::{Duration, Instant};
 
-use php_value::{PhpArray, Value, ops};
-use predis::cluster::{self, RedisStrategy};
-use predis::command::Command;
-use predis::command::factory::{Factory as _, RedisFactory};
-use predis::connection::cluster::{PredisCluster, RedisCluster, RingNode};
-use predis::connection::replication::{MasterSlaveReplication, SentinelReplication};
-use predis::connection::{
+use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
+use php2rs_predis_predis::cluster::{self, RedisStrategy};
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::command::factory::{Factory as _, RedisFactory};
+use php2rs_predis_predis::connection::cluster::{PredisCluster, RedisCluster, RingNode};
+use php2rs_predis_predis::connection::replication::{MasterSlaveReplication, SentinelReplication};
+use php2rs_predis_predis::connection::{
     AggregateConnection, Connection as _, Factory, Node, Picker, SharedFactory, SharedNode,
 };
-use predis::parameters::Parameters;
-use predis::replication::{ReadOnly, ReplicationStrategy};
-use predis::{Exception, Response};
+use php2rs_predis_predis::parameters::Parameters;
+use php2rs_predis_predis::replication::{ReadOnly, ReplicationStrategy};
+use php2rs_predis_predis::{Exception, Response};
 
 use crate::mock_connection::{
     MockFactory, Shared, SharedScript, described, index, json, next, nodes, plain,

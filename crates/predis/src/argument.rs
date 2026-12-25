@@ -9,7 +9,7 @@ pub mod schema_fields;
 pub mod search;
 pub mod time_series;
 
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, php_array};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, php_array};
 
 use crate::exception::{Exception, ExceptionClass};
 

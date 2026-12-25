@@ -4,12 +4,12 @@
 
 use std::ptr;
 
-use php_value::Value;
-use predis::connection::CompositeConnection;
-use predis::protocol::ResponseReader as _;
-use predis::protocol::text::ResponseReader;
-use predis::protocol::text::handler::ResponseHandler;
-use predis::{Exception, ExceptionClass, Response};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::connection::CompositeConnection;
+use php2rs_predis_predis::protocol::ResponseReader as _;
+use php2rs_predis_predis::protocol::text::ResponseReader;
+use php2rs_predis_predis::protocol::text::handler::ResponseHandler;
+use php2rs_predis_predis::{Exception, ExceptionClass, Response};
 use rstest::rstest;
 
 use crate::scripted_connection::ScriptedConnection;

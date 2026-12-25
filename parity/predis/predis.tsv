@@ -18,7 +18,7 @@ tests/Predis/ClientTest.php	ClientTest::testConstructorWithArrayOfArrayArgumentA
 tests/Predis/ClientTest.php	ClientTest::testConstructorWithArrayOfConnectionsArgument	ported	crates/predis/tests/predis_client_test.rs::testConstructorWithArrayOfConnectionsArgument
 tests/Predis/ClientTest.php	ClientTest::testConstructorWithArrayOfStringArgument	ported	crates/predis/tests/predis_client_test.rs::testConstructorWithArrayOfStringArgument
 tests/Predis/ClientTest.php	ClientTest::testConstructorWithCallableArgument	ported	crates/predis/tests/predis_client_test.rs::testConstructorWithCallableArgument
-tests/Predis/ClientTest.php	ClientTest::testConstructorWithCallableConnectionInitializerThrowsExceptionOnInvalidReturnType	pending	
+tests/Predis/ClientTest.php	ClientTest::testConstructorWithCallableConnectionInitializerThrowsExceptionOnInvalidReturnType	n/a: the type of the initializer allows only a connection	
 tests/Predis/ClientTest.php	ClientTest::testConstructorWithClusterArgument	ported	crates/predis/tests/predis_client_test.rs::testConstructorWithClusterArgument
 tests/Predis/ClientTest.php	ClientTest::testConstructorWithConnectionArgument	ported	crates/predis/tests/predis_client_test.rs::testConstructorWithConnectionArgument
 tests/Predis/ClientTest.php	ClientTest::testConstructorWithInvalidArgumentType	ported	crates/predis/tests/predis_client_test.rs::testConstructorWithInvalidArgumentType
@@ -34,7 +34,7 @@ tests/Predis/ClientTest.php	ClientTest::testDoNoSetClientInfoOnConnection	ported
 tests/Predis/ClientTest.php	ClientTest::testExecuteCommandReturnsErrorResponseOnRedisError	ported	crates/predis/tests/predis_client_test.rs::testExecuteCommandReturnsErrorResponseOnRedisError
 tests/Predis/ClientTest.php	ClientTest::testExecuteCommandReturnsParsedResponses	ported	crates/predis/tests/predis_client_test.rs::testExecuteCommandReturnsParsedResponses
 tests/Predis/ClientTest.php	ClientTest::testExecuteCommandThrowsExceptionOnRedisError	ported	crates/predis/tests/predis_client_test.rs::testExecuteCommandThrowsExceptionOnRedisError
-tests/Predis/ClientTest.php	ClientTest::testGetClientByMethodReturnsInstanceOfSubclass	pending	
+tests/Predis/ClientTest.php	ClientTest::testGetClientByMethodReturnsInstanceOfSubclass	n/a: needs a subclass of Client; Rust has no inheritance	
 tests/Predis/ClientTest.php	ClientTest::testGetClientByMethodSupportsSelectingConnectionByAlias	ported	crates/predis/tests/predis_client_test.rs::testGetClientByMethodSupportsSelectingConnectionByAlias
 tests/Predis/ClientTest.php	ClientTest::testGetClientByMethodSupportsSelectingConnectionByCommand	ported	crates/predis/tests/predis_client_test.rs::testGetClientByMethodSupportsSelectingConnectionByCommand
 tests/Predis/ClientTest.php	ClientTest::testGetClientByMethodSupportsSelectingConnectionById	ported	crates/predis/tests/predis_client_test.rs::testGetClientByMethodSupportsSelectingConnectionById
@@ -63,7 +63,7 @@ tests/Predis/ClientTest.php	ClientTest::testReplicationOptionHasPrecedenceOverAg
 tests/Predis/ClientTest.php	ClientTest::testSetClientInfoOnConnectionWhenEnabled	ported	crates/predis/tests/predis_client_test.rs::testSetClientInfoOnConnectionWhenEnabled
 tests/Predis/ClientTest.php	ClientTest::testThrowsExceptionOnNonRegisteredRedisCommand	ported	crates/predis/tests/predis_client_test.rs::testThrowsExceptionOnNonRegisteredRedisCommand
 tests/Predis/ClientTest.php	ClientTest::testTransactionWithArrayAndCallableExecutesMultiExec	ported	crates/predis/tests/predis_client_test.rs::testTransactionWithArrayAndCallableExecutesMultiExec
-tests/Predis/ClientTest.php	ClientTest::testTransactionWithArrayReturnsMultiExecTransactionWithOptions	pending	
+tests/Predis/ClientTest.php	ClientTest::testTransactionWithArrayReturnsMultiExecTransactionWithOptions	ported	crates/predis/tests/predis_client_test.rs::testTransactionWithArrayReturnsMultiExecTransactionWithOptions
 tests/Predis/ClientTest.php	ClientTest::testTransactionWithoutArgumentsReturnsMultiExec	ported	crates/predis/tests/predis_client_test.rs::testTransactionWithoutArgumentsReturnsMultiExec
 tests/Predis/Cluster/Distributor/EmptyRingExceptionTest.php	EmptyRingExceptionTest::testExceptionMessage	ported	crates/predis/tests/empty_ring_exception_test.rs::testExceptionMessage
 tests/Predis/Cluster/Distributor/HashRingTest.php	HashRingTest::testCallbackToGetNodeHash	ported	crates/predis/tests/hash_ring_test.rs::testCallbackToGetNodeHash
@@ -354,7 +354,7 @@ tests/Predis/Command/Argument/TimeSeries/RangeArgumentsTest.php	RangeArgumentsTe
 tests/Predis/Command/Argument/TimeSeries/RangeArgumentsTest.php	RangeArgumentsTest::testCreatesArgumentsWithFilterByValueModifier	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/CommandTest.php	CommandTest::testGetArgumentAtIndex	ported	crates/predis/tests/command_test.rs::testGetArgumentAtIndex
 tests/Predis/Command/CommandTest.php	CommandTest::testGetEmptyArguments	ported	crates/predis/tests/command_test.rs::testGetEmptyArguments
-tests/Predis/Command/CommandTest.php	CommandTest::testImplementsCorrectInterface	pending	
+tests/Predis/Command/CommandTest.php	CommandTest::testImplementsCorrectInterface	n/a: checks a PHP interface; the type enforces it	
 tests/Predis/Command/CommandTest.php	CommandTest::testNormalizeArguments	ported	crates/predis/tests/command_test.rs::testNormalizeArguments
 tests/Predis/Command/CommandTest.php	CommandTest::testNormalizeVariadic	ported	crates/predis/tests/command_test.rs::testNormalizeVariadic
 tests/Predis/Command/CommandTest.php	CommandTest::testParseResponse	ported	crates/predis/tests/command_test.rs::testParseResponse
@@ -389,7 +389,7 @@ tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testGe
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testOffsetGet	ported	crates/predis/tests/processor_chain_test.rs::testOffsetGet
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testOffsetIsset	ported	crates/predis/tests/processor_chain_test.rs::testOffsetIsset
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testOffsetSet	ported	crates/predis/tests/processor_chain_test.rs::testOffsetSet
-tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testOffsetSetWithInvalidType	pending	
+tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testOffsetSetWithInvalidType	n/a: the type allows only a processor	
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testProcessChain	ported	crates/predis/tests/processor_chain_test.rs::testProcessChain
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testRemoveProcessorFromEmptyChain	ported	crates/predis/tests/processor_chain_test.rs::testRemoveProcessorFromEmptyChain
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testRemoveProcessorNotInChain	ported	crates/predis/tests/processor_chain_test.rs::testRemoveProcessorNotInChain
@@ -398,7 +398,7 @@ tests/Predis/Command/RawCommandTest.php	RawCommandTest::testConstructorWithComma
 tests/Predis/Command/RawCommandTest.php	RawCommandTest::testConstructorWithCommandIDAndArguments	ported	crates/predis/tests/raw_command_test.rs::testConstructorWithCommandIDAndArguments
 tests/Predis/Command/RawCommandTest.php	RawCommandTest::testGetArgumentAtIndex	ported	crates/predis/tests/raw_command_test.rs::testGetArgumentAtIndex
 tests/Predis/Command/RawCommandTest.php	RawCommandTest::testNormalizesCommandIdentifiersToUppercase	ported	crates/predis/tests/raw_command_test.rs::testNormalizesCommandIdentifiersToUppercase
-tests/Predis/Command/RawCommandTest.php	RawCommandTest::testPHPExceptionOnMissingCommandIDWithStaticCreate	pending	
+tests/Predis/Command/RawCommandTest.php	RawCommandTest::testPHPExceptionOnMissingCommandIDWithStaticCreate	n/a: the type needs the id of the command	
 tests/Predis/Command/RawCommandTest.php	RawCommandTest::testSetAndGetHash	ported	crates/predis/tests/raw_command_test.rs::testSetAndGetHash
 tests/Predis/Command/RawCommandTest.php	RawCommandTest::testSetArguments	ported	crates/predis/tests/raw_command_test.rs::testSetArguments
 tests/Predis/Command/RawCommandTest.php	RawCommandTest::testSetRawArguments	ported	crates/predis/tests/raw_command_test.rs::testSetRawArguments
@@ -779,7 +779,7 @@ tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testParseResponse	ported	crate
 tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testRawArguments	ported	crates/predis/tests/del_test.rs::testRawArguments
 tests/Predis/Command/Redis/DEL_Test.php	DEL_Test::testReturnsNumberOfDeletedKeys	ported	crates/predis/tests/del_test.rs::testReturnsNumberOfDeletedKeys
 tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testAbortsTransactionAndRestoresNormalFlow	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testAbortsTransactionAndRestoresNormalFlowUsingRelay	pending	
+tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testAbortsTransactionAndRestoresNormalFlowUsingRelay	n/a: needs the relay C extension	
 tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/DISCARD_Test.php	DISCARD_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -863,7 +863,7 @@ tests/Predis/Command/Redis/EXPIRE_Test.php	EXPIRE_Test::testSetNewExpirationTime
 tests/Predis/Command/Redis/FAILOVER_Test.php	FAILOVER_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/FAILOVER_Test.php	FAILOVER_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/FAILOVER_Test.php	FAILOVER_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/FAILOVER_Test.php	FAILOVER_Test::testPerformFailoverOfConnectedReplica	pending	
+tests/Predis/Command/Redis/FAILOVER_Test.php	FAILOVER_Test::testPerformFailoverOfConnectedReplica	n/a: upstream always skips it	
 tests/Predis/Command/Redis/FAILOVER_Test.php	FAILOVER_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/FAILOVER_Test.php	FAILOVER_Test::testThrowsExceptionOnUnexpectedValueGiven	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/FCALL_RO_Test.php	FCALL_RO_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -1229,11 +1229,11 @@ tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testCanParseNewResponseForma
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testCanParseOldResponsesFormat	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testDoesNotEmitPhpNoticeOnEmptyResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testExposeSearchInformation	pending	
+tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testExposeSearchInformation	n/a: upstream always skips it	
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testReturnsAnArrayOfInfo	ported	crates/predis/tests/info_test.rs::testReturnsAnArrayOfInfo
-tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testReturnsAnArrayOfInfoOnOlderRedisVersions	pending	
+tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testReturnsAnArrayOfInfoOnOlderRedisVersions	n/a: upstream runs it only with Redis before 2.6.0	
 tests/Predis/Command/Redis/Json/JSONARRAPPEND_Test.php	JSONARRAPPEND_Test::testAppendItemsToGivenJsonArray	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/Json/JSONARRAPPEND_Test.php	JSONARRAPPEND_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/Json/JSONARRAPPEND_Test.php	JSONARRAPPEND_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -1477,7 +1477,7 @@ tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testParseResponse	port
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsErrorOnUnreacheableDestination	ported	crates/predis/tests/migrate_test.rs::testReturnsErrorOnUnreacheableDestination
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsStatusNOKEYOnNonExistingKey	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsStatusNOKEYOnNonExistingKeyUsingRelay	pending	
+tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsStatusNOKEYOnNonExistingKeyUsingRelay	n/a: needs the relay C extension	
 tests/Predis/Command/Redis/MONITOR_Test.php	MONITOR_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MONITOR_Test.php	MONITOR_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MONITOR_Test.php	MONITOR_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -1506,7 +1506,7 @@ tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testActuallyReturnsRespons
 tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testInitializesNewTransaction	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testInitializesNewTransactionUsingRelay	pending	
+tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testInitializesNewTransactionUsingRelay	n/a: needs the relay C extension	
 tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MULTI_Test.php	MULTI_Test::testThrowsExceptionWhenCallingMultiInsideTransaction	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
@@ -1565,7 +1565,7 @@ tests/Predis/Command/Redis/PFMERGE_Test.php	PFMERGE_Test::testFilterArgumentsFie
 tests/Predis/Command/Redis/PFMERGE_Test.php	PFMERGE_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/PFMERGE_Test.php	PFMERGE_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/PFMERGE_Test.php	PFMERGE_Test::testThrowsExceptionOnWrongType	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/PING_Test.php	PING_Test::testAlwaysReturnsResponseUsingRelay	pending	
+tests/Predis/Command/Redis/PING_Test.php	PING_Test::testAlwaysReturnsResponseUsingRelay	n/a: needs the relay C extension	
 tests/Predis/Command/Redis/PING_Test.php	PING_Test::testAlwaysReturnsStatusResponse	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/PING_Test.php	PING_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/PING_Test.php	PING_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -2380,7 +2380,7 @@ tests/Predis/Command/Redis/UNSUBSCRIBE_Test.php	UNSUBSCRIBE_Test::testUnsubscrib
 tests/Predis/Command/Redis/UNSUBSCRIBE_Test.php	UNSUBSCRIBE_Test::testUnsubscribesFromNotSubscribedChannels	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/UNSUBSCRIBE_Test.php	UNSUBSCRIBE_Test::testUnsubscribesFromSubscribedChannels	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/UNWATCH_Test.php	UNWATCH_Test::testCanBeCalledInsideTransaction	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/UNWATCH_Test.php	UNWATCH_Test::testCanBeCalledInsideTransactionUsingRelay	pending	
+tests/Predis/Command/Redis/UNWATCH_Test.php	UNWATCH_Test::testCanBeCalledInsideTransactionUsingRelay	n/a: needs the relay C extension	
 tests/Predis/Command/Redis/UNWATCH_Test.php	UNWATCH_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/UNWATCH_Test.php	UNWATCH_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/UNWATCH_Test.php	UNWATCH_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -2724,7 +2724,7 @@ tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testCreateCommandWit
 tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testCreateCommandWithoutArguments	ported	crates/predis/tests/redis_factory_test.rs::testCreateCommandWithoutArguments
 tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testCreateUndefinedCommand	ported	crates/predis/tests/redis_factory_test.rs::testCreateUndefinedCommand
 tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testDefineCommand	ported	crates/predis/tests/redis_factory_test.rs::testDefineCommand
-tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testDefineInvalidCommand	pending	
+tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testDefineInvalidCommand	n/a: the type allows only a command	
 tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testGetCommandClass	ported	crates/predis/tests/redis_factory_test.rs::testGetCommandClass
 tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testGetDefaultProcessor	ported	crates/predis/tests/redis_factory_test.rs::testGetDefaultProcessor
 tests/Predis/Command/RedisFactoryTest.php	RedisFactoryTest::testSetAndUnsetProcessor	ported	crates/predis/tests/redis_factory_test.rs::testSetAndUnsetProcessor
@@ -2821,7 +2821,7 @@ tests/Predis/Command/Traits/With/WithHashTest.php	WithHashTest::testThrowsExcept
 tests/Predis/Command/Traits/With/WithScoresTest.php	WithScoresTest::testParseDataReturnsCorrectResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Traits/With/WithScoresTest.php	WithScoresTest::testReturnsCorrectArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/CommunicationExceptionTest.php	CommunicationExceptionTest::testCommunicationExceptionHandling	ported	crates/predis/tests/communication_exception_test.rs::testCommunicationExceptionHandling
-tests/Predis/CommunicationExceptionTest.php	CommunicationExceptionTest::testCommunicationExceptionHandlingWhenShouldResetConnectionIsFalse	pending	
+tests/Predis/CommunicationExceptionTest.php	CommunicationExceptionTest::testCommunicationExceptionHandlingWhenShouldResetConnectionIsFalse	n/a: needs a subclass that overrides shouldResetConnection(); no class of Predis does	
 tests/Predis/CommunicationExceptionTest.php	CommunicationExceptionTest::testExceptionMessage	ported	crates/predis/tests/communication_exception_test.rs::testExceptionMessage
 tests/Predis/CommunicationExceptionTest.php	CommunicationExceptionTest::testExceptionReturnsInnerConnection	ported	crates/predis/tests/communication_exception_test.rs::testExceptionReturnsInnerConnection
 tests/Predis/CommunicationExceptionTest.php	CommunicationExceptionTest::testShouldResetConnectionIsTrue	ported	crates/predis/tests/communication_exception_test.rs::testShouldResetConnectionIsTrue
@@ -2870,7 +2870,7 @@ tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testAccep
 tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testAcceptsConnectionFactoryInstance	ported	crates/predis/tests/connections_option_test.rs::testAcceptsConnectionFactoryInstance
 tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testAcceptsNamedArrayWithSchemeToConnectionClassMappings	ported	crates/predis/tests/connections_option_test.rs::testAcceptsNamedArrayWithSchemeToConnectionClassMappings
 tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testAcceptsStringDefaultToReturnConnectionFactoryWithDefaultConfiguration	ported	crates/predis/tests/connections_option_test.rs::testAcceptsStringDefaultToReturnConnectionFactoryWithDefaultConfiguration
-tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testAcceptsStringToConfigureRelayBackend	pending	
+tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testAcceptsStringToConfigureRelayBackend	n/a: needs the relay C extension	
 tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testDefaultOptionValue	ported	crates/predis/tests/connections_option_test.rs::testDefaultOptionValue
 tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testThrowsExceptionOnInvalidArguments	ported	crates/predis/tests/connections_option_test.rs::testThrowsExceptionOnInvalidArguments
 tests/Predis/Configuration/Option/ConnectionsTest.php	ConnectionsTest::testThrowsExceptionOnNotSupportedStringValue	ported	crates/predis/tests/connections_option_test.rs::testThrowsExceptionOnNotSupportedStringValue
@@ -2898,7 +2898,7 @@ tests/Predis/Configuration/Option/ReplicationTest.php	ReplicationTest::testThrow
 tests/Predis/Configuration/Option/ReplicationTest.php	ReplicationTest::testThrowsExceptionOnInvalidReturnTypeOfConnectionInitializer	ported	crates/predis/tests/aggregate_option_test.rs::testThrowsExceptionOnInvalidReturnTypeOfConnectionInitializer
 tests/Predis/Configuration/Option/ReplicationTest.php	ReplicationTest::testThrowsExceptionOnInvalidShortNameString	ported	crates/predis/tests/aggregate_option_test.rs::testThrowsExceptionOnInvalidShortNameString
 tests/Predis/Configuration/OptionsTest.php	OptionsTest::testCanCheckOptionsIfDefinedByUser	ported	crates/predis/tests/options_test.rs::testCanCheckOptionsIfDefinedByUser
-tests/Predis/Configuration/OptionsTest.php	OptionsTest::testChecksForInvokeMagicMethodDoesNotTriggerAutoloader	pending	
+tests/Predis/Configuration/OptionsTest.php	OptionsTest::testChecksForInvokeMagicMethodDoesNotTriggerAutoloader	n/a: Rust has no autoloader	
 tests/Predis/Configuration/OptionsTest.php	OptionsTest::testConstructorWithArrayArgument	ported	crates/predis/tests/options_test.rs::testConstructorWithArrayArgument
 tests/Predis/Configuration/OptionsTest.php	OptionsTest::testConstructorWithoutArguments	ported	crates/predis/tests/options_test.rs::testConstructorWithoutArguments
 tests/Predis/Configuration/OptionsTest.php	OptionsTest::testIsSetReplicatesPHPBehavior	ported	crates/predis/tests/options_test.rs::testIsSetReplicatesPHPBehavior
@@ -2910,7 +2910,7 @@ tests/Predis/Configuration/OptionsTest.php	OptionsTest::testSupportsCustomOption
 tests/Predis/Configuration/OptionsTest.php	OptionsTest::testUndefinedOptionsReturnNull	ported	crates/predis/tests/options_test.rs::testUndefinedOptionsReturnNull
 tests/Predis/Connection/Cluster/PredisClusterTest.php	PredisClusterTest::testAddingConnectionsToCluster	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Cluster/PredisClusterTest.php	PredisClusterTest::testAddingConnectionsWithAliasParameterToCluster	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
-tests/Predis/Connection/Cluster/PredisClusterTest.php	PredisClusterTest::testCanBeSerialized	pending	
+tests/Predis/Connection/Cluster/PredisClusterTest.php	PredisClusterTest::testCanBeSerialized	n/a: PHP serialize()/unserialize() of a connection	
 tests/Predis/Connection/Cluster/PredisClusterTest.php	PredisClusterTest::testCanReturnAnIteratorForConnections	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Cluster/PredisClusterTest.php	PredisClusterTest::testConnectForcesAllConnectionsToConnect	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Cluster/PredisClusterTest.php	PredisClusterTest::testDisconnectForcesAllConnectionsToDisconnect	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
@@ -2938,7 +2938,7 @@ tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testAskSl
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testAskSlotMapToRedisClusterOnMovedResponseByDefault	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testCanAssignConnectionsToRangeOfSlotsFromParameters	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testCanAssignConnectionsToSingleSlotOrRangesOfSlotsFromParameters	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
-tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testCanBeSerialized	pending	
+tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testCanBeSerialized	n/a: PHP serialize()/unserialize() of a connection	
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testConnectPicksRandomConnection	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testCountReturnsNumberOfConnectionsInPool	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testDisconnectForcesAllConnectionsToDisconnect	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
@@ -2968,7 +2968,7 @@ tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testThrow
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testUsesRedisClusterStrategyByDefault	ported	crates/predis/tests/recorded_connection_test.rs::testUsesRedisClusterStrategyByDefault
 tests/Predis/Connection/Cluster/RedisClusterTest.php	RedisClusterTest::testWritesCommandToCorrectConnection	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testAcceptsTcpNodelayParameter	ported	crates/predis/tests/stream_connection_test.rs::testAcceptsTcpNodelayParameter
-tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testCanBeSerialized	pending	
+tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testCanBeSerialized	n/a: PHP serialize()/unserialize() of a connection	
 tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testConnectForcesConnection	ported	crates/predis/tests/stream_connection_test.rs::testConnectForcesConnection
 tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testConstructorDoesNotOpenConnection	ported	crates/predis/tests/stream_connection_test.rs::testConstructorDoesNotOpenConnection
 tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testDisconnectForcesDisconnection	ported	crates/predis/tests/stream_connection_test.rs::testDisconnectForcesDisconnection
@@ -3007,7 +3007,7 @@ tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnect
 tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	ported	crates/predis/tests/stream_connection_test.rs::testThrowsExceptionOnUnixDomainSocketNotFound
 tests/Predis/Connection/CompositeStreamConnectionTest.php	CompositeStreamConnectionTest::testWritesCommandToServer	ported	crates/predis/tests/stream_connection_test.rs::testWritesCommandToServer
 tests/Predis/Connection/ConnectionExceptionTest.php	ConnectionExceptionTest::testCommunicationExceptionHandling	ported	crates/predis/tests/communication_exception_test.rs::testCommunicationExceptionHandling
-tests/Predis/Connection/ConnectionExceptionTest.php	ConnectionExceptionTest::testCommunicationExceptionHandlingWhenShouldResetConnectionIsFalse	pending	
+tests/Predis/Connection/ConnectionExceptionTest.php	ConnectionExceptionTest::testCommunicationExceptionHandlingWhenShouldResetConnectionIsFalse	n/a: needs a subclass that overrides shouldResetConnection(); no class of Predis does	
 tests/Predis/Connection/ConnectionExceptionTest.php	ConnectionExceptionTest::testExceptionMessage	ported	crates/predis/tests/communication_exception_test.rs::testExceptionMessage
 tests/Predis/Connection/ConnectionExceptionTest.php	ConnectionExceptionTest::testExceptionReturnsInnerConnection	ported	crates/predis/tests/communication_exception_test.rs::testExceptionReturnsInnerConnection
 tests/Predis/Connection/ConnectionExceptionTest.php	ConnectionExceptionTest::testShouldResetConnectionIsTrue	ported	crates/predis/tests/communication_exception_test.rs::testShouldResetConnectionIsTrue
@@ -3139,57 +3139,57 @@ tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnect
 tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnReadWriteTimeout	n/a: needs the phpiredis C extension	
 tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	n/a: needs the phpiredis C extension	
 tests/Predis/Connection/PhpiredisStreamConnectionTest.php	PhpiredisStreamConnectionTest::testWritesCommandToServer	n/a: needs the phpiredis C extension	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testAcceptsTcpNodelayParameter	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testCanBeSerialized	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testConnectForcesConnection	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testConstructorDoesNotOpenConnection	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testDisconnectForcesDisconnection	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testDoesNotThrowExceptionOnConnectWhenAlreadyConnected	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testDoesNotThrowExceptionOnDisconnectWhenAlreadyDisconnected	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecuteCommandReturnsErrorResponseWhenItIsThrownByRelay	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecuteCommandThrowsExceptionWhenThrownByRelayAndItIsNotErrorResponse	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecutesCommandOnServer	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecutesCommandWithHolesInArguments	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecutesMultipleCommandsOnServer	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExposesParameters	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testGetIdentifierUsesClientEndpointId	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testGetIdentifierUsesParentGetIdentifier	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testGetResourceForcesConnection	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentConnectionsToSameNodeDoNotShareResourceUsingDifferentPersistentID	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentConnectionsToSameNodeShareResource	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentParameterWithFalseLikeValues	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentParameterWithTrueLikeValues	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsBulkResponses	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsCommandFromServer	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsErrorResponsesAsResponseErrorObjects	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsIntegerResponses	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsMultibulkResponsesAsArrays	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsStatusResponses	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSendingCommandForcesConnection	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSendsInitializationCommandsOnConnection	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeRedis	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeRediss	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeTCP	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeTls	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeUnix	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testTcpDelayContextFlagIsNotSetByDefault	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testTcpNodelayParameterDoesNotSetContextFlagWhenFalse	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testTcpNodelayParameterSetsContextFlagWhenTrue	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnConnectionTimeout	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnConnectionTimeoutIPv6	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnInitializationCommandFailure	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnInvalidScheme	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnProtocolDesynchronizationErrors	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnReadWriteTimeout	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	pending	
-tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testWritesCommandToServer	pending	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testAcceptsTcpNodelayParameter	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testCanBeSerialized	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testConnectForcesConnection	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testConstructorDoesNotOpenConnection	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testDisconnectForcesDisconnection	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testDoesNotThrowExceptionOnConnectWhenAlreadyConnected	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testDoesNotThrowExceptionOnDisconnectWhenAlreadyDisconnected	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecuteCommandReturnsErrorResponseWhenItIsThrownByRelay	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecuteCommandThrowsExceptionWhenThrownByRelayAndItIsNotErrorResponse	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecutesCommandOnServer	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecutesCommandWithHolesInArguments	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExecutesMultipleCommandsOnServer	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testExposesParameters	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testGetIdentifierUsesClientEndpointId	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testGetIdentifierUsesParentGetIdentifier	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testGetResourceForcesConnection	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentConnectionsToSameNodeDoNotShareResourceUsingDifferentPersistentID	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentConnectionsToSameNodeShareResource	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentParameterWithFalseLikeValues	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testPersistentParameterWithTrueLikeValues	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsBulkResponses	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsCommandFromServer	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsErrorResponsesAsResponseErrorObjects	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsIntegerResponses	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsMultibulkResponsesAsArrays	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testReadsStatusResponses	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSendingCommandForcesConnection	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSendsInitializationCommandsOnConnection	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeRedis	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeRediss	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeTCP	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeTls	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testSupportsSchemeUnix	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testTcpDelayContextFlagIsNotSetByDefault	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testTcpNodelayParameterDoesNotSetContextFlagWhenFalse	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testTcpNodelayParameterSetsContextFlagWhenTrue	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnConnectionTimeout	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnConnectionTimeoutIPv6	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnInitializationCommandFailure	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnInvalidScheme	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnProtocolDesynchronizationErrors	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnReadWriteTimeout	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testThrowsExceptionOnUnixDomainSocketNotFound	n/a: needs the relay C extension	
+tests/Predis/Connection/RelayConnectionTest.php	RelayConnectionTest::testWritesCommandToServer	n/a: needs the relay C extension	
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testAcceptsCallableToOverrideReadOnlyFlagForCommands	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testAddingConnectionsToReplication	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testAddingConnectionsWithoutRoleParameterDefaultsToSlaveRole	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testAutomaticDiscoveryOnUnreachableServer	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testAutomaticDiscoveryRequiresConnectionFactory	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
-tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testCanBeSerialized	pending	
+tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testCanBeSerialized	n/a: PHP serialize()/unserialize() of a connection	
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testCanOverrideReadOnlyFlagForCommands	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testCanSetReadOnlyFlagForEvalScripts	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php	MasterSlaveReplicationTest::testCanSwitchConnection	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
@@ -3269,7 +3269,7 @@ tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicat
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodIsConnectedReturnConnectionStatusOfCurrentConnection	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodQuerySentinelFetchesMasterNodeSlaveNodesAndSentinelNodes	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodRemoveDismissesMasterOrSlaveNodesFromReplication	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
-tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodSerializeCanSerializeWholeObject	pending	
+tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodSerializeCanSerializeWholeObject	n/a: PHP serialize()/unserialize() of a connection	
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodSwitchToMasterSelectsCurrentConnectionToMaster	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodSwitchToSelectsCurrentConnection	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testMethodSwitchToSlaveSelectsCurrentConnectionToRandomSlave	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
@@ -3282,7 +3282,7 @@ tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicat
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testParametersForSentinelConnectionShouldIgnoreDatabaseAndPassword	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/Replication/SentinelReplicationTest.php	SentinelReplicationTest::testParametersForSentinelConnectionShouldUsePasswordForAuthentication	ported	crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testAcceptsTcpNodelayParameter	ported	crates/predis/tests/stream_connection_test.rs::testAcceptsTcpNodelayParameter
-tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testCanBeSerialized	pending	
+tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testCanBeSerialized	n/a: PHP serialize()/unserialize() of a connection	
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testConnectDoNotThrowsExceptionOnClientCommandError	ported	crates/predis/tests/stream_connection_test.rs::testConnectDoNotThrowsExceptionOnClientCommandError
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testConnectForcesConnection	ported	crates/predis/tests/stream_connection_test.rs::testConnectForcesConnection
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testConstructorDoesNotOpenConnection	ported	crates/predis/tests/stream_connection_test.rs::testConstructorDoesNotOpenConnection
@@ -3357,7 +3357,7 @@ tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testConstructor	ported	crat
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testDoesNotParseComplexResponseObjects	ported	crates/predis/tests/pipeline_test.rs::testDoesNotParseComplexResponseObjects
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testExecuteAcceptsCallableArgument	ported	crates/predis/tests/pipeline_test.rs::testExecuteAcceptsCallableArgument
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testExecuteCommandDoesNotSendCommandsWithoutExecute	ported	crates/predis/tests/pipeline_test.rs::testExecuteCommandDoesNotSendCommandsWithoutExecute
-tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testExecuteDoesNotAcceptNonCallableArgument	pending	
+tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testExecuteDoesNotAcceptNonCallableArgument	n/a: the type allows only a callable	
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testExecuteInsideCallableArgumentThrowsException	ported	crates/predis/tests/pipeline_test.rs::testExecuteInsideCallableArgumentThrowsException
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testExecuteReturnsPipelineForFluentInterface	ported	crates/predis/tests/pipeline_test.rs::testExecuteReturnsPipelineForFluentInterface
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testExecuteWithCallableArgumentHandlesExceptions	ported	crates/predis/tests/pipeline_test.rs::testExecuteWithCallableArgumentHandlesExceptions
@@ -3377,7 +3377,7 @@ tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testSwitchesToMasterWithRep
 tests/Predis/Pipeline/PipelineTest.php	PipelineTest::testThrowsServerExceptionOnResponseErrorByDefault	ported	crates/predis/tests/pipeline_test.rs::testThrowsServerExceptionOnResponseErrorByDefault
 tests/Predis/PredisExceptionTest.php	PredisExceptionTest::testExceptionMessage	ported	crates/predis/tests/predis_exception_test.rs::testExceptionMessage
 tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testCommunicationExceptionHandling	ported	crates/predis/tests/communication_exception_test.rs::testCommunicationExceptionHandling
-tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testCommunicationExceptionHandlingWhenShouldResetConnectionIsFalse	pending	
+tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testCommunicationExceptionHandlingWhenShouldResetConnectionIsFalse	n/a: needs a subclass that overrides shouldResetConnection(); no class of Predis does	
 tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testExceptionMessage	ported	crates/predis/tests/communication_exception_test.rs::testExceptionMessage
 tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testExceptionReturnsInnerConnection	ported	crates/predis/tests/communication_exception_test.rs::testExceptionReturnsInnerConnection
 tests/Predis/Protocol/ProtocolExceptionTest.php	ProtocolExceptionTest::testShouldResetConnectionIsTrue	ported	crates/predis/tests/communication_exception_test.rs::testShouldResetConnectionIsTrue
@@ -3423,7 +3423,7 @@ tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testHandlesPongMessages	porte
 tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testHandlesPongMessagesWithPayload	ported	crates/predis/tests/pub_sub_consumer_test.rs::testHandlesPongMessagesWithPayload
 tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testIsNotValidWhenNotSubscribed	ported	crates/predis/tests/pub_sub_consumer_test.rs::testIsNotValidWhenNotSubscribed
 tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testPubSubAgainstRedisServer	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubAgainstRedisServer
-tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testPubSubAgainstRedisServerBlocking	pending	
+tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testPubSubAgainstRedisServerBlocking	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubAgainstRedisServerBlocking
 tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testPubSubConsumerDoesNotWorkOnClusters	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubConsumerDoesNotWorkOnClusters
 tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testPubSubConsumerRequirePubSubRelatedCommand	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubConsumerRequirePubSubRelatedCommand
 tests/Predis/PubSub/ConsumerTest.php	ConsumerTest::testReadsMessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::testReadsMessageFromConnection
@@ -3472,7 +3472,7 @@ tests/Predis/Response/StatusTest.php	StatusTest::testStaticGetMethod	ported	crat
 tests/Predis/Response/StatusTest.php	StatusTest::testStaticGetMethodCachesOnlyCommonStatuses	n/a: checks object identity (assertSame on objects); Rust values have none	
 tests/Predis/Response/StatusTest.php	StatusTest::testStatusResponse	ported	crates/predis/tests/status_test.rs::testStatusResponse
 tests/Predis/Response/StatusTest.php	StatusTest::testStatusToString	ported	crates/predis/tests/status_test.rs::testStatusToString
-tests/Predis/Transaction/AbortedMultiExecExceptionTest.php	AbortedMultiExecExceptionTest::testExceptionClass	pending	
+tests/Predis/Transaction/AbortedMultiExecExceptionTest.php	AbortedMultiExecExceptionTest::testExceptionClass	n/a: the exception does not hold the transaction that borrows the client	
 tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanCheckOneOrMoreStateFlags	ported	crates/predis/tests/multi_exec_state_test.rs::testCanCheckOneOrMoreStateFlags
 tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanFlagSingleStates	ported	crates/predis/tests/multi_exec_state_test.rs::testCanFlagSingleStates
 tests/Predis/Transaction/MultiExecStateTest.php	MultiExecStateTest::testCanUnflagSingleStates	ported	crates/predis/tests/multi_exec_state_test.rs::testCanUnflagSingleStates
@@ -3504,7 +3504,7 @@ tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testHandlesStandardExc
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationCheckAndSetWithDiscardAndRetry	ported	crates/predis/tests/multi_exec_test.rs::testIntegrationCheckAndSetWithDiscardAndRetry
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationHandlesStandardExceptionsInBlock	ported	crates/predis/tests/multi_exec_test.rs::testIntegrationHandlesStandardExceptionsInBlock
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationReturnsErrorObjectOnRedisErrorInBlock	ported	crates/predis/tests/multi_exec_test.rs::testIntegrationReturnsErrorObjectOnRedisErrorInBlock
-tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationReturnsErrorObjectOnRedisErrorInBlockWhenUsingRelay	pending	
+tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationReturnsErrorObjectOnRedisErrorInBlockWhenUsingRelay	n/a: needs the relay C extension	
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationSendMultiOnCommandsAfterDiscard	ported	crates/predis/tests/multi_exec_test.rs::testIntegrationSendMultiOnCommandsAfterDiscard
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationThrowsExceptionOnRedisErrorInBlock	ported	crates/predis/tests/multi_exec_test.rs::testIntegrationThrowsExceptionOnRedisErrorInBlock
 tests/Predis/Transaction/MultiExecTest.php	MultiExecTest::testIntegrationWritesOnWatchedKeysAbortTransaction	ported	crates/predis/tests/multi_exec_test.rs::testIntegrationWritesOnWatchedKeysAbortTransaction

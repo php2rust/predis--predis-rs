@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::{self, OnceLock};
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use self::option::{Aggregate, AggregateInitializer, SharedAggregateCallable};
 use crate::cluster::SharedHashGenerator;

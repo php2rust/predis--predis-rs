@@ -7,11 +7,14 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
-use php_value::json::decode_assoc;
-use php_value::{Key, PhpArray, Value, ops};
-use predis::argument::{ByBox, ByRadius, FromLonLat, FromMember, LimitOffsetCount, To};
-use predis::response::Error;
-use predis::{Exception, Status};
+use php2rs_compatibility_tools::value;
+use php2rs_compatibility_tools::value::json::decode_assoc;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
+use php2rs_predis_predis::argument::{
+    ByBox, ByRadius, FromLonLat, FromMember, LimitOffsetCount, To,
+};
+use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::{Exception, Status};
 
 use crate::recorded_builders::{Given, builder, field};
 
@@ -144,7 +147,7 @@ fn same(expected: &Value, actual: &Value) -> bool {
                     .all(|((k, v), (key, value))| k == key && same(v, value))
         }
         (Value::Object(expected), Value::Object(actual)) => {
-            let array = |object: &php_value::Object| {
+            let array = |object: &value::Object| {
                 object
                     .call_method("toArray", &[])
                     .map(|array| array.unwrap())

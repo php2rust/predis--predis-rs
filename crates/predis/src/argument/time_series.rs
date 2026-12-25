@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis src/Command/Argument/TimeSeries/AddArguments.php src/Command/Argument/TimeSeries/AlterArguments.php src/Command/Argument/TimeSeries/CommonArguments.php src/Command/Argument/TimeSeries/CreateArguments.php src/Command/Argument/TimeSeries/DecrByArguments.php src/Command/Argument/TimeSeries/GetArguments.php src/Command/Argument/TimeSeries/IncrByArguments.php src/Command/Argument/TimeSeries/InfoArguments.php src/Command/Argument/TimeSeries/MGetArguments.php src/Command/Argument/TimeSeries/MRangeArguments.php src/Command/Argument/TimeSeries/RangeArguments.php
 
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use super::builder::{Arguments, Kind, kinds};
 use crate::exception::{Exception, ExceptionClass};

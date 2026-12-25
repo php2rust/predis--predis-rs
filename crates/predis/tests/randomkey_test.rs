@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/RANDOMKEY_Test.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::support::{assoc, redis_8, reply};
 

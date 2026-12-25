@@ -9,7 +9,7 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use super::{address, is_same, take};
 use crate::command::Command;

@@ -8,22 +8,24 @@
 use std::any::Any;
 use std::sync::Mutex;
 
-use php_value::{Key, PhpArray, Value};
-use predis::command::factory::{Factory, RedisFactory};
-use predis::command::{Command, Definition};
-use predis::connection::cluster::PredisCluster;
-use predis::connection::replication::MasterSlaveReplication;
-use predis::connection::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::command::factory::{Factory, RedisFactory};
+use php2rs_predis_predis::command::{Command, Definition};
+use php2rs_predis_predis::connection::cluster::PredisCluster;
+use php2rs_predis_predis::connection::replication::MasterSlaveReplication;
+use php2rs_predis_predis::connection::{
     AggregateConnection, FactoryInterface, Initializer, Node, Selection, SharedConnection,
     SharedNode,
 };
-use predis::options::OptionValue;
-use predis::options::option::Aggregate;
-use predis::parameters::Parameters;
-use predis::pipeline::Kind as PipelineKind;
-use predis::replication::ReplicationStrategy;
-use predis::response::Error;
-use predis::{Client, Exception, ExceptionClass, KeyPrefixProcessor, Options, Response, Status};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::options::option::Aggregate;
+use php2rs_predis_predis::parameters::Parameters;
+use php2rs_predis_predis::pipeline::Kind as PipelineKind;
+use php2rs_predis_predis::replication::ReplicationStrategy;
+use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::{
+    Client, Exception, ExceptionClass, KeyPrefixProcessor, Options, Response, Status,
+};
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
 use crate::mock_connection::Shared;
@@ -834,6 +836,17 @@ fn testTransactionWithoutArgumentsReturnsMultiExec() {
 }
 
 #[test]
+fn testTransactionWithArrayReturnsMultiExecTransactionWithOptions() {
+    let options = assoc(&[("cas", Value::Bool(true)), ("retry", Value::Int(3))]);
+    let client = Client::new(&Value::Null, &Value::Null).unwrap();
+    let tx = client.create_transaction(Some(&options)).unwrap();
+    // Upstream reads the protected properties by reflection.
+    let properties = format!("{tx:?}");
+    assert!(properties.contains("mode_cas: true"), "{properties}");
+    assert!(properties.contains("attempts: 3"), "{properties}");
+}
+
+#[test]
 fn testTransactionWithArrayAndCallableExecutesMultiExec() {
     // CAS: the commands of the block are sent at once.
     let options = assoc(&[("cas", Value::Bool(true)), ("retry", Value::Int(3))]);
@@ -975,7 +988,7 @@ fn testSetClientInfoOnConnectionWhenEnabled() {
         client_list_field(&client, "lib-name")
     );
     assert_eq!(
-        Value::from(predis::VERSION),
+        Value::from(php2rs_predis_predis::VERSION),
         client_list_field(&client, "lib-ver")
     );
 }

@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/Container/ContainerFactoryTest.php
 
-use predis::ExceptionClass;
-use predis::command::container::Container;
+use php2rs_predis_predis::ExceptionClass;
+use php2rs_predis_predis::command::container::Container;
 use rstest::rstest;
 
 use crate::abstract_container_test::MockClient;

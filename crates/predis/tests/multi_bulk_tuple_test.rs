@@ -2,9 +2,9 @@
 //!
 //! Upstream: predis/predis tests/Predis/Response/Iterator/MultiBulkTupleTest.php
 
-use php_value::Value;
-use predis::response::iterator::{MultiBulk, MultiBulkTuple};
-use predis::{Client, ExceptionClass};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::response::iterator::{MultiBulk, MultiBulkTuple};
+use php2rs_predis_predis::{Client, ExceptionClass};
 
 use crate::multi_bulk_test::{assert_pong, client};
 use crate::scripted_connection::ScriptedConnection;

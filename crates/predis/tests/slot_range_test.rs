@@ -2,9 +2,9 @@
 //!
 //! Upstream: predis/predis tests/Predis/Cluster/SlotRangeTest.php
 
-use php_value::{Key, PhpArray, Value};
-use predis::ExceptionClass;
-use predis::cluster::SlotRange;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::ExceptionClass;
+use php2rs_predis_predis::cluster::SlotRange;
 
 use crate::support::{assert_same, assert_throws};
 

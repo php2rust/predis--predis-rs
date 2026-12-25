@@ -3,8 +3,8 @@
 //!
 //! Upstream: predis/predis src/Command/Strategy/StrategyResolverInterface.php src/Command/Strategy/SubcommandStrategyInterface.php src/Command/Strategy/SubcommandStrategyResolver.php src/Command/Strategy/ContainerCommands/Functions/DeleteStrategy.php src/Command/Strategy/ContainerCommands/Functions/DumpStrategy.php src/Command/Strategy/ContainerCommands/Functions/FlushStrategy.php src/Command/Strategy/ContainerCommands/Functions/KillStrategy.php src/Command/Strategy/ContainerCommands/Functions/ListStrategy.php src/Command/Strategy/ContainerCommands/Functions/LoadStrategy.php src/Command/Strategy/ContainerCommands/Functions/RestoreStrategy.php src/Command/Strategy/ContainerCommands/Functions/StatsStrategy.php
 
-use php_value::functions::strtoupper;
-use php_value::{PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::functions::strtoupper;
+use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 
 use super::traits::Arguments;
 use crate::exception::{Exception, ExceptionClass};

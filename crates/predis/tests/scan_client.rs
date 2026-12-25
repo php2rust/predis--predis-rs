@@ -8,9 +8,9 @@
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
-use php_value::{PhpArray, Value};
-use predis::command::factory::{Factory, SharedFactory};
-use predis::{
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::command::factory::{Factory, SharedFactory};
+use php2rs_predis_predis::{
     Client, ClientInterface, Command, Exception, ExceptionClass, Options, Response,
     SharedConnection,
 };

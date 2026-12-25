@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Strategy/SubcommandStrategyResolverTest.php
 
-use predis::ExceptionClass;
-use predis::command::strategy::{FunctionsStrategy, SubcommandStrategyResolver};
+use php2rs_predis_predis::ExceptionClass;
+use php2rs_predis_predis::command::strategy::{FunctionsStrategy, SubcommandStrategyResolver};
 
 use crate::support::assert_throws;
 

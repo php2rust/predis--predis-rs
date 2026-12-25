@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Transaction/MultiExecStateTest.php
 
-use predis::transaction::MultiExecState;
+use php2rs_predis_predis::transaction::MultiExecState;
 
 #[test]
 fn testFlagsValues() {

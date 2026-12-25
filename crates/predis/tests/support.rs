@@ -19,9 +19,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::{env, fmt, thread};
 
-use php_value::{Key, PhpArray, PhpString, Value};
-use predis::options::OptionValue;
-use predis::{Client, Exception, ExceptionClass, Options, Parameters, Response};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::{Client, Exception, ExceptionClass, Options, Parameters, Response};
 
 use crate::mock_connection::Shared;
 use crate::recording::array;
@@ -29,7 +29,7 @@ use crate::recording::array;
 /// A list of values: `vals!["a", 1_i64]` is `['a', 1]`.
 macro_rules! vals {
     ($($value:expr),* $(,)?) => {
-        Vec::<php_value::Value>::from([$(php_value::Value::from($value)),*])
+        Vec::<php2rs_compatibility_tools::value::Value>::from([$(php2rs_compatibility_tools::value::Value::from($value)),*])
     };
 }
 pub(crate) use vals;
