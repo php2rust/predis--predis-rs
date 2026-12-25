@@ -6,7 +6,7 @@
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
 
-use php_value::{Value, ops};
+use php2rs_compatibility_tools::value::{Value, ops};
 
 use crate::cluster::{Distributor, HashRing, PredisStrategy};
 use crate::command::Command;

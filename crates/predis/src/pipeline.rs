@@ -3,20 +3,26 @@
 //!
 //! [`Kind::Atomic`] wraps them in `MULTI`/`EXEC` on one server,
 //! [`Kind::FireAndForget`] sends them and reads no reply. PHP's subclasses
-//! are kinds of the one [`Pipeline`]. `ConnectionErrorProof`, which the
-//! client never makes, is not ported, nor are the pipelines of the Relay
-//! extension.
+//! are kinds of the one [`Pipeline`], except [`ConnectionErrorProof`], whose
+//! replies may be exceptions. The pipelines of the Relay extension are not
+//! ported.
+//!
+//! A pipeline keeps the commands of other threads away from its servers
+//! until it has read its replies.
 //!
 //! Upstream: predis/predis src/Pipeline/Pipeline.php src/Pipeline/Atomic.php src/Pipeline/FireAndForget.php
+
+mod connection_error_proof;
 
 use std::collections::VecDeque;
 use std::fmt;
 
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
 
+pub use self::connection_error_proof::ConnectionErrorProof;
 use crate::client::ClientInterface;
 use crate::command::Command;
-use crate::connection::SharedConnection;
+use crate::connection::{SharedConnection, Turns};
 use crate::exception::{Exception, ExceptionClass};
 use crate::response::{Error, Response};
 
@@ -142,6 +148,7 @@ impl<'c, C: ClientInterface + ?Sized> Pipeline<'c, C> {
     pub fn flush_pipeline(&mut self, send: bool) -> Result<&mut Self, Exception> {
         if send && !self.queue.is_empty() {
             let connection = self.connection()?;
+            let _turns = Turns::of_pipeline(&connection, &self.queue)?;
             let responses = self.execute_pipeline(&connection)?;
             self.responses.extend(responses);
         } else {

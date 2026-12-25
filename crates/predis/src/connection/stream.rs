@@ -15,17 +15,19 @@
 //! Upstream: predis/predis src/Connection/StreamConnection.php src/Connection/AbstractConnection.php
 
 use std::fmt;
-use std::sync::{self, Mutex, MutexGuard};
+use std::sync::{self, Mutex};
 use std::time::Duration;
 
-use php_value::filter::{FILTER_NULL_ON_FAILURE, FILTER_VALIDATE_BOOLEAN, filter_var};
-use php_value::{PhpArray, Value, net, ops};
+use php2rs_compatibility_tools::value::filter::{
+    FILTER_NULL_ON_FAILURE, FILTER_VALIDATE_BOOLEAN, filter_var,
+};
+use php2rs_compatibility_tools::value::{PhpArray, Value, net, ops};
 
 use crate::command::Command;
 use crate::connection::{Connection, NodeConnection, SharedNode};
 use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::{Parameters, string_of};
-use crate::php::lock;
+use crate::php::{Turn, lock};
 use crate::protocol::{self, MAX_DEPTH, text};
 use crate::response::{Error, Response, Status};
 use crate::socket::{ClientOptions, Mode, Refused, Resource, Socket, stream_socket_client};
@@ -40,9 +42,9 @@ pub(super) struct Stream {
     parameters: Parameters,
     init_commands: Mutex<Vec<Command>>,
     resource: Mutex<Option<Resource>>,
-    /// Held during an exchange, so that two threads do not read each
-    /// other's replies.
-    turn: Mutex<()>,
+    /// Held during an exchange, a pipeline or a transaction, so that two
+    /// threads do not read each other's replies.
+    turn: Turn,
 }
 
 impl fmt::Debug for Stream {
@@ -59,7 +61,7 @@ impl Stream {
             parameters,
             init_commands: Mutex::default(),
             resource: Mutex::default(),
-            turn: Mutex::default(),
+            turn: Turn::default(),
         }
     }
 
@@ -103,8 +105,28 @@ impl Stream {
         }
     }
 
-    pub(super) fn turn(&self) -> MutexGuard<'_, ()> {
-        lock(&self.turn)
+    /// The turn of this thread, until the guard is dropped.
+    pub(super) fn turn(&self) -> TurnGuard<'_> {
+        self.turn.begin();
+        TurnGuard(&self.turn)
+    }
+
+    pub(super) fn begin_turn(&self) {
+        self.turn.begin();
+    }
+
+    pub(super) fn end_turn(&self) {
+        self.turn.end();
+    }
+}
+
+/// The turn of one exchange.
+#[derive(Debug)]
+pub(super) struct TurnGuard<'a>(&'a Turn);
+
+impl Drop for TurnGuard<'_> {
+    fn drop(&mut self) {
+        self.0.end();
     }
 }
 
@@ -495,6 +517,14 @@ impl Connection for StreamConnection {
 impl NodeConnection for StreamConnection {
     fn shared(&self) -> Option<SharedNode> {
         self.stream.shared()
+    }
+
+    fn begin_turn(&self) {
+        self.stream.begin_turn();
+    }
+
+    fn end_turn(&self) {
+        self.stream.end_turn();
     }
 
     fn parameters(&self) -> &Parameters {

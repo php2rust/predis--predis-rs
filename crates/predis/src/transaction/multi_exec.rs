@@ -12,11 +12,12 @@
 use std::collections::VecDeque;
 use std::fmt;
 
-use php_value::{Key, PhpArray, Value, ops};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 
 use super::state::MultiExecState;
 use crate::client::ClientInterface;
 use crate::command::Command;
+use crate::connection::Turns;
 use crate::exception::{Exception, ExceptionClass};
 use crate::response::Response;
 
@@ -33,6 +34,8 @@ pub struct MultiExec<'c, C: ClientInterface + ?Sized> {
     attempts: i64,
     watch_keys: Option<Value>,
     mode_cas: bool,
+    /// Keeps other threads away from the server until the transaction ends.
+    turns: Option<Turns>,
 }
 
 impl<C: ClientInterface + ?Sized> fmt::Debug for MultiExec<'_, C> {
@@ -87,6 +90,7 @@ impl<'c, C: ClientInterface + ?Sized> MultiExec<'c, C> {
             attempts: option("retry").map_or(0, ops::to_int),
             watch_keys: option("watch").filter(|keys| keys.is_truthy()).cloned(),
             mode_cas: option("cas").is_some_and(Value::is_truthy),
+            turns: None,
         })
     }
 
@@ -101,12 +105,20 @@ impl<'c, C: ClientInterface + ?Sized> MultiExec<'c, C> {
         self.commands.clear();
     }
 
+    /// Waits for the other threads that use the server.
+    fn begin_turn(&mut self) {
+        if self.turns.is_none() {
+            self.turns = Some(Turns::of_transaction(&**self.client.connection()));
+        }
+    }
+
     /// `initialize()`: `WATCH` of the watched keys, and `MULTI` unless in
     /// check-and-set mode.
     fn initialize(&mut self) -> Result<(), Exception> {
         if self.state.is_initialized() {
             return Ok(());
         }
+        self.begin_turn();
         if self.mode_cas {
             self.state.flag(MultiExecState::CAS);
         }
@@ -206,6 +218,7 @@ impl<'c, C: ClientInterface + ?Sized> MultiExec<'c, C> {
             Value::Array(keys) => keys.values().cloned().collect(),
             key => vec![key],
         };
+        self.begin_turn();
         let response = self.send("WATCH", keys)?;
         self.state.flag(MultiExecState::WATCH);
         Ok(response)
@@ -263,6 +276,7 @@ impl<'c, C: ClientInterface + ?Sized> MultiExec<'c, C> {
             self.send(command, Vec::new())?;
             self.reset();
             self.state.flag(MultiExecState::DISCARDED);
+            self.turns = None;
         }
         Ok(self)
     }
@@ -327,7 +341,14 @@ impl<'c, C: ClientInterface + ?Sized> MultiExec<'c, C> {
         Ok(())
     }
 
-    fn run(
+    /// `execute($callable)`; other threads have their turn after it.
+    fn run(&mut self, block: Option<Block<'_, Self>>) -> Result<Option<Vec<Response>>, Exception> {
+        let responses = self.run_in_turn(block);
+        self.turns = None;
+        responses
+    }
+
+    fn run_in_turn(
         &mut self,
         mut block: Option<Block<'_, Self>>,
     ) -> Result<Option<Vec<Response>>, Exception> {

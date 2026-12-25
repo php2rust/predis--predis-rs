@@ -103,6 +103,14 @@ impl NodeConnection for CompositeStreamConnection {
         self.stream.shared()
     }
 
+    fn begin_turn(&self) {
+        self.stream.begin_turn();
+    }
+
+    fn end_turn(&self) {
+        self.stream.end_turn();
+    }
+
     fn parameters(&self) -> &Parameters {
         self.stream.parameters()
     }

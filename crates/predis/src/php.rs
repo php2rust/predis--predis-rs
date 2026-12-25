@@ -1,13 +1,14 @@
 //! Short names for what the command classes do with PHP arrays, next to
-//! `php_value::functions`.
+//! `php2rs_compatibility_tools::value::functions`.
 //!
 //! A missing key reads as `null`, as in PHP, but without PHP's warning.
 //!
 //! Upstream: none
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Condvar, Mutex, MutexGuard};
+use std::thread::{self, ThreadId};
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use crate::exception::{Exception, ExceptionClass};
 
@@ -105,5 +106,46 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
             return guard;
         }
         mutex.clear_poison();
+    }
+}
+
+/// A lock that one thread has at a time, and may take again while it has
+/// it: a transaction has the turn of its connection, and so do its
+/// commands.
+#[derive(Debug, Default)]
+pub struct Turn {
+    owner: Mutex<Option<(ThreadId, usize)>>,
+    free: Condvar,
+}
+
+impl Turn {
+    /// Waits until no other thread has the turn, then takes it.
+    pub fn begin(&self) {
+        let this = thread::current().id();
+        let mut owner = lock(&self.owner);
+        loop {
+            match &mut *owner {
+                None => {
+                    *owner = Some((this, 1));
+                    return;
+                }
+                Some((thread, count)) if *thread == this => {
+                    *count += 1;
+                    return;
+                }
+                Some(_) => {}
+            }
+            let owner_again = self.free.wait(owner);
+            owner = owner_again.unwrap_or_else(|_| lock(&self.owner));
+        }
+    }
+
+    /// Gives back what one [`Self::begin`] took.
+    pub fn end(&self) {
+        let mut owner = lock(&self.owner);
+        *owner = owner.and_then(|(thread, count)| (count > 1).then(|| (thread, count - 1)));
+        if owner.is_none() {
+            self.free.notify_one();
+        }
     }
 }

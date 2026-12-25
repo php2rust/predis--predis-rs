@@ -3,9 +3,10 @@
 //! A [`Connection`] is one server ([`NodeConnection`]) or several
 //! ([`AggregateConnection`]): a cluster or a replication. Connections are
 //! shared by handle, as PHP objects are, and take commands from any thread;
-//! one `execute()` of a node (a command and its reply) runs at a time. Who
-//! calls `write_request()`, `read_response()` or `read()` keeps other
-//! threads away.
+//! one `execute()` of a node (a command and its reply), one pipeline and one
+//! transaction runs at a time. Who calls `write_request()`,
+//! `read_response()` or `read()` keeps other threads away, with [`Turns`]
+//! for example.
 //!
 //! Upstream: predis/predis src/Connection/ConnectionInterface.php src/Connection/NodeConnectionInterface.php src/Connection/AggregateConnectionInterface.php src/Connection/CompositeConnectionInterface.php src/Connection/Cluster/ClusterInterface.php src/Connection/Replication/ReplicationInterface.php
 
@@ -15,17 +16,19 @@ mod factory;
 mod pool;
 pub mod replication;
 mod stream;
+mod turns;
 
 use std::any::{self, Any};
 use std::{fmt, sync};
 
-use php_value::{Value, ops};
+use php2rs_compatibility_tools::value::{Value, ops};
 
 pub use self::composite::CompositeStreamConnection;
 pub use self::factory::{Factory, FactoryInterface, Initializer, SharedFactory};
 pub use self::pool::Picker;
 use self::replication::SentinelReplication;
 pub use self::stream::StreamConnection;
+pub use self::turns::Turns;
 use crate::command::Command;
 use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::{Parameters, string_of};
@@ -303,6 +306,14 @@ pub trait NodeConnection: Connection {
     /// The handle of this connection, for an exception or an iterator over
     /// its replies; `None` while the last handle is dropped.
     fn shared(&self) -> Option<SharedNode>;
+
+    /// Waits until no other thread uses the connection, and keeps the others
+    /// away until [`Self::end_turn`]. The thread may do so again meanwhile.
+    /// [`Turns`] calls both; PHP has no threads, and no such method.
+    fn begin_turn(&self) {}
+
+    /// Ends the last [`Self::begin_turn`] of this thread.
+    fn end_turn(&self) {}
 
     /// `getParameters()`.
     fn parameters(&self) -> &Parameters;

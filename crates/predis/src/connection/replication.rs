@@ -8,7 +8,7 @@
 mod master_slave;
 mod sentinel;
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 pub use self::master_slave::MasterSlaveReplication;
 pub use self::sentinel::SentinelReplication;
