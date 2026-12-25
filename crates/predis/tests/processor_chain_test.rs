@@ -10,8 +10,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use predis::Command;
-use predis::processor::{Processor, ProcessorChain};
+use php2rs_predis_predis::Command;
+use php2rs_predis_predis::processor::{Processor, ProcessorChain};
 
 /// A mock of `ProcessorInterface` that counts its calls.
 #[derive(Debug, Default)]

@@ -7,8 +7,8 @@ pub mod text;
 use std::cell::Cell;
 use std::{fmt, sync};
 
-use php_value::compare::loose_equals;
-use php_value::{PhpString, Value, ops};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{PhpString, Value, ops};
 
 use crate::command::Command;
 use crate::connection::CompositeConnection;

@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Pipeline/FireAndForgetTest.php
 
-use predis::pipeline::Pipeline;
-use predis::{Client, Options, Response};
+use php2rs_predis_predis::pipeline::Pipeline;
+use php2rs_predis_predis::{Client, Options, Response};
 
 use crate::atomic_test::pings;
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};

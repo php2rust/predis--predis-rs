@@ -5,8 +5,8 @@
 use std::thread;
 use std::time::Duration;
 
-use php_value::Value;
-use predis::ExceptionClass;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::ExceptionClass;
 
 use crate::commands::{command_id, filtered, parsed, raw_arguments};
 use crate::support::{assert_arguments, assert_same, assert_throws, client, reply, vals};

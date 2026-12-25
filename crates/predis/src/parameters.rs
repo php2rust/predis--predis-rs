@@ -6,7 +6,7 @@
 
 use std::fmt;
 
-use php_value::{Key, PhpArray, PhpString, Value, net, url, vars};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, net, url, vars};
 
 use crate::exception::{Exception, ExceptionClass};
 

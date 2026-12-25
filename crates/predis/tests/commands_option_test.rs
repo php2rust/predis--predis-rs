@@ -4,11 +4,11 @@
 
 use std::any::Any;
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
-use predis::command::factory::{Factory, RawFactory, RedisFactory, SharedFactory};
-use predis::options::OptionValue;
-use predis::{ExceptionClass, KeyPrefixProcessor, Options};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::command::factory::{Factory, RawFactory, RedisFactory, SharedFactory};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::{ExceptionClass, KeyPrefixProcessor, Options};
 use rstest::rstest;
 
 use crate::mock_connection::Shared;

@@ -6,14 +6,14 @@
 
 use std::time::{Duration, Instant};
 
-use php_hash::{Output, hash};
-use php_value::{PhpArray, Value, error_handler};
-use predis::command::Command;
-use predis::connection::{
+use php2rs_compatibility_tools::hash::{Output, hash};
+use php2rs_compatibility_tools::value::{PhpArray, Value, error_handler};
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::connection::{
     CompositeStreamConnection, Connection as _, Factory, FactoryInterface as _, StreamConnection,
 };
-use predis::protocol::{MAX_BULK, MAX_DEPTH};
-use predis::{Exception, ExceptionClass, Parameters, Response, SharedNode};
+use php2rs_predis_predis::protocol::{MAX_BULK, MAX_DEPTH};
+use php2rs_predis_predis::{Exception, ExceptionClass, Parameters, Response, SharedNode};
 use rcgen::{
     BasicConstraints, CertificateParams, DistinguishedName, ExtendedKeyUsagePurpose, IsCa,
     KeyUsagePurpose, date_time_ymd,
@@ -272,7 +272,6 @@ fn refuses_the_options_that_rustls_does_not_have(
         "ciphers",
         "security_level",
         "verify_depth",
-        "min_proto_version",
         "capture_peer_cert"
     )]
     option: &str,
@@ -285,6 +284,37 @@ fn refuses_the_options_that_rustls_does_not_have(
         &format!("The SSL context option `{option}` is not supported"),
     );
     assert!(!connection.is_connected());
+}
+
+/// As recorded with PHP 8.3 against servers that have one version only.
+#[rstest]
+#[case::min_1_3(&[("min_proto_version", 64)], true)]
+#[case::max_1_2(&[("max_proto_version", 32)], true)]
+#[case::min_1_2(&[("min_proto_version", 32)], true)]
+#[case::min_above_max(&[("min_proto_version", 64), ("max_proto_version", 32)], true)]
+#[case::max_1_1(&[("max_proto_version", 16)], false)]
+fn limits_the_versions_of_tls(#[case] limits: &[(&str, i64)], #[case] expected: bool) {
+    let certificate = Certificate::new(&format!("limits-{limits:?}"), &[NAME], IsCa::NoCa);
+    let server = TestServer::new("+PONG\r\n", Then::Waits, Some(&certificate));
+    let mut ssl = vec![
+        ("verify_peer", false.into()),
+        ("verify_peer_name", false.into()),
+    ];
+    ssl.extend(
+        limits
+            .iter()
+            .map(|(name, limit)| (*name, Value::Int(*limit))),
+    );
+    let connection = tls(&server, &ssl);
+    if expected {
+        assert_eq!("PONG", pong(&connection));
+        return;
+    }
+    assert_throws(
+        connection.connect(),
+        ExceptionClass::NotSupported,
+        "have to allow TLS 1.2 or 1.3",
+    );
 }
 
 /// PHP reads the first as 0 and asks for the memory of the others.

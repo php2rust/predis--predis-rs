@@ -2,13 +2,13 @@
 //!
 //! Upstream: predis/predis tests/Predis/Configuration/OptionsTest.php
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
-use predis::command::factory::RawFactory;
-use predis::connection::Factory;
-use predis::options::OptionValue;
-use predis::options::option::Aggregate;
-use predis::{Options, SharedConnection};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::command::factory::RawFactory;
+use php2rs_predis_predis::connection::Factory;
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::options::option::Aggregate;
+use php2rs_predis_predis::{Options, SharedConnection};
 
 use crate::mock_connection::Shared;
 use crate::scripted_connection::MockAggregate;

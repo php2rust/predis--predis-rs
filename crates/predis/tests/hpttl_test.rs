@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/HPTTL_Test.php
 
-use php_value::ops;
+use php2rs_compatibility_tools::value::ops;
 
 use crate::support::{assert_same, list, redis_8, reply, vals};
 

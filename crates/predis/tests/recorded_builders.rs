@@ -4,13 +4,13 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpArray, PhpObject, PhpString, Value, ops};
-use predis::Exception;
-use predis::argument::builder::{Arguments, Kind};
-use predis::argument::schema_fields::{
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Value, ops};
+use php2rs_predis_predis::Exception;
+use php2rs_predis_predis::argument::builder::{Arguments, Kind};
+use php2rs_predis_predis::argument::schema_fields::{
     GeoField, GeoShapeField, NumericField, Sortable, TagField, TextField, VectorField,
 };
-use predis::argument::{search, time_series};
+use php2rs_predis_predis::argument::{search, time_series};
 
 /// The arguments of a call.
 pub struct Given<'a>(pub &'a [Value]);

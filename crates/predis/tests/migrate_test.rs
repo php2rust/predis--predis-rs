@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/MIGRATE_Test.php
 
-use predis::ExceptionClass;
+use php2rs_predis_predis::ExceptionClass;
 
 use crate::support::{assert_throws, redis_8, reply, vals};
 

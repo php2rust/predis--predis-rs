@@ -4,11 +4,11 @@
 
 use std::any::Any;
 
-use php_value::Value;
-use php_value::object::StdClass;
-use predis::cluster::{Crc16, HashGenerator, SharedHashGenerator};
-use predis::options::OptionValue;
-use predis::{ExceptionClass, Options};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_predis_predis::cluster::{Crc16, HashGenerator, SharedHashGenerator};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::{ExceptionClass, Options};
 
 use crate::mock_connection::Shared;
 use crate::support::{assert_throws, callable, is_same};

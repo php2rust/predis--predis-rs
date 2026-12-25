@@ -5,8 +5,8 @@
 
 use std::sync::{self, Mutex};
 
-use php_value::iteration::PhpIterator;
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::iteration::PhpIterator;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 use crate::connection::SharedNode;
 use crate::exception::{Exception, ExceptionClass};

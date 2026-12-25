@@ -10,13 +10,15 @@
 use std::any::Any;
 use std::sync::Mutex;
 
-use php_value::{PhpArray, PhpObject, Value};
-use predis::cluster::Crc16;
-use predis::connection::replication::MasterSlaveReplication;
-use predis::connection::{FactoryInterface, Initializer, Node, SharedFactory};
-use predis::options::OptionValue;
-use predis::options::option::Aggregate::{self, Cluster, Replication};
-use predis::{Exception, ExceptionClass, Options, Parameters, SharedConnection, SharedNode};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
+use php2rs_predis_predis::cluster::Crc16;
+use php2rs_predis_predis::connection::replication::MasterSlaveReplication;
+use php2rs_predis_predis::connection::{FactoryInterface, Initializer, Node, SharedFactory};
+use php2rs_predis_predis::options::OptionValue;
+use php2rs_predis_predis::options::option::Aggregate::{self, Cluster, Replication};
+use php2rs_predis_predis::{
+    Exception, ExceptionClass, Options, Parameters, SharedConnection, SharedNode,
+};
 use rstest::rstest;
 
 use crate::mock_connection::Shared;

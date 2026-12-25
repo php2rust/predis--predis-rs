@@ -4,11 +4,11 @@
 
 use std::ptr;
 
-use predis::command::Command;
-use predis::connection::CompositeConnection;
-use predis::protocol::text::CompositeProtocolProcessor;
-use predis::protocol::{ProtocolProcessor as _, RequestSerializer, ResponseReader};
-use predis::{Exception, Response};
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::connection::CompositeConnection;
+use php2rs_predis_predis::protocol::text::CompositeProtocolProcessor;
+use php2rs_predis_predis::protocol::{ProtocolProcessor as _, RequestSerializer, ResponseReader};
+use php2rs_predis_predis::{Exception, Response};
 
 use crate::scripted_connection::ScriptedConnection;
 use crate::support::{assert_same, reply};

@@ -11,10 +11,10 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use php_value::{Value, ops};
-use predis::ExceptionClass;
-use predis::cluster::distributor::{Distributor, NodeHash};
-use predis::cluster::{HashRing, KetamaRing};
+use php2rs_compatibility_tools::value::{Value, ops};
+use php2rs_predis_predis::ExceptionClass;
+use php2rs_predis_predis::cluster::distributor::{Distributor, NodeHash};
+use php2rs_predis_predis::cluster::{HashRing, KetamaRing};
 use rstest::rstest;
 
 use crate::recording::{array, member, recording, text};

@@ -3,8 +3,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Collection/Iterator/ListKeyTest.php
 
-use php_value::Value;
-use predis::collection::iterator::ListKey;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::collection::iterator::ListKey;
 
 use crate::scan_client::ScanClient;
 use crate::support::{assert_same, list};

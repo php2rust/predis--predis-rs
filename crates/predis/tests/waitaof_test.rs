@@ -5,8 +5,8 @@
 
 use std::sync::MutexGuard;
 
-use php_value::{PhpArray, Value};
-use predis::{Client, Command};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::{Client, Command};
 use rstest::{fixture, rstest};
 
 use crate::support::{assert_arguments, assert_same, redis_8, reply, vals};

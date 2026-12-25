@@ -15,7 +15,7 @@ pub mod traits;
 
 use std::fmt::Write as _;
 
-use php_value::{Key, PhpArray, PhpString, Value, php_array};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, php_array};
 use sha1::{Digest as _, Sha1};
 
 pub use self::modules::MODULES;

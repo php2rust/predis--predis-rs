@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/OBJECT_Test.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::support::{redis_8, reply, vals};
 

@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/RawFactoryTest.php
 
-use predis::command::factory::{Factory as _, RawFactory};
+use php2rs_predis_predis::command::factory::{Factory as _, RawFactory};
 use rstest::rstest;
 
 use crate::support::{assert_arguments, vals};

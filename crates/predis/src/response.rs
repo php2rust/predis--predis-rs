@@ -7,7 +7,7 @@ pub mod iterator;
 
 use std::fmt;
 
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 /// `Predis\Response\Status`: a status reply such as `OK`. Upstream keeps
 /// one object for `OK` and one for `QUEUED` (`Status::get()`), so `===`

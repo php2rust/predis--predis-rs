@@ -4,9 +4,11 @@
 
 use std::cell::RefCell;
 
-use php_value::Value;
-use predis::command::container::Container;
-use predis::{Client, ClientInterface, Command, Exception, Options, Response, SharedConnection};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::command::container::Container;
+use php2rs_predis_predis::{
+    Client, ClientInterface, Command, Exception, Options, Response, SharedConnection,
+};
 
 use crate::support::{assert_same, list, vals};
 

@@ -2,11 +2,11 @@
 //!
 //! Upstream: predis/predis tests/Predis/Protocol/Text/ProtocolProcessorTest.php
 
-use php_value::Value;
-use predis::command::Command;
-use predis::protocol::ProtocolProcessor as _;
-use predis::protocol::text::ProtocolProcessor;
-use predis::{ExceptionClass, Response};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::protocol::ProtocolProcessor as _;
+use php2rs_predis_predis::protocol::text::ProtocolProcessor;
+use php2rs_predis_predis::{ExceptionClass, Response};
 
 use crate::scripted_connection::ScriptedConnection;
 use crate::support::{assert_same, assert_throws, reply};

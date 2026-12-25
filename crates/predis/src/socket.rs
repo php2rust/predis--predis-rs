@@ -6,8 +6,8 @@
 //! for the process, by address, as PHP keeps them, and each has one user at
 //! a time.
 //!
-//! The module is to move to `php2rust-value` with the sockets of
-//! php2rust-http-stream; it has nothing of Redis.
+//! The module is to move to `php2rs-compatibility-tools` with the sockets of
+//! the HTTP stream port; it has nothing of Redis.
 //!
 //! Upstream: none
 
@@ -22,7 +22,7 @@ use std::sync::{self, LazyLock, Mutex, MutexGuard};
 use std::thread::{self, ThreadId};
 use std::time::{Duration, Instant};
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use socket2::{Domain, Protocol, SockAddr, SockRef, Socket as RawSocket, Type};
 
 pub use self::tls::Refused;

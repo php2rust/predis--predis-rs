@@ -9,7 +9,7 @@ mod chain;
 use std::any::Any;
 use std::{fmt, sync};
 
-use php_value::{Key, PhpArray, PhpString, Value, ops};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops};
 
 pub use self::chain::ProcessorChain;
 use crate::command::Command;

@@ -2,9 +2,9 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/Search/FTPROFILE_Test.php
 
-use php_value::Value;
-use predis::argument::schema_fields::TextField;
-use predis::argument::search::ProfileArguments;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::argument::schema_fields::TextField;
+use php2rs_predis_predis::argument::search::ProfileArguments;
 use rstest::rstest;
 
 use crate::support::{list, redis_8, reply};

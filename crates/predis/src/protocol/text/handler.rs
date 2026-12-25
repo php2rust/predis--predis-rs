@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use php_value::{PhpArray, Value, numeric};
+use php2rs_compatibility_tools::value::{PhpArray, Value, numeric};
 
 use crate::connection::CompositeConnection;
 use crate::exception::{Exception, ExceptionClass};

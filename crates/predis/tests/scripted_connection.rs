@@ -6,14 +6,14 @@
 use std::collections::VecDeque;
 use std::sync::{Mutex, Weak};
 
-use php_value::{PhpArray, Value};
-use predis::command::Command;
-use predis::connection::{
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::connection::{
     AggregateConnection, CompositeConnection, Connection, NodeConnection, Resource, SharedNode,
 };
-use predis::parameters::Parameters;
-use predis::protocol::{ProtocolProcessor, SharedProtocol, text};
-use predis::{Exception, Response};
+use php2rs_predis_predis::parameters::Parameters;
+use php2rs_predis_predis::protocol::{ProtocolProcessor, SharedProtocol, text};
+use php2rs_predis_predis::{Exception, Response};
 
 use crate::mock_connection::Shared;
 

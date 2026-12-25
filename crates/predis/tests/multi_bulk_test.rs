@@ -4,12 +4,12 @@
 
 use std::sync::MutexGuard;
 
-use php_value::Value;
-use php_value::iteration::{Foreach, Keys};
-use predis::connection::CompositeStreamConnection;
-use predis::protocol::text::ProtocolProcessor;
-use predis::response::iterator::MultiBulk;
-use predis::{Client, Options};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::iteration::{Foreach, Keys};
+use php2rs_predis_predis::connection::CompositeStreamConnection;
+use php2rs_predis_predis::protocol::text::ProtocolProcessor;
+use php2rs_predis_predis::response::iterator::MultiBulk;
+use php2rs_predis_predis::{Client, Options};
 
 use crate::mock_connection::Shared;
 use crate::support::{assert_same, node_parameters, reply, vals};

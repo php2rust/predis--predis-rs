@@ -7,7 +7,7 @@
 
 #![expect(clippy::doc_markdown, reason = "the upstream paths are not code")]
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::traits::{self, Arguments};
 use super::{filters, modules, replies};

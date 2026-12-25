@@ -4,8 +4,10 @@
 //!
 //! Upstream: predis/predis src/Command/Traits/Aggregate.php src/Command/Traits/BitByte.php src/Command/Traits/BloomFilters/BucketSize.php src/Command/Traits/BloomFilters/Capacity.php src/Command/Traits/BloomFilters/Error.php src/Command/Traits/BloomFilters/Expansion.php src/Command/Traits/BloomFilters/Items.php src/Command/Traits/BloomFilters/MaxIterations.php src/Command/Traits/BloomFilters/NoCreate.php src/Command/Traits/By/ByArgument.php src/Command/Traits/By/ByLexByScore.php src/Command/Traits/By/GeoBy.php src/Command/Traits/Count.php src/Command/Traits/DB.php src/Command/Traits/Expire/ExpireOptions.php src/Command/Traits/From/GeoFrom.php src/Command/Traits/Get/Get.php src/Command/Traits/Json/Indent.php src/Command/Traits/Json/Newline.php src/Command/Traits/Json/NxXxArgument.php src/Command/Traits/Json/Space.php src/Command/Traits/Keys.php src/Command/Traits/LeftRight.php src/Command/Traits/Limit/Limit.php src/Command/Traits/Limit/LimitObject.php src/Command/Traits/MinMaxModifier.php src/Command/Traits/Replace.php src/Command/Traits/Rev.php src/Command/Traits/Sorting.php src/Command/Traits/Storedist.php src/Command/Traits/Timeout.php src/Command/Traits/To/ServerTo.php src/Command/Traits/Weights.php src/Command/Traits/With/WithCoord.php src/Command/Traits/With/WithDist.php src/Command/Traits/With/WithHash.php src/Command/Traits/With/WithScores.php src/Command/Traits/With/WithValues.php
 
-use php_value::functions::strtoupper;
-use php_value::{Key, PhpArray, PhpString, Value, numeric, object, ops, php_array};
+use php2rs_compatibility_tools::value::functions::strtoupper;
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpString, Value, numeric, object, ops, php_array,
+};
 
 use crate::argument;
 use crate::exception::{Exception, ExceptionClass};

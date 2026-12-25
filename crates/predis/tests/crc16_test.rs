@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Cluster/Hash/CRC16Test.php
 
-use php_value::Value;
-use predis::cluster::{Crc16, HashGenerator as _};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::cluster::{Crc16, HashGenerator as _};
 
 #[test]
 fn testHashGeneration() {

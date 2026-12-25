@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/Container/CLUSTER_Test.php
 
-use predis::command::container::Container;
+use php2rs_predis_predis::command::container::Container;
 
 use crate::abstract_container_test::MockClient;
 

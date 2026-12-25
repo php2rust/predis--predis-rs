@@ -7,7 +7,7 @@
 //!
 //! Upstream: predis/predis src/Command/Argument/Search/SchemaFields/AbstractField.php src/Command/Argument/Search/SchemaFields/FieldInterface.php src/Command/Argument/Search/SchemaFields/GeoField.php src/Command/Argument/Search/SchemaFields/GeoShapeField.php src/Command/Argument/Search/SchemaFields/NumericField.php src/Command/Argument/Search/SchemaFields/TagField.php src/Command/Argument/Search/SchemaFields/TextField.php src/Command/Argument/Search/SchemaFields/VectorField.php
 
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use super::ARRAYABLE;
 use crate::php::{count, push, push_all};

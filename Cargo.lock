@@ -425,14 +425,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "php2rust-hash"
+name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#4ed4b88639350dcd55c8473d329a617b38f2737e"
 dependencies = [
  "crc32fast",
+ "getrandom 0.4.4",
  "hmac",
+ "jiff",
  "md-5",
- "php2rust-value",
  "sha1",
  "sha2",
  "subtle",
@@ -440,12 +441,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "php2rust-value"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+name = "php2rs-predis-predis"
+version = "0.1.0+2.4.1"
 dependencies = [
- "getrandom 0.4.4",
- "jiff",
+ "crc32fast",
+ "md-5",
+ "php2rs-compatibility-tools",
+ "rcgen",
+ "rstest",
+ "rustls",
+ "rustls-native-certs",
+ "sha1",
+ "socket2",
+ "x509-parser",
 ]
 
 [[package]]
@@ -473,17 +481,7 @@ checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
 name = "predis"
 version = "0.1.0"
 dependencies = [
- "crc32fast",
- "md-5",
- "php2rust-hash",
- "php2rust-value",
- "rcgen",
- "rstest",
- "rustls",
- "rustls-native-certs",
- "sha1",
- "socket2",
- "x509-parser",
+ "php2rs-predis-predis",
 ]
 
 [[package]]

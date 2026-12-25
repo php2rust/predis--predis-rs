@@ -14,7 +14,7 @@ pub mod slot_map;
 use std::any::Any;
 use std::fmt;
 
-use php_value::{Value, ops};
+use php2rs_compatibility_tools::value::{Value, ops};
 
 use self::distributor::Node;
 pub use self::distributor::{Distributor, HashRing, KetamaRing};

@@ -5,7 +5,7 @@
 use std::thread;
 use std::time::Duration;
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use crate::support::{Server, list, reply, server};
 

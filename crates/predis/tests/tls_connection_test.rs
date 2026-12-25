@@ -5,8 +5,8 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpArray, Value, error_handler};
-use predis::{Client, ExceptionClass};
+use php2rs_compatibility_tools::value::{PhpArray, Value, error_handler};
+use php2rs_predis_predis::{Client, ExceptionClass};
 use rstest::rstest;
 
 use crate::support::{address, assert_same, assert_throws, assoc, reply, vals};

@@ -5,7 +5,7 @@
 use std::thread;
 use std::time::Duration;
 
-use php_value::{Value, ops};
+use php2rs_compatibility_tools::value::{Value, ops};
 
 use crate::support::{assert_same, redis_8, reply, vals};
 

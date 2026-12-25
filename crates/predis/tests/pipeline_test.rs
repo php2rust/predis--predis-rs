@@ -4,10 +4,10 @@
 
 use std::ptr;
 
-use php_value::{PhpArray, PhpObject, Value};
-use predis::pipeline::Pipeline;
-use predis::response::Error;
-use predis::{Client, Command, Exception, ExceptionClass, Options, Response, Status};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
+use php2rs_predis_predis::pipeline::Pipeline;
+use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::{Client, Command, Exception, ExceptionClass, Options, Response, Status};
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
 use crate::support::{assoc, client, client_with, reply, vals};

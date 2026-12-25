@@ -4,11 +4,11 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
-use predis::connection::{Factory, FactoryInterface, Initializer};
-use predis::protocol::text::ProtocolProcessor;
-use predis::{Exception, ExceptionClass, Parameters, SharedNode, VERSION};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::connection::{Factory, FactoryInterface, Initializer};
+use php2rs_predis_predis::protocol::text::ProtocolProcessor;
+use php2rs_predis_predis::{Exception, ExceptionClass, Parameters, SharedNode, VERSION};
 use rstest::rstest;
 
 use crate::mock_connection::Shared;

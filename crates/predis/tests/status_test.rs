@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Response/StatusTest.php
 
-use predis::{Response, Status};
+use php2rs_predis_predis::{Response, Status};
 
 #[test]
 fn testStatusResponse() {

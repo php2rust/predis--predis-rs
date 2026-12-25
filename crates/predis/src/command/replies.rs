@@ -12,9 +12,9 @@
     reason = "the functions have the signature of the command table"
 )]
 
-use php_value::compare::loose_equals;
-use php_value::functions::{strtolower, strtoupper};
-use php_value::{Key, PhpArray, PhpString, Value, numeric, ops, php_array};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::functions::{strtolower, strtoupper};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, numeric, ops, php_array};
 
 use super::traits;
 use crate::exception::Exception;

@@ -19,14 +19,22 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client with its connections (TCP, Unix sockets, TLS with [rustls](https://crates.io/crates/rustls)) and text protocol, of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines (plain, atomic and fire-and-forget), `MULTI`/`EXEC` transactions with check-and-set and retries, the Pub/Sub consumer and its dispatcher loop, the `MONITOR` consumer, the iterators of `SCAN`, `SSCAN`, `ZSCAN`, `HSCAN` and `LRANGE`, the key prefix and replies, and the hash rings and slot maps of a sharded client. All of Predis is ported in steps; the session handler is not ported yet. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [predis/predis](https://github.com/predis/predis) v2.4.1, the PHP Redis client: its command classes with their argument builders, the command factories, processors and containers, and the client with its connections (TCP, Unix sockets, TLS with [rustls](https://crates.io/crates/rustls)) and text protocol, of one server, of a redis-cluster, or of a master and its replicas (listed, or found through Redis Sentinel), its parameters and options, pipelines (plain, atomic, fire-and-forget and error-proof), `MULTI`/`EXEC` transactions with check-and-set and retries, the Pub/Sub consumer and its dispatcher loop, the `MONITOR` consumer, the iterators of `SCAN`, `SSCAN`, `ZSCAN`, `HSCAN` and `LRANGE`, the key prefix and replies, and the hash rings and slot maps of a sharded client. The session handler is ported too. The classes that need a C extension of PHP are not. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+
+## Crate
+
+The crate is `php2rs-predis-predis` ([README](crates/predis/README.md)).
+The old name `predis` still works: `old-name/` forwards to it.
+[port.md](crates/predis/docs/port.md) shows what is ported, with an example,
+and [differences.md](crates/predis/docs/differences.md) lists every known
+difference from PHP. Nothing is published on crates.io.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 3,520 | 3,351 | 94 | 75 |
-| **Total** | 3,520 | 3,351 | 94 | 75 |
+| predis/predis | 3,520 | 3,353 | 167 | 0 |
+| **Total** | 3,520 | 3,353 | 167 | 0 |
 
 ## Recorded tests
 
@@ -46,7 +54,7 @@ php oracle/recorders/command_tests.php Redis/Json > crates/predis/tests/data/com
 `Argument/TimeSeries` `argument_time_series.json`,
 `Strategy/ContainerCommands` `strategy.json`, and each module's directory the
 file of its name. `oracle/recorders/php_functions.php` records the PHP
-functions that the command classes use, to compare `php2rust-value`'s with.
+functions that the command classes use, to compare `php2rs-compatibility-tools`'s with.
 
 The command tests that need a Redis server are recorded too:
 `oracle/recorders/connected_tests.php` runs them in PHP against a server and
@@ -79,57 +87,6 @@ connections. `oracle/recorders/connection_errors.php` records what PHP says of
 a server that is not there, does not answer, or has a TLS certificate that is
 refused, for `crates/predis/tests/connection_errors_test.rs`. The certificates
 are made for each run.
-
-## Differences from Predis
-
-- The connections that need an extension of PHP (phpiredis, Relay, Webdis) are
-  not ported: naming one gives a `NotSupportedException`, and the scheme
-  `http` is unknown.
-- A reply has limits, after which there is a `ProtocolException`: 512 MiB for
-  a string, 2^32 - 1 elements for an array, and 128 arrays in one another. PHP
-  has none, and reads a length that is not a number as 0.
-- TLS is version 1.2 or 1.3. The options of `ssl` that are not ported
-  (`capath`, `ciphers`, `security_level`, `verify_depth`,
-  `min_proto_version`, `max_proto_version`, the capture of certificates) are
-  refused with a `NotSupportedException`. A persistent stream whose TLS fails
-  is closed; PHP keeps it. A certificate of X.509 version 1 (one made without
-  extensions) is refused, as php2rust-http-stream refuses it; PHP with OpenSSL
-  accepts it. The TLS code moves to the crate that
-  php2rust-compatibility-tools shares, once that has it.
-- The option `commands` knows the names of Predis' command classes only; a
-  class of your own is given as `OptionValue::Definitions`.
-- `Pipeline\ConnectionErrorProof` and the Relay pipeline and transaction are
-  not ported. A pipeline, a transaction and a consumer borrow their client,
-  and a transaction or a pipeline is filled by a closure given to
-  `execute_with()` (`$tx->execute($callable)`).
-- `AbortedMultiExecException::getTransaction()` is not ported: the
-  exception does not hold the transaction that borrowed the client.
-- `Client::getIterator()` is `Client::clients()`, a list of the node id and
-  its client.
-
-- The methods of an argument builder take the builder and give it back, and
-  the constructor arguments of a schema field are methods (`.alias()`,
-  `.sortable()`), so PHP's defaults are left out instead of passed.
-- `AggregateArguments::sort_by` has no call without arguments: upstream's
-  `sortBy()` then sends `MAX` with `null`.
-- The classes of commands are values (`command::Definition`) with functions
-  for `setArguments()` and `parseResponse()`; the script and the number of
-  keys of a script command are constants of its class.
-- The containers of `Client` are a method, `client.container("acl")` for
-  `$client->acl`.
-- A distributor gives its hash itself (`HashGenerator`), not through
-  `getHashGenerator()`, and its nodes are compared by value.
-- A `SlotMap` is iterated as its `to_array()`.
-- A `ProcessorChain` has no gaps: an index after its end adds at the end.
-- A missing argument reads as `null` as in PHP, but without PHP's
-  "Undefined array key" warning.
-- `Command::set_arguments` and `Command::parse_response` return the
-  exception that PHP throws, a `TypeError` too.
-- `HSCAN` looks for `NOVALUES` in the arguments that the command has, not
-  in a copy of those given to `setArguments()`, so it also finds one given
-  to `setRawArguments()`.
-- The exception of a `toArray()` method that the caller writes for an
-  argument object of their own arrives as an `Error` with its message.
 
 ## Checks
 

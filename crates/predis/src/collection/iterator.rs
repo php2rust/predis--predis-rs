@@ -11,8 +11,8 @@
 
 use std::fmt;
 
-use php_value::filter::{self, FILTER_VALIDATE_INT};
-use php_value::{Key, PhpArray, Value, ops};
+use php2rs_compatibility_tools::value::filter::{self, FILTER_VALIDATE_INT};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 
 use crate::client::ClientInterface;
 use crate::exception::{Exception, ExceptionClass};

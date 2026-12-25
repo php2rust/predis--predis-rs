@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/EXISTS_Test.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::commands::{command_id, filtered, parsed, raw_arguments};
 use crate::support::{assert_arguments, assert_same, client, reply, vals};

@@ -11,9 +11,9 @@
 use std::cell::Cell;
 use std::fmt;
 
-use php_value::{Key, PhpArray, Value, ops};
-use predis::cluster::{SimpleSlotMap, SlotMap};
-use predis::{Exception, ExceptionClass};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
+use php2rs_predis_predis::cluster::{SimpleSlotMap, SlotMap};
+use php2rs_predis_predis::{Exception, ExceptionClass};
 use rstest::rstest;
 
 use crate::recording::{array, member, recording, text};

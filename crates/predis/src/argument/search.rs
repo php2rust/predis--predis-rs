@@ -2,7 +2,7 @@
 //!
 //! Upstream: predis/predis src/Command/Argument/Search/AggregateArguments.php src/Command/Argument/Search/AlterArguments.php src/Command/Argument/Search/CommonArguments.php src/Command/Argument/Search/CreateArguments.php src/Command/Argument/Search/CursorArguments.php src/Command/Argument/Search/DropArguments.php src/Command/Argument/Search/ExplainArguments.php src/Command/Argument/Search/ProfileArguments.php src/Command/Argument/Search/SearchArguments.php src/Command/Argument/Search/SpellcheckArguments.php src/Command/Argument/Search/SugAddArguments.php src/Command/Argument/Search/SugGetArguments.php src/Command/Argument/Search/SynUpdateArguments.php
 
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use super::builder::{Arguments, Kind, kinds};
 use crate::exception::{Exception, ExceptionClass};

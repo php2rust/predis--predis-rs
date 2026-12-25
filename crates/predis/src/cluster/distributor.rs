@@ -13,7 +13,7 @@ use std::marker::PhantomData;
 use std::sync::OnceLock;
 
 use md5::{Digest as _, Md5};
-use php_value::numeric;
+use php2rs_compatibility_tools::value::numeric;
 
 use crate::cluster::hash::HashGenerator;
 use crate::exception::{Exception, ExceptionClass};

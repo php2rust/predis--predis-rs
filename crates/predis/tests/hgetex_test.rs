@@ -2,8 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Command/Redis/HGETEX_Test.php
 
-use php_value::{Key, Value, ops};
-use predis::Client;
+use php2rs_compatibility_tools::value::{Key, Value, ops};
+use php2rs_predis_predis::Client;
 
 use crate::support::{assoc, list, redis_8, reply, vals};
 

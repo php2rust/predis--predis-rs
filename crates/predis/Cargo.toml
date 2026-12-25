@@ -1,17 +1,23 @@
 [package]
-name = "predis"
-version = "0.1.0"
+name = "php2rs-predis-predis"
+# This crate's own version, then the version of predis/predis it ports.
+version = "0.1.0+2.4.1"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
+description = "Port of predis/predis to Rust, with the behaviour of the PHP package"
+repository = "https://github.com/php2rust/predis--predis-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "redis", "predis", "client"]
+include = ["/src", "/docs", "/README.md", "/LICENSE*"]
 autotests = false
-description = "Port of predis/predis: the client, its parameters and options, the key prefix, replies, its commands and its connections"
 
 [dependencies]
 crc32fast = "1.5.0"
 md-5 = "0.11.0"
-php-hash = { workspace = true }
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true }
 rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-native-certs = "0.8.5"
 sha1 = "0.11.0"

@@ -1,6 +1,6 @@
 # predis/predis at 07105e050622ed80bd60808367ced9e379f31530: upstream file	classes	code lines	status	rust files
-autoload.php	-	2	pending	
-src/Autoloader.php	Autoloader	27	pending	
+autoload.php	-	2	n/a: loads PHP classes; Cargo does this	
+src/Autoloader.php	Autoloader	27	n/a: loads PHP classes; Cargo does this	
 src/Client.php	Client	298	ported	crates/predis/src/client.rs
 src/ClientConfiguration.php	ClientConfiguration	20	ported	crates/predis/src/command/modules.rs
 src/ClientContextInterface.php	ClientContextInterface	41	ported	crates/predis/src/client.rs
@@ -13,7 +13,7 @@ src/Cluster/Distributor/HashRing.php	HashRing	139	ported	crates/predis/src/clust
 src/Cluster/Distributor/KetamaRing.php	KetamaRing	30	ported	crates/predis/src/cluster/distributor.rs
 src/Cluster/Hash/CRC16.php	CRC16	49	ported	crates/predis/src/cluster/hash.rs
 src/Cluster/Hash/HashGeneratorInterface.php	HashGeneratorInterface	5	ported	crates/predis/src/cluster/hash.rs
-src/Cluster/Hash/PhpiredisCRC16.php	PhpiredisCRC16	17	pending	
+src/Cluster/Hash/PhpiredisCRC16.php	PhpiredisCRC16	17	n/a: needs the phpiredis C extension	
 src/Cluster/NullSlotRange.php	NullSlotRange	16	ported	crates/predis/src/cluster/slot_map.rs
 src/Cluster/PredisStrategy.php	PredisStrategy	37	ported	crates/predis/src/cluster.rs
 src/Cluster/RedisStrategy.php	RedisStrategy	23	ported	crates/predis/src/cluster.rs
@@ -74,7 +74,7 @@ src/Command/Command.php	Command	58	ported	crates/predis/src/command.rs
 src/Command/CommandInterface.php	CommandInterface	12	ported	crates/predis/src/command.rs
 src/Command/Factory.php	Factory	56	ported	crates/predis/src/command/factory.rs
 src/Command/FactoryInterface.php	FactoryInterface	6	ported	crates/predis/src/command/factory.rs
-src/Command/PrefixableCommandInterface.php	PrefixableCommandInterface	5	pending	
+src/Command/PrefixableCommandInterface.php	PrefixableCommandInterface	5	n/a: an interface for command classes of the application; no command of Predis implements it	
 src/Command/Processor/KeyPrefixProcessor.php	KeyPrefixProcessor	424	ported	crates/predis/src/processor.rs
 src/Command/Processor/ProcessorChain.php	ProcessorChain	71	ported	crates/predis/src/processor/chain.rs
 src/Command/Processor/ProcessorInterface.php	ProcessorInterface	6	ported	crates/predis/src/processor.rs
@@ -498,23 +498,23 @@ src/Connection/FactoryInterface.php	FactoryInterface	7	ported	crates/predis/src/
 src/Connection/NodeConnectionInterface.php	NodeConnectionInterface	10	ported	crates/predis/src/connection.rs
 src/Connection/Parameters.php	Parameters	104	ported	crates/predis/src/parameters.rs
 src/Connection/ParametersInterface.php	ParametersInterface	8	ported	crates/predis/src/parameters.rs
-src/Connection/PhpiredisSocketConnection.php	PhpiredisSocketConnection	235	pending	
-src/Connection/PhpiredisStreamConnection.php	PhpiredisStreamConnection	135	pending	
-src/Connection/RelayConnection.php	RelayConnection	179	pending	
-src/Connection/RelayMethods.php	RelayMethods	48	pending	
+src/Connection/PhpiredisSocketConnection.php	PhpiredisSocketConnection	235	n/a: needs the phpiredis C extension	
+src/Connection/PhpiredisStreamConnection.php	PhpiredisStreamConnection	135	n/a: needs the phpiredis C extension	
+src/Connection/RelayConnection.php	RelayConnection	179	n/a: needs the relay C extension	
+src/Connection/RelayMethods.php	RelayMethods	48	n/a: needs the relay C extension	
 src/Connection/Replication/MasterSlaveReplication.php	MasterSlaveReplication	298	ported	crates/predis/src/connection/replication/master_slave.rs
 src/Connection/Replication/ReplicationInterface.php	ReplicationInterface	11	ported	crates/predis/src/connection.rs
 src/Connection/Replication/SentinelReplication.php	SentinelReplication	406	ported	crates/predis/src/connection/replication/sentinel.rs
 src/Connection/StreamConnection.php	StreamConnection	236	ported	crates/predis/src/connection/stream.rs
-src/Connection/WebdisConnection.php	WebdisConnection	185	pending	
+src/Connection/WebdisConnection.php	WebdisConnection	185	n/a: needs the phpiredis C extension; deprecated upstream	
 src/Monitor/Consumer.php	Consumer	94	ported	crates/predis/src/monitor.rs
 src/NotSupportedException.php	NotSupportedException	4	ported	crates/predis/src/exception.rs
 src/Pipeline/Atomic.php	Atomic	74	ported	crates/predis/src/pipeline.rs
-src/Pipeline/ConnectionErrorProof.php	ConnectionErrorProof	81	pending	
+src/Pipeline/ConnectionErrorProof.php	ConnectionErrorProof	81	ported	crates/predis/src/pipeline/connection_error_proof.rs
 src/Pipeline/FireAndForget.php	FireAndForget	14	ported	crates/predis/src/pipeline.rs
 src/Pipeline/Pipeline.php	Pipeline	119	ported	crates/predis/src/pipeline.rs
-src/Pipeline/RelayAtomic.php	RelayAtomic	41	pending	
-src/Pipeline/RelayPipeline.php	RelayPipeline	42	pending	
+src/Pipeline/RelayAtomic.php	RelayAtomic	41	n/a: needs the relay C extension	
+src/Pipeline/RelayPipeline.php	RelayPipeline	42	n/a: needs the relay C extension	
 src/PredisException.php	PredisException	5	ported	crates/predis/src/exception.rs
 src/Protocol/ProtocolException.php	ProtocolException	5	ported	crates/predis/src/exception.rs
 src/Protocol/ProtocolProcessorInterface.php	ProtocolProcessorInterface	8	ported	crates/predis/src/protocol.rs
@@ -534,7 +534,7 @@ src/Protocol/Text/ResponseReader.php	ResponseReader	52	ported	crates/predis/src/
 src/PubSub/AbstractConsumer.php	AbstractConsumer	103	ported	crates/predis/src/pub_sub.rs
 src/PubSub/Consumer.php	Consumer	90	ported	crates/predis/src/pub_sub.rs
 src/PubSub/DispatcherLoop.php	DispatcherLoop	85	ported	crates/predis/src/pub_sub.rs
-src/PubSub/RelayConsumer.php	RelayConsumer	59	pending	
+src/PubSub/RelayConsumer.php	RelayConsumer	59	n/a: needs the relay C extension	
 src/Replication/MissingMasterException.php	MissingMasterException	5	ported	crates/predis/src/exception.rs crates/predis/src/replication.rs
 src/Replication/ReplicationStrategy.php	ReplicationStrategy	183	ported	crates/predis/src/replication.rs
 src/Replication/RoleException.php	RoleException	5	ported	crates/predis/src/exception.rs crates/predis/src/replication.rs
@@ -546,7 +546,7 @@ src/Response/Iterator/MultiBulkTuple.php	MultiBulkTuple	45	ported	crates/predis/
 src/Response/ResponseInterface.php	ResponseInterface	4	ported	crates/predis/src/response.rs
 src/Response/ServerException.php	ServerException	14	ported	crates/predis/src/exception.rs
 src/Response/Status.php	Status	32	ported	crates/predis/src/response.rs
-src/Session/Handler.php	Handler	65	pending	
+src/Session/Handler.php	Handler	65	ported	crates/predis/src/session.rs
 src/Transaction/AbortedMultiExecException.php	AbortedMultiExecException	15	ported	crates/predis/src/transaction/multi_exec.rs
 src/Transaction/MultiExec.php	MultiExec	283	ported	crates/predis/src/transaction/multi_exec.rs
 src/Transaction/MultiExecState.php	MultiExecState	66	ported	crates/predis/src/transaction/state.rs

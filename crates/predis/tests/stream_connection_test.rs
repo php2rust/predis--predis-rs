@@ -8,13 +8,13 @@ use std::net::TcpListener;
 use std::sync::MutexGuard;
 use std::thread;
 
-use php_value::{Key, PhpArray, Value};
-use predis::command::factory::{Factory as _, RedisFactory};
-use predis::command::{Command, Definition};
-use predis::connection::{CompositeStreamConnection, Resource, StreamConnection};
-use predis::protocol::text::ProtocolProcessor;
-use predis::response::iterator::MultiBulk;
-use predis::{Exception, ExceptionClass, Parameters, Response, SharedNode, VERSION};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::command::factory::{Factory as _, RedisFactory};
+use php2rs_predis_predis::command::{Command, Definition};
+use php2rs_predis_predis::connection::{CompositeStreamConnection, Resource, StreamConnection};
+use php2rs_predis_predis::protocol::text::ProtocolProcessor;
+use php2rs_predis_predis::response::iterator::MultiBulk;
+use php2rs_predis_predis::{Exception, ExceptionClass, Parameters, Response, SharedNode, VERSION};
 use rstest::rstest;
 
 use self::Class::{Composite, Stream};

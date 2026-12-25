@@ -6,7 +6,7 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::{fmt, sync};
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::{Command, Definition};
 use crate::exception::{Exception, ExceptionClass};

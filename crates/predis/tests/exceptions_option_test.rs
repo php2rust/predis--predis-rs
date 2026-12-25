@@ -2,10 +2,10 @@
 //!
 //! Upstream: predis/predis tests/Predis/Configuration/Option/ExceptionsTest.php
 
-use php_value::Value;
-use php_value::object::StdClass;
-use predis::Options;
-use predis::options::OptionValue;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_predis_predis::Options;
+use php2rs_predis_predis::options::OptionValue;
 use rstest::rstest;
 
 #[test]

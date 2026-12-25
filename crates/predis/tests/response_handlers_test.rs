@@ -2,12 +2,12 @@
 //!
 //! Upstream: predis/predis tests/Predis/Protocol/Text/Handler/BulkResponseTest.php tests/Predis/Protocol/Text/Handler/ErrorResponseTest.php tests/Predis/Protocol/Text/Handler/IntegerResponseTest.php tests/Predis/Protocol/Text/Handler/MultiBulkResponseTest.php tests/Predis/Protocol/Text/Handler/StatusResponseTest.php tests/Predis/Protocol/Text/Handler/StreamableMultiBulkResponseTest.php
 
-use php_value::Value;
-use predis::protocol::text::handler::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::protocol::text::handler::{
     BulkResponse, ErrorResponse, IntegerResponse, MultiBulkResponse, ResponseHandler,
     StatusResponse, StreamableMultiBulkResponse,
 };
-use predis::{ExceptionClass, Response};
+use php2rs_predis_predis::{ExceptionClass, Response};
 use rstest::rstest;
 
 use crate::scripted_connection::ScriptedConnection;

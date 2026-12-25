@@ -7,14 +7,14 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::sync::{Arc, Mutex, Weak};
 
-use php_value::{Key, PhpArray, Value, ops};
-use predis::command::Command;
-use predis::connection::{
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::connection::{
     Connection, FactoryInterface, Initializer, NodeConnection, Resource, SharedNode,
 };
-use predis::parameters::Parameters;
-use predis::response::Error;
-use predis::{Exception, ExceptionClass, Response, Status};
+use php2rs_predis_predis::parameters::Parameters;
+use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::{Exception, ExceptionClass, Response, Status};
 
 use crate::recording::{array, decoded, member, text};
 

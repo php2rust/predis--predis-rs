@@ -10,14 +10,14 @@ use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, Weak};
 
-use php_value::Value;
-use predis::command::Command;
-use predis::connection::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::connection::{
     AggregateConnection, ClusterConnection, Connection, NodeConnection, ReplicationConnection,
     Resource, Selection, SharedConnection, SharedNode,
 };
-use predis::parameters::Parameters;
-use predis::{Exception, Response};
+use php2rs_predis_predis::parameters::Parameters;
+use php2rs_predis_predis::{Exception, Response};
 
 use crate::mock_connection::Shared;
 
@@ -104,6 +104,15 @@ impl FakeNode {
                 .next()
                 .unwrap_or_else(|| panic!("one executeCommand({}) too many", command.id())))
         })
+    }
+
+    /// `->method('writeRequest')->willReturnCallback(...)`.
+    pub fn on_write(
+        &self,
+        f: impl FnMut(&Command) -> Result<(), Exception> + Send + 'static,
+    ) -> &Self {
+        *self.write.lock().unwrap() = Some(Box::new(f));
+        self
     }
 
     /// `->method('readResponse')->willReturnCallback(...)`.
