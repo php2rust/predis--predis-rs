@@ -559,7 +559,7 @@ fn a_persistent_stream_has_one_request_at_a_time() {
         let parameters = [("port", port.into()), ("persistent", true.into())];
         resource(&Stream.with(&parameters).unwrap())
     };
-    let in_another_request = || thread::scope(|scope| scope.spawn(&open).join().unwrap());
+    let in_another_request = || thread::scope(|scope| scope.spawn(open).join().unwrap());
 
     let first = open();
     let second = in_another_request();
