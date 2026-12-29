@@ -195,7 +195,7 @@ fn replays_what_php_does_on_errors() {
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert_eq!(36, cases.len());
+    assert_eq!(63, cases.len());
 }
 
 fn tls(server: &TestServer, ssl: &[(&str, Value)]) -> SharedNode {
