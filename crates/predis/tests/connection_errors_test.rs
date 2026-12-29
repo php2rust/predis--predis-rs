@@ -23,7 +23,7 @@ use rstest::rstest;
 use crate::mock_connection::json;
 use crate::recording::{array, member, recording, text};
 use crate::support::{assert_throws, assoc};
-use crate::test_server::{Certificate, NAME, Silent, TestServer, Then};
+use crate::test_server::{Certificate, Directory, NAME, Silent, TestServer, Then};
 
 fn ping() -> Command {
     Command::raw("PING", Vec::new())
@@ -79,6 +79,11 @@ fn outcome(
 struct Certificates {
     certificate: Certificate,
     common: Certificate,
+    /// The certificate that the last of a chain of authorities signed.
+    leaf: Certificate,
+    /// The other certificates, whose files the words name.
+    _others: Vec<Certificate>,
+    _directories: Vec<Directory>,
     words: Vec<(String, String)>,
 }
 
@@ -86,9 +91,33 @@ impl Certificates {
     fn new() -> Self {
         let certificate = Certificate::new("certificate", &[NAME], IsCa::ExplicitNoCa);
         let common = Certificate::new("common", &[], IsCa::ExplicitNoCa);
-        let files = [("certificate", &certificate), ("common", &common)];
+        let encrypted = certificate.encrypted("secret");
+        let authorities = (0..3).map(|_| authority(|_| ())).collect();
+        let (leaf, authorities) = Certificate::signed("depth", authorities);
+        let files = [
+            ("certificate", &certificate),
+            ("common", &common),
+            ("encrypted", &encrypted),
+            ("root", &authorities[0]),
+            ("leaf", &leaf),
+        ];
         let files = files.map(|(name, file)| (format!("{{{name}}}"), file.path().to_owned()));
         let mut words = files.to_vec();
+        let mut others = authorities;
+        others.push(encrypted);
+        // The names have the hash of the subject `CN=redis.test`
+        let directories = [
+            ("directory", Some("33580a1e.0")),
+            ("second", Some("33580a1e.1")),
+            ("unhashed", Some("authority.pem")),
+            ("empty", None),
+        ];
+        let mut made = Vec::new();
+        for (name, file) in directories {
+            let directory = certificate.directory(name, file);
+            words.push((format!("{{{name}}}"), directory.path().to_owned()));
+            made.push(directory);
+        }
         for algorithm in ["md5", "sha1", "sha256"] {
             let digest = hash(algorithm.as_bytes(), certificate.der(), Output::Hex).unwrap();
             let digest = digest.to_string_lossy().into_owned();
@@ -97,6 +126,9 @@ impl Certificates {
         Self {
             certificate,
             common,
+            leaf,
+            _others: others,
+            _directories: made,
             words,
         }
     }
@@ -110,6 +142,7 @@ impl Certificates {
         };
         let certificate = match &*text(server, "certificate") {
             "{common}" => &self.common,
+            "{leaf}" => &self.leaf,
             _ => &self.certificate,
         };
         let tls = is_on("tls").then_some(certificate);
@@ -267,14 +300,7 @@ fn pong(connection: &SharedNode) -> String {
 /// What rustls cannot do as OpenSSL does is not left out silently.
 #[rstest]
 fn refuses_the_options_that_rustls_does_not_have(
-    #[values(
-        "capath",
-        "ciphers",
-        "security_level",
-        "verify_depth",
-        "capture_peer_cert"
-    )]
-    option: &str,
+    #[values("ciphers", "security_level")] option: &str,
 ) {
     let server = TestServer::new("", Then::Closes, None);
     let connection = tls(&server, &[(option, "1".into())]);

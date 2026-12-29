@@ -9,6 +9,7 @@ use std::path::PathBuf;
 use std::thread::{self, JoinHandle};
 use std::{env, fs, process};
 
+use pkcs8::{LineEnding, PrivateKeyInfoRef, SecretDocument};
 use rcgen::{CertificateParams, DnType, IsCa, Issuer, KeyPair};
 use rustls::pki_types::pem::PemObject as _;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -91,6 +92,32 @@ impl Certificate {
         self.file.to_str().unwrap()
     }
 
+    /// The certificate with its key encrypted, in a file of its own.
+    pub fn encrypted(&self, passphrase: &str) -> Self {
+        let pem = fs::read_to_string(&self.file).unwrap();
+        let (certificate, key) = pem.split_at(pem.find("-----BEGIN PRIVATE KEY").unwrap());
+        let (_, key) = SecretDocument::from_pem(key).unwrap();
+        let key = PrivateKeyInfoRef::try_from(key.as_bytes()).unwrap();
+        let key = key.encrypt(passphrase).unwrap();
+        let key = key.to_pem("ENCRYPTED PRIVATE KEY", LineEnding::LF).unwrap();
+        let file = self.file.with_extension("encrypted.pem");
+        fs::write(&file, certificate.to_owned() + &key).unwrap();
+        Self {
+            file,
+            chain: self.chain.clone(),
+        }
+    }
+
+    /// A new directory `name` with the certificate in `file`.
+    pub fn directory(&self, name: &str, file: Option<&str>) -> Directory {
+        let directory = self.file.with_extension(name);
+        fs::create_dir(&directory).unwrap();
+        if let Some(file) = file {
+            fs::copy(&self.file, directory.join(file)).unwrap();
+        }
+        Directory(directory)
+    }
+
     pub fn der(&self) -> &[u8] {
         &self.chain[0]
     }
@@ -112,6 +139,21 @@ impl Drop for Certificate {
     fn drop(&mut self) {
         // The file may be gone.
         let _ = fs::remove_file(&self.file);
+    }
+}
+
+/// A directory that is made for the run.
+pub struct Directory(PathBuf);
+
+impl Directory {
+    pub fn path(&self) -> &str {
+        self.0.to_str().unwrap()
+    }
+}
+
+impl Drop for Directory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
     }
 }
 
