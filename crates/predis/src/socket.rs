@@ -11,6 +11,8 @@
 //!
 //! Upstream: none
 
+mod encrypted_key;
+mod subject_hash;
 mod tls;
 
 use std::collections::HashMap;

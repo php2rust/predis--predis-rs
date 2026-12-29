@@ -64,6 +64,59 @@ function certificate(string $names): string
 $certificate = certificate("subjectAltName=DNS:redis.test\n");
 $common = certificate('');
 
+/** The certificate with its key encrypted, in a file. */
+function encrypted(): string
+{
+    $pem = file_get_contents($GLOBALS['certificate']);
+    openssl_x509_export($pem, $certificate);
+    openssl_pkey_export($pem, $private, 'secret');
+    $file = tempnam('/tmp', 'crt');
+    file_put_contents($file, $certificate . $private);
+
+    return $file;
+}
+
+/** A `capath` with the certificate in a file of the name. */
+function directory(?string $name): string
+{
+    $directory = tempnam('/tmp', 'dir');
+    unlink($directory);
+    mkdir($directory);
+    if ($name !== null) {
+        copy($GLOBALS['certificate'], "$directory/$name");
+    }
+
+    return $directory;
+}
+
+/**
+ * The files of an authority and of a server's certificate, with the two
+ * authorities between them.
+ */
+function chain(): array
+{
+    $configuration = tempnam('/tmp', 'cnf');
+    file_put_contents($configuration, "[req]\ndistinguished_name=n\n[n]\n[ca]\nbasicConstraints=critical,CA:true\n"
+        . "[v]\nbasicConstraints=critical,CA:false\nsubjectAltName=DNS:redis.test\n");
+    $issuer = $issuerKey = null;
+    $files = [];
+    foreach (['root', 'first', 'second', 'redis.test'] as $name) {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        $options = ['config' => $configuration, 'digest_alg' => 'sha256', 'x509_extensions' => $name === 'redis.test' ? 'v' : 'ca'];
+        $request = openssl_csr_new(['commonName' => $name], $key, $options);
+        $issuer = openssl_csr_sign($request, $issuer, $issuerKey ?? $key, 2, $options);
+        $issuerKey = $key;
+        openssl_x509_export($issuer, $files[$name]);
+    }
+    openssl_pkey_export($key, $private);
+    $root = tempnam('/tmp', 'crt');
+    file_put_contents($root, $files['root']);
+    $leaf = tempnam('/tmp', 'crt');
+    file_put_contents($leaf, $files['redis.test'] . $files['second'] . $files['first'] . $private);
+
+    return [$root, $leaf];
+}
+
 function fingerprint(string $algorithm): string
 {
     return openssl_x509_fingerprint(file_get_contents($GLOBALS['certificate']), $algorithm);
@@ -127,6 +180,33 @@ $cases = [
     'TLS signed by itself' => $tls(['allow_self_signed' => true, 'peer_name' => 'redis.test']),
     'TLS without the file of the authority' => $tls(['cafile' => '/tmp/nonexistent.pem'] + $trusted),
     'TLS with a file without an authority' => $tls(['cafile' => '/etc/passwd'] + $trusted),
+    'TLS with the directory of the authority' => $tls(['capath' => '{directory}', 'peer_name' => 'redis.test']),
+    'TLS with the directory and a file of another authority' => $tls(
+        ['capath' => '{directory}', 'cafile' => '{common}', 'peer_name' => 'redis.test'],
+    ),
+    'TLS with the file and an empty directory' => $tls(['capath' => '{empty}'] + $trusted),
+    'TLS with an empty directory' => $tls(['capath' => '{empty}', 'peer_name' => 'redis.test']),
+    'TLS with a directory without the hash' => $tls(['capath' => '{unhashed}', 'peer_name' => 'redis.test']),
+    'TLS with a directory that has the second number only' => $tls(
+        ['capath' => '{second}', 'peer_name' => 'redis.test'],
+    ),
+    'TLS without the directory' => $tls(['capath' => '/tmp/nonexistent', 'peer_name' => 'redis.test']),
+    'TLS without the directory, with the file' => $tls(['capath' => '/tmp/nonexistent'] + $trusted),
+    'TLS with a file as the directory' => $tls(['capath' => '{certificate}', 'peer_name' => 'redis.test']),
+    'TLS with the certificate captured' => $tls($trusted + ['capture_peer_cert' => true, 'capture_peer_cert_chain' => true]),
+    'TLS with a client certificate' => $tls($trusted + ['local_cert' => '{certificate}']),
+    'TLS with a key and its passphrase' => $tls($trusted + ['local_cert' => '{encrypted}', 'passphrase' => 'secret']),
+    'TLS with a key and another passphrase' => $tls($trusted + ['local_cert' => '{encrypted}', 'passphrase' => 'other']),
+    'TLS with a key and no passphrase' => $tls($trusted + ['local_cert' => '{encrypted}', 'passphrase' => '']),
+    'TLS with a passphrase that the key does not need' => $tls($trusted + ['local_cert' => '{certificate}', 'passphrase' => 'other']),
+    'TLS with a depth, signed by itself' => $tls($trusted + ['verify_depth' => 0]),
+    ...array_combine(
+        array_map(static fn ($depth) => 'TLS of a chain with the depth ' . json_encode($depth), $depths = [null, 0, 1, 2, 3, '1', '2', -1, -2, true, 'a']),
+        array_map(static fn ($depth) => [
+            server(holds: true, tls: true, certificate: '{leaf}'),
+            ['scheme' => 'tls', 'ssl' => ['cafile' => '{root}', 'peer_name' => 'redis.test', 'verify_depth' => $depth]],
+        ], $depths),
+    ),
     'TLS of a common name' => [
         server(holds: true, tls: true, certificate: '{common}'),
         ['scheme' => 'tls', 'ssl' => ['cafile' => '{common}', 'peer_name' => 'redis.test']],
@@ -147,7 +227,19 @@ $cases = [
     'TLS with a number as the digest' => $tls($trusted + ['peer_fingerprint' => 1]),
 ];
 
-$words = ['{certificate}' => $certificate, '{common}' => $common];
+[$root, $leaf] = chain();
+$hash = openssl_x509_parse(file_get_contents($certificate))['hash'];
+$words = [
+    '{certificate}' => $certificate,
+    '{common}' => $common,
+    '{encrypted}' => encrypted(),
+    '{root}' => $root,
+    '{leaf}' => $leaf,
+    '{directory}' => directory("$hash.0"),
+    '{second}' => directory("$hash.1"),
+    '{unhashed}' => directory('authority.pem'),
+    '{empty}' => directory(null),
+];
 foreach (['md5', 'sha1', 'sha256'] as $algorithm) {
     $words["{{$algorithm}}"] = fingerprint($algorithm);
 }

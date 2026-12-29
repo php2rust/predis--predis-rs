@@ -2,7 +2,7 @@
 //!
 //! rustls has TLS 1.2 and 1.3; PHP's OpenSSL may also offer older versions.
 //! The options that it has no counterpart for ([`UNSUPPORTED`]) are refused.
-//! The trusted roots are those of `cafile`, or the system's.
+//! The trusted roots are those of `cafile` or `capath`, or the system's.
 //!
 //! The warnings are PHP's. After its "SSL operation failed with code 1",
 //! the failures that were recorded have OpenSSL's text; the others have
@@ -10,10 +10,12 @@
 //!
 //! Upstream: none
 
-use std::fs::File;
+use std::collections::BTreeSet;
+use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr, TcpStream};
-use std::sync;
+use std::path::Path;
+use std::{slice, sync};
 
 use php2rs_compatibility_tools::hash::{Output, hash};
 use php2rs_compatibility_tools::value::error_handler::{self, ErrorLevel};
@@ -30,6 +32,9 @@ use rustls::{
 use x509_parser::oid_registry::OID_X509_EXT_BASIC_CONSTRAINTS;
 use x509_parser::prelude::{FromDer as _, GeneralName, ParsedExtension, X509Certificate};
 
+use super::encrypted_key;
+use super::subject_hash::subject_hash;
+
 /// `STREAM_CRYPTO_METHOD_TLS_CLIENT`: TLS 1.0 to 1.3.
 const METHOD_TLS_CLIENT: i64 = 121;
 /// The bit of TLS 1.2 in `STREAM_CRYPTO_METHOD_*`.
@@ -38,14 +43,7 @@ const TLS_1_2: i64 = 32;
 const TLS_1_3: i64 = 64;
 
 /// The options of PHP that this module refuses.
-const UNSUPPORTED: [&str; 6] = [
-    "capath",
-    "ciphers",
-    "security_level",
-    "verify_depth",
-    "capture_peer_cert",
-    "capture_peer_cert_chain",
-];
+const UNSUPPORTED: [&str; 2] = ["ciphers", "security_level"];
 
 /// A TLS connection.
 pub type TlsStream = StreamOwned<ClientConnection, TcpStream>;
@@ -245,6 +243,10 @@ fn config(options: Options<'_>) -> Result<ClientConfig, Refused> {
         Some(Trust {
             authorities,
             allows_self_signed: options.is_on("allow_self_signed", false),
+            // PHP reads null as 0, and has no limit below 0.
+            depth: options
+                .get("verify_depth")
+                .and_then(|depth| usize::try_from(ops::to_int(depth)).ok()),
         })
     } else {
         None
@@ -270,18 +272,47 @@ fn config(options: Options<'_>) -> Result<ClientConfig, Refused> {
 }
 
 /// The certificates of a PEM file.
-fn certificates(file: &str) -> Vec<CertificateDer<'static>> {
+fn certificates(file: impl AsRef<Path>) -> Vec<CertificateDer<'static>> {
     let certificates = CertificateDer::pem_file_iter(file);
     let certificates = certificates.into_iter().flatten();
     certificates.filter_map(Result::ok).collect()
 }
 
-/// `cafile`, or the system's authorities. A `capath` is refused: OpenSSL
-/// takes only the files in it that have the hash of their certificate's
-/// subject as their name.
+/// The authorities of a `capath`: OpenSSL takes only the files in it that
+/// have the hash of their certificate's subject as their name, with a number
+/// from 0 on for each certificate of the same hash.
+fn authorities_in(directory: &str) -> Vec<CertificateDer<'static>> {
+    let files = Path::new(directory).read_dir().into_iter().flatten();
+    let hashes: BTreeSet<_> = files
+        .filter_map(|file| {
+            let name = file.ok()?.file_name().into_string().ok()?;
+            name.strip_suffix(".0").map(str::to_owned)
+        })
+        .collect();
+    let mut authorities = Vec::new();
+    for hash in hashes {
+        let files = (0..).map(|number| Path::new(directory).join(format!("{hash}.{number}")));
+        for file in files.take_while(|file| file.exists()) {
+            let certificates = certificates(&file);
+            authorities.extend(certificates.into_iter().filter(|der| {
+                let read = X509Certificate::from_der(der);
+                read.is_ok_and(|(_, certificate)| {
+                    let subject = subject_hash(certificate.subject());
+                    subject.is_some_and(|subject| format!("{subject:08x}") == hash)
+                })
+            }));
+        }
+    }
+    authorities
+}
+
+/// `cafile`, or `capath` without it, or the system's authorities.
 fn authorities(options: Options<'_>) -> Result<Vec<CertificateDer<'static>>, Refused> {
     let Some(file) = options.text("cafile")? else {
-        return Ok(rustls_native_certs::load_native_certs().certs);
+        return Ok(options.text("capath")?.map_or_else(
+            || rustls_native_certs::load_native_certs().certs,
+            |directory| authorities_in(&directory),
+        ));
     };
     if File::open(&file).is_err() {
         return refuse_plainly(format!("failed loading cafile stream: `{file}'"));
@@ -309,11 +340,19 @@ fn client_certificate(
     if let Ok(key) = PrivateKeyDer::from_pem_file(key_file) {
         return Ok((certificates, key));
     }
-    if options.get("passphrase").is_some_and(Value::is_truthy) {
-        return Err(Refused::Unsupported(
-            "The SSL context option `passphrase` is not supported: the private key has to be unencrypted"
-                .to_owned(),
-        ));
+    let pem = fs::read_to_string(key_file).unwrap_or_default();
+    let passphrase = options.text("passphrase")?;
+    if let Some(passphrase) = passphrase.filter(|passphrase| !passphrase.is_empty()) {
+        if let Some(key) = encrypted_key::find(&pem) {
+            if let Some(key) = encrypted_key::decrypt(key, passphrase.as_bytes()) {
+                return Ok((certificates, key));
+            }
+        } else if pem.contains("Proc-Type: 4,ENCRYPTED") {
+            return Err(Refused::Unsupported(
+                "The private key has the old encryption of OpenSSL: `openssl pkcs8 -topk8` writes it in the new one"
+                    .to_owned(),
+            ));
+        }
     }
     refuse(&format!("Unable to set private key file `{key_file}'"))
 }
@@ -444,6 +483,9 @@ struct Trust {
     authorities: Vec<CertificateDer<'static>>,
     /// `allow_self_signed`.
     allows_self_signed: bool,
+    /// `verify_depth`: how many authorities a chain may have, the root
+    /// included.
+    depth: Option<usize>,
 }
 
 /// Whether the certificate is its own issuer.
@@ -480,7 +522,52 @@ fn is_authority(certificate: &X509Certificate<'_>, below: usize) -> bool {
         && certificate.validity().is_valid()
 }
 
+/// The certificates that can be read.
+fn parsed<'a>(ders: &'a [CertificateDer<'_>]) -> Vec<X509Certificate<'a>> {
+    let read = ders.iter().map(|der| X509Certificate::from_der(der));
+    read.filter_map(|read| Some(read.ok()?.1)).collect()
+}
+
+/// Whether `issuer` has signed `certificate`.
+fn is_issuer(issuer: &X509Certificate<'_>, certificate: &X509Certificate<'_>) -> bool {
+    issuer.subject().as_raw() == certificate.issuer().as_raw()
+        && certificate
+            .verify_signature(Some(issuer.public_key()))
+            .is_ok()
+}
+
 impl Trust {
+    /// Whether a chain from `certificate` over `others` to a root is within
+    /// `verify_depth`.
+    fn is_within_depth(
+        &self,
+        certificate: &CertificateDer<'_>,
+        others: &[CertificateDer<'_>],
+    ) -> bool {
+        let Some(depth) = self.depth else {
+            return true;
+        };
+        let roots = parsed(&self.authorities);
+        let mut others = parsed(others);
+        let mut level = parsed(slice::from_ref(certificate));
+        for _ in 0..depth {
+            let is_signed_by = |issuer: &X509Certificate<'_>| {
+                level
+                    .iter()
+                    .any(|certificate| is_issuer(issuer, certificate))
+            };
+            if roots
+                .iter()
+                .any(|root| is_self_issued(root) && is_signed_by(root))
+            {
+                return true;
+            }
+            let (above, rest) = others.into_iter().partition(is_signed_by);
+            (level, others) = (above, rest);
+        }
+        false
+    }
+
     /// What rustls does not ask of an authority but OpenSSL does: that it is
     /// its own issuer, has the right to sign, and is valid today. One that
     /// another has signed is added to `others`, as no end of a chain.
@@ -558,6 +645,9 @@ impl ServerCertVerifier for Verifier {
         let verifier = WebPkiServerVerifier::builder_with_provider(roots, provider)
             .build()
             .map_err(|_| CertificateError::UnknownIssuer)?;
+        if !trust.is_within_depth(certificate, &others) {
+            return Err(CertificateError::UnknownIssuer.into());
+        }
         match verifier.verify_server_cert(certificate, &others, name, ocsp_response, now) {
             // The name is what rustls checks last.
             Err(error) if is_name_error(&error) => Ok(ServerCertVerified::assertion()),

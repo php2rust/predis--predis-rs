@@ -18,6 +18,8 @@ autotests = false
 crc32fast = "1.5.0"
 md-5 = "0.11.0"
 php2rs-compatibility-tools = { workspace = true }
+# A private key with a passphrase.
+pkcs8 = { version = "0.11.0", default-features = false, features = ["encryption", "pem", "3des"] }
 rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-native-certs = "0.8.5"
 sha1 = "0.11.0"
@@ -27,6 +29,8 @@ socket2 = { version = "0.6.7", features = ["all"] }
 x509-parser = { version = "0.18.1", features = ["verify"] }
 
 [dev-dependencies]
+# A key with a passphrase, made for each run.
+pkcs8 = { version = "0.11.0", features = ["getrandom", "pem"] }
 # The certificates of the tests, made for each run.
 rcgen = { version = "0.14.12", default-features = false, features = ["pem", "ring"] }
 rstest = { version = "0.28.0", default-features = false }
