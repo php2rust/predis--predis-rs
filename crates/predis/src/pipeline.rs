@@ -68,7 +68,8 @@ impl<C: ClientInterface + ?Sized> fmt::Debug for Pipeline<'_, C> {
 }
 
 impl<'c, C: ClientInterface + ?Sized> Pipeline<'c, C> {
-    /// `new Pipeline($client)`.
+    /// `new Pipeline($client)`: a pipeline that sends its commands together and
+    /// reads their replies together.
     pub const fn new(client: &'c C) -> Self {
         Self::of_kind(client, Kind::Pipeline)
     }
@@ -92,7 +93,7 @@ impl<'c, C: ClientInterface + ?Sized> Pipeline<'c, C> {
         Ok(Self::of_kind(client, Kind::Atomic))
     }
 
-    /// `new FireAndForget($client)`.
+    /// `new FireAndForget($client)`: a pipeline that does not read the replies.
     pub const fn fire_and_forget(client: &'c C) -> Self {
         Self::of_kind(client, Kind::FireAndForget)
     }

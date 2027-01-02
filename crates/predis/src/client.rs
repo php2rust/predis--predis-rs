@@ -104,7 +104,8 @@ impl ClientInterface for Client {
     }
 }
 
-/// `Predis\Client`.
+/// `Predis\Client`: sends commands to one server, a cluster or a replication.
+/// It connects with the first command. A clone uses the same connection.
 #[derive(Debug, Clone)]
 pub struct Client {
     options: Options,

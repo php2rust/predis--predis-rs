@@ -24,7 +24,8 @@ use crate::response::Response;
 /// The block of a transaction.
 type Block<'b, T> = &'b mut dyn FnMut(&mut T) -> Result<(), Exception>;
 
-/// `Predis\Transaction\MultiExec`.
+/// `Predis\Transaction\MultiExec`: a transaction (`MULTI` and `EXEC`), also
+/// with `WATCH` and check-and-set.
 #[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 pub struct MultiExec<'c, C: ClientInterface + ?Sized> {
     client: &'c C,
