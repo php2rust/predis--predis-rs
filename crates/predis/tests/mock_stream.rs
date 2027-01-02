@@ -55,8 +55,14 @@ impl MockStream {
 
     /// What the calls of `write()` give.
     pub fn writing(self, writes: Vec<Outcome<usize>>) -> Self {
-        *self.writes.lock().unwrap() = writes.into();
+        self.script_writes(writes);
         self
+    }
+
+    /// As [`Self::writing`], for results that need a connection with this
+    /// stream.
+    pub fn script_writes(&self, writes: Vec<Outcome<usize>>) {
+        *self.writes.lock().unwrap() = writes.into();
     }
 
     /// What `eof()` and `getMetadata('unread_bytes')` give.
@@ -149,15 +155,20 @@ impl StreamInterface for MockStream {
 /// `getMockBuilder(StreamFactoryInterface::class)->getMock()`.
 #[derive(Debug)]
 pub struct MockStreamFactory {
-    streams: Mutex<VecDeque<SharedStream>>,
+    streams: Mutex<VecDeque<Outcome<SharedStream>>>,
 }
 
 impl MockStreamFactory {
     /// A factory that gives each of these streams one time.
     pub fn of(streams: &[&Shared<MockStream>]) -> SharedStreamFactory {
-        let streams = streams
-            .iter()
-            .map(|stream| Shared::clone(stream) as SharedStream);
+        Self::giving(streams.iter().map(|stream| Ok(*stream)).collect())
+    }
+
+    /// `->method('createStream')->willReturnOnConsecutiveCalls(...)`.
+    pub fn giving(streams: Vec<Outcome<&Shared<MockStream>>>) -> SharedStreamFactory {
+        let streams = streams.into_iter();
+        let streams =
+            streams.map(|stream| stream.map(|stream| Shared::clone(stream) as SharedStream));
         Shared::new(Self {
             streams: Mutex::new(streams.collect()),
         })
@@ -167,6 +178,6 @@ impl MockStreamFactory {
 impl StreamFactoryInterface for MockStreamFactory {
     fn create_stream(&self, _parameters: &Parameters) -> Outcome<SharedStream> {
         let next = self.streams.lock().unwrap().pop_front();
-        Ok(next.expect("one createStream() too many"))
+        next.expect("one createStream() too many")
     }
 }

@@ -749,10 +749,15 @@ impl RedisStrategy {
         rest.iter().all(|key| self.slot_by_key(key) == slot)
     }
 
-    /// `getSlot($command)`: the slot of the command's keys, `None` for a
-    /// command it has no handler for or whose keys are in several slots.
+    /// `getSlot($command)`: the slot that the command was given, or that of
+    /// its keys; `None` for a command it has no handler for or whose keys
+    /// are in several slots.
     #[must_use]
     pub fn slot(&self, command: &Command) -> Option<u16> {
+        if let Some(slot) = command.slot() {
+            // The largest number is not a slot either.
+            return Some(u16::try_from(slot).unwrap_or(u16::MAX));
+        }
         let key = self
             .commands
             .key(command, |keys| self.has_same_slot(keys))?;
@@ -831,13 +836,18 @@ impl<D: Distributor> PredisStrategy<D> {
         self.distributor.slot(hash)
     }
 
-    /// `getSlot($command)`: the slot of the command's keys, `None` for a
-    /// command it has no handler for or whose keys have several tags.
+    /// `getSlot($command)`: the slot that the command was given, or that of
+    /// its keys; `None` for a command it has no handler for or whose keys
+    /// have several tags.
     ///
     /// # Errors
     ///
     /// As [`Self::slot_by_key`].
     pub fn slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
+        if let Some(slot) = command.slot() {
+            // The largest number is not a slot either.
+            return Ok(Some(u32::try_from(slot).unwrap_or(u32::MAX)));
+        }
         let key = self.commands.key(command, same_tag);
         key.map(|key| self.slot_by_key(&key)).transpose()
     }

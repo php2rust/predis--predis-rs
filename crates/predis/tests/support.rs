@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::{env, fmt, thread};
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_predis_predis::options::OptionValue;
 use php2rs_predis_predis::{Client, Exception, ExceptionClass, Options, Parameters, Response};
 
@@ -51,11 +51,6 @@ pub fn keyed(entries: Vec<(Key, Value)>) -> Value {
 /// A PHP list.
 pub fn list(values: Vec<Value>) -> Value {
     Value::Array(PhpArray::list(values))
-}
-
-/// A binary string.
-pub fn bytes(value: &[u8]) -> Value {
-    Value::String(PhpString::from(value.to_vec()))
 }
 
 /// `assertSame($expected, $actual)`.
@@ -271,7 +266,10 @@ impl Server {
                 let nodes = nodes
                     .iter()
                     .map(|address| Value::from(format!("tcp://{address}")));
-                let options = assoc(&[("cluster", Value::from("redis"))]);
+                let options = assoc(&[
+                    ("cluster", Value::from("redis")),
+                    ("parameters", Value::Array(parameters.clone())),
+                ]);
                 Client::new(&list(nodes.collect()), &Value::Array(options))
             }
         };
@@ -296,6 +294,19 @@ pub fn server(name: &str) -> Option<(MutexGuard<'static, ()>, Server)> {
         other => panic!("no server {other}"),
     };
     Some((lock(), server))
+}
+
+/// `getClient()` of a connected test on a redis-cluster, with its masters
+/// flushed, and the cluster itself for other clients.
+pub fn cluster_client(
+    parameters: &[(&str, Value)],
+) -> Option<(MutexGuard<'static, ()>, Client, Server)> {
+    let (guard, server) = server("cluster")?;
+    for master in server.masters() {
+        reply(master.call("FLUSHDB", Vec::new()));
+    }
+    let client = server.client(&assoc(parameters));
+    Some((guard, client, server))
 }
 
 /// `getClient()` of a connected test on the server `redis_8`.

@@ -43,7 +43,3 @@ path = "tests/main.rs"
 
 [lints]
 workspace = true
-
-[[test]]
-name = "part"
-path = "tests/part.rs"

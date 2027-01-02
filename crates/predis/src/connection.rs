@@ -36,13 +36,13 @@ pub use self::resource::{
 };
 pub use self::stream::StreamConnection;
 pub use self::turns::Turns;
-#[doc(inline)]
-pub use crate::socket::Resource as SocketResource;
 use crate::command::Command;
 use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::{Parameters, string_of};
 use crate::protocol::ProtocolProcessor;
 use crate::response::Response;
+#[doc(inline)]
+pub use crate::socket::Resource as SocketResource;
 
 /// A connection shared by the clients made from one another (upstream
 /// objects are shared by handle), and by an aggregate connection and the

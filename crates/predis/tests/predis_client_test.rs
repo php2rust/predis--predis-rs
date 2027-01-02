@@ -9,9 +9,9 @@ use std::any::Any;
 use std::sync::Mutex;
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::cluster::PredisStrategy;
 use php2rs_predis_predis::command::factory::{Factory, RedisFactory};
 use php2rs_predis_predis::command::{Command, Definition};
-use php2rs_predis_predis::cluster::PredisStrategy;
 use php2rs_predis_predis::connection::cluster::PredisCluster;
 use php2rs_predis_predis::connection::replication::MasterSlaveReplication;
 use php2rs_predis_predis::connection::{

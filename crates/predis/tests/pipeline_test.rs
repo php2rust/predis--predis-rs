@@ -5,12 +5,26 @@
 use std::ptr;
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
+use php2rs_predis_predis::connection::cluster::RedisCluster;
+use php2rs_predis_predis::connection::replication::MasterSlaveReplication;
+use php2rs_predis_predis::connection::{
+    AggregateConnection as _, Factory, NodeConnection as _, StreamConnection,
+};
 use php2rs_predis_predis::pipeline::Pipeline;
+use php2rs_predis_predis::replication::ReplicationStrategy;
 use php2rs_predis_predis::response::Error;
-use php2rs_predis_predis::{Client, Command, Exception, ExceptionClass, Options, Response, Status};
+use php2rs_predis_predis::retry::{ExponentialBackoff, NoBackoff, Retry};
+use php2rs_predis_predis::{
+    Client, Command, Connection as _, Exception, ExceptionClass, Options, Parameters, Response,
+    SharedNode, Status,
+};
+use rstest::rstest;
 
+use crate::atomic_test::{PING, pings, three_retries, with_retry};
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
-use crate::support::{assoc, client, client_with, reply, vals};
+use crate::mock_connection::Shared;
+use crate::mock_stream::{MockStream, MockStreamFactory, runtime};
+use crate::support::{assoc, client, client_with, cluster_client, reply, vals};
 
 /// `getMockBuilder(ResponseInterface::class)->getMock()`.
 #[derive(Debug)]
@@ -48,6 +62,15 @@ pub fn read_echo(command: &Command) -> Result<Response, Exception> {
     ))
 }
 
+/// The `ECHO` of each of these, as they are sent.
+fn echoes(arguments: &[&str]) -> String {
+    let echoes = arguments.iter().map(|argument| {
+        let length = argument.len();
+        format!("*2\r\n$4\r\nECHO\r\n${length}\r\n{argument}\r\n")
+    });
+    echoes.collect()
+}
+
 fn strings(values: &[&str]) -> Vec<Response> {
     values
         .iter()
@@ -70,7 +93,7 @@ fn testCallDoesNotSendCommandsWithoutExecute() {
     pipeline.call("echo", vals!["one"]).unwrap();
     pipeline.call("echo", vals!["two"]).unwrap();
     pipeline.call("echo", vals!["three"]).unwrap();
-    assert_eq!(0, node.count("writeRequest"));
+    assert_eq!(0, node.count("write"));
     assert_eq!(0, node.count("readResponse"));
 }
 
@@ -90,7 +113,7 @@ fn testCallReturnsPipelineForFluentInterface() {
         address,
         fluent.call("echo", vals!["three"]).unwrap()
     ));
-    assert_eq!(0, node.count("writeRequest"));
+    assert_eq!(0, node.count("write"));
     assert_eq!(0, node.count("readResponse"));
 }
 
@@ -157,7 +180,7 @@ fn testExecuteCommandDoesNotSendCommandsWithoutExecute() {
         let command = client.create_command("echo", vals![argument]).unwrap();
         pipeline.execute_command(command);
     }
-    assert_eq!(0, node.count("writeRequest"));
+    assert_eq!(0, node.count("write"));
     assert_eq!(0, node.count("readResponse"));
 }
 
@@ -167,7 +190,7 @@ fn testExecuteWithEmptyBuffer() {
     let client = client_of(&node, &[]);
     let mut pipeline = Pipeline::new(&client);
     assert_eq!(Vec::<Response>::new(), pipeline.execute().unwrap());
-    assert_eq!(0, node.count("writeRequest"));
+    assert_eq!(0, node.count("write"));
     assert_eq!(0, node.count("readResponse"));
 }
 
@@ -185,7 +208,7 @@ fn testExecuteWithFilledBuffer() {
         strings(&["one", "two", "three"]),
         pipeline.execute().unwrap()
     );
-    assert_eq!(3, node.count("writeRequest"));
+    assert_eq!(vec![echoes(&["one", "two", "three"])], node.writes());
     assert_eq!(3, node.count("readResponse"));
 }
 
@@ -215,7 +238,8 @@ fn testFlushHandlesPartialBuffers() {
         strings(&["one", "two", "three", "four"]),
         pipeline.execute().unwrap()
     );
-    assert_eq!(4, node.count("writeRequest"));
+    let expected = vec![echoes(&["one", "two"]), echoes(&["three", "four"])];
+    assert_eq!(expected, node.writes());
     assert_eq!(4, node.count("readResponse"));
 }
 
@@ -237,7 +261,8 @@ fn testSwitchesToMasterWithReplicationConnection() {
         pipeline.execute().unwrap()
     );
     assert_eq!(1, replication.switches());
-    assert_eq!(3, replication.node().count("writeRequest"));
+    assert_eq!(vec![PING; 3], replication.node().writes());
+    assert_eq!(6, replication.routes());
     assert_eq!(3, replication.node().count("readResponse"));
 }
 
@@ -280,7 +305,10 @@ fn testExecuteWithCallableArgumentRunsPipelineInCallable() {
         })
         .unwrap();
     assert_eq!(strings(&["one", "two", "three", "four"]), responses);
-    assert_eq!(4, node.count("writeRequest"));
+    assert_eq!(
+        vec![echoes(&["one", "two", "three", "four"])],
+        node.writes()
+    );
     assert_eq!(4, node.count("readResponse"));
 }
 
@@ -297,7 +325,7 @@ fn testExecuteWithCallableArgumentHandlesExceptions() {
     let error = result.unwrap_err();
     assert_eq!(ExceptionClass::Client, error.class);
     assert_eq!("TEST", error.message);
-    assert_eq!(0, node.count("writeRequest"));
+    assert_eq!(0, node.count("write"));
     assert_eq!(0, node.count("readResponse"));
 }
 
@@ -409,4 +437,342 @@ fn testIntegrationWithServerErrorInCallableBlock() {
     assert_eq!(Value::from("OK"), results[0].to_value());
     assert!(matches!(results[1], Response::Error(_)), "{results:?}");
     assert_eq!(Response::Value(Value::from("bar")), results[2]);
+}
+
+#[test]
+fn testIntegrationWithFluentInterfaceResp3() {
+    let Some((_lock, client)) = client_with(&[("protocol", 3_i64.into())], &[]) else {
+        return;
+    };
+    let mut pipeline = client.create_pipeline(None).unwrap();
+    for argument in ["one", "two", "three"] {
+        pipeline.call("echo", vals![argument]).unwrap();
+    }
+    assert_eq!(
+        strings(&["one", "two", "three"]),
+        pipeline.execute().unwrap()
+    );
+}
+
+fn status(payload: &str) -> Response {
+    Response::Status(Status::new(payload))
+}
+
+/// Three times `SET key value`.
+fn three_sets(pipeline: &mut Pipeline<'_, Client>) -> Result<(), Exception> {
+    for _ in 0..3 {
+        pipeline.call("set", vals!["key", "value"])?;
+    }
+    Ok(())
+}
+
+/// A stream whose first three `write()` throw `exception`, and that
+/// answers three times `reply`.
+fn failing_stream(exception: &Exception, writes: usize, reply: &str) -> Shared<MockStream> {
+    let failures = vec![Err(exception.clone()); 3].into_iter();
+    let results = failures.chain(vec![Ok(1000); writes]).collect();
+    Shared::new(MockStream::of(&[reply; 3]).writing(results))
+}
+
+/// The connection of a stream that is opened four times.
+fn reopened(parameters: Parameters, stream: &Shared<MockStream>) -> SharedNode {
+    let factory = MockStreamFactory::of(&[stream; 4]);
+    StreamConnection::with_factory(parameters, Some(factory)).unwrap()
+}
+
+#[test]
+fn testRetryStandalonePipelineOnRetryableErrors() {
+    let stream = failing_stream(&runtime("", 2), 1, "+PONG\r\n");
+    let connection = reopened(three_retries(), &stream);
+    let client = Client::from_connection(connection, Options::default());
+    let responses = Pipeline::new(&client).execute_with(|pipe| {
+        pings(pipe, 3);
+        Ok(())
+    });
+    assert_eq!(vec![status("PONG"); 3], responses.unwrap());
+    assert_eq!(4, stream.calls("write").len());
+    assert!(stream.calls("close").len() >= 3);
+    assert!(stream.is_read());
+}
+
+fn redis_cluster(parameters: Parameters) -> Shared<RedisCluster> {
+    let factory = Shared::new(Factory::new());
+    Shared::new(RedisCluster::new(factory, parameters, None, None))
+}
+
+#[test]
+fn testRetryClusterPipelineOnRetryableErrors() {
+    let stream = failing_stream(&runtime("", 2), 3, "+OK\r\n");
+    let cluster = redis_cluster(three_retries());
+    cluster.add(reopened(three_retries(), &stream));
+    let client = Client::from_connection(cluster, Options::default());
+    let responses = Pipeline::new(&client).execute_with(three_sets);
+    assert_eq!(vec![status("OK"); 3], responses.unwrap());
+    assert_eq!(6, stream.calls("write").len());
+    assert!(stream.calls("close").len() >= 3);
+    assert!(stream.is_read());
+}
+
+#[test]
+fn testRetryReplicationPipelineOnRetryableErrors() {
+    let stream = failing_stream(&runtime("", 2), 3, "+OK\r\n");
+    let retry = Retry::new(ExponentialBackoff::new(1000, 10_000, false), 3);
+    let parameters = assoc(&[
+        ("retry", Value::new_object(retry)),
+        ("role", "master".into()),
+    ]);
+    let replication = MasterSlaveReplication::new(ReplicationStrategy::new());
+    replication.add(reopened(Parameters::new(&parameters), &stream));
+    let client = Client::from_connection(Shared::new(replication), Options::default());
+    let responses = Pipeline::new(&client).execute_with(three_sets);
+    assert_eq!(vec![status("OK"); 3], responses.unwrap());
+    assert_eq!(6, stream.calls("write").len());
+    assert!(stream.calls("close").len() >= 3);
+    assert!(stream.is_read());
+}
+
+/// The server that `askSlotMap()` asks.
+fn slots_server() -> (Shared<RedisCluster>, Shared<FakeNode>) {
+    let node = FakeNode::new();
+    let cluster = redis_cluster(Parameters::default());
+    cluster.add(node.shared().unwrap());
+    (cluster, node)
+}
+
+#[rstest]
+#[case::testExecutePipelineInvokesOnAggregateConnectionFailCallbackOnConnectionException(
+    ExceptionClass::Connection,
+    3
+)]
+#[case::testExecutePipelineInvokesOnAggregateConnectionFailCallbackOnTimeoutException(
+    ExceptionClass::Timeout,
+    0
+)]
+fn handles_the_failure_of_an_aggregate(#[case] class: ExceptionClass, #[case] removals: usize) {
+    let stream = Shared::new(MockStream::of(&["+OK\r\n"; 3]));
+    let connection = reopened(three_retries(), &stream);
+    let exception = Exception::communication(class, &*connection, "Connection failed", 0);
+    let failures = vec![Err(exception); 3].into_iter();
+    stream.script_writes(failures.chain(vec![Ok(1000); 3]).collect());
+    let (slots, slots_node) = slots_server();
+    slots.use_cluster_slots(false);
+    let node = Shared::clone(&connection);
+    let cluster =
+        FakeAggregate::redis_cluster(three_retries(), slots, move |_| Ok(Shared::clone(&node)));
+    // `disconnect()` of a cluster is the one of its nodes.
+    let node = Shared::clone(&connection);
+    cluster.node().on_disconnect(move || node.disconnect());
+    let client = Client::from_connection(cluster.connection(), Options::default());
+    let responses = Pipeline::new(&client).execute_with(three_sets);
+    assert_eq!(vec![status("OK"); 3], responses.unwrap());
+    assert_eq!(removals, cluster.removals());
+    assert_eq!(0, slots_node.count("executeCommand"));
+    assert_eq!(6, stream.calls("write").len());
+    assert!(stream.calls("close").len() >= 3);
+    assert!(stream.is_read());
+}
+
+#[rstest]
+#[case::connection_exception(ExceptionClass::Connection, true)]
+#[case::timeout_exception(ExceptionClass::Timeout, false)]
+#[case::stream_init_exception(ExceptionClass::StreamInit, true)]
+fn testRetryDisconnectsClusterNodesBeforeRetrying(
+    #[case] class: ExceptionClass,
+    #[case] asks_slots: bool,
+) {
+    let node_with = |port: i64, factory| {
+        let parameters = Parameters::new(&assoc(&[("port", port.into())]));
+        StreamConnection::with_factory(parameters, Some(factory)).unwrap()
+    };
+    let first = Shared::new(MockStream::default());
+    let fresh = Shared::new(MockStream::of(&["+OK1\r\n"]));
+    let node1 = node_with(7001, MockStreamFactory::of(&[&first, &fresh]));
+    let stream2 = Shared::new(MockStream::of(&["+OK2\r\n"]));
+    let node2 = if class == ExceptionClass::StreamInit {
+        let refused = Exception::new(class, "Connection refused");
+        node_with(
+            7002,
+            MockStreamFactory::giving(vec![Err(refused), Ok(&stream2)]),
+        )
+    } else {
+        let node2 = node_with(7002, MockStreamFactory::of(&[&stream2, &stream2]));
+        let failure = Exception::communication(class, &*node2, "Connection failed", 0);
+        stream2.script_writes(vec![Err(failure)]);
+        node2
+    };
+
+    // `disconnect()` of a cluster is the one of its nodes.
+    let nodes = [
+        Shared::clone(&node1) as SharedNode,
+        Shared::clone(&node2) as SharedNode,
+    ];
+    let (slots, slots_node) = slots_server();
+    let cluster = FakeAggregate::redis_cluster(with_retry(NoBackoff, 1), slots, move |command| {
+        let is_first = command.argument(0).unwrap().identical(&"key1".into());
+        Ok(Shared::clone(&nodes[usize::from(!is_first)]))
+    });
+    cluster.node().on_disconnect(move || {
+        node1.disconnect();
+        node2.disconnect();
+    });
+    let client = Client::from_connection(cluster.connection(), Options::default());
+    let responses = Pipeline::new(&client).execute_with(|pipe| {
+        pipe.call("set", vals!["key1", "v1"])?;
+        pipe.call("set", vals!["key2", "v2"]).map(|_| ())
+    });
+    assert_eq!(strings(&["OK1", "OK2"]), responses.unwrap());
+    assert_eq!(1, first.calls("write").len());
+    assert_eq!(1, first.calls("close").len());
+    assert_eq!(1, fresh.calls("write").len());
+    assert!(fresh.is_read());
+    assert!(stream2.is_read());
+    let writes = if class == ExceptionClass::StreamInit {
+        1
+    } else {
+        2
+    };
+    assert_eq!(writes, stream2.calls("write").len());
+    assert_eq!(usize::from(asks_slots), slots_node.count("executeCommand"));
+}
+
+/// Upstream's `disconnect()` of the replication is a mock: the connection
+/// stays open.
+#[test]
+fn testRetryDisconnectsReplicationConnectionBeforeRetrying() {
+    let node = FakeNode::new();
+    let timeout = Exception::communication(ExceptionClass::Timeout, &*node, "", 0);
+    node.on_send_failures(vec![timeout]);
+    node.on_read_response(|_| Ok(status("OK")));
+    let server = node.shared().unwrap();
+    let parameters = with_retry(NoBackoff, 1);
+    let replication = FakeAggregate::routing(Kind::Replication, parameters, move |_| {
+        Ok(Shared::clone(&server))
+    });
+    let written = Shared::clone(&node);
+    replication
+        .node()
+        .on_disconnect(move || assert_eq!(1, written.writes().len()));
+    let client = Client::from_connection(replication.connection(), Options::default());
+    let responses = Pipeline::new(&client).execute_with(|pipe| {
+        pipe.call("set", vals!["key", "value"])?;
+        pipe.call("set", vals!["key", "value"]).map(|_| ())
+    });
+    assert_eq!(vec![status("OK"); 2], responses.unwrap());
+    assert_eq!(1, replication.node().count("disconnect"));
+    assert_eq!(3, node.writes().len());
+}
+
+#[test]
+fn testRetrySingleNodePipelineOnStreamInitException() {
+    let stream = Shared::new(MockStream::of(&["+OK\r\n"]));
+    let refused = Exception::new(ExceptionClass::StreamInit, "Connection refused");
+    let factory = MockStreamFactory::giving(vec![Err(refused), Ok(&stream)]);
+    let parameters = with_retry(NoBackoff, 1);
+    let connection = StreamConnection::with_factory(parameters, Some(factory)).unwrap();
+    let client = Client::from_connection(connection, Options::default());
+    let responses = Pipeline::new(&client)
+        .execute_with(|pipe| pipe.call("set", vals!["key", "value"]).map(|_| ()));
+    assert_eq!(vec![status("OK")], responses.unwrap());
+    assert_eq!(1, stream.calls("write").len());
+    assert!(stream.is_read());
+}
+
+#[test]
+fn testRetrySwitchesReplicationToMasterAfterRoleMismatch() {
+    let node = FakeNode::new();
+    node.on_read_response(|_| Ok(status("PONG")));
+    let message = "Expected master but got slave";
+    let role = Exception::communication(ExceptionClass::Role, &*node, message, 0);
+    let server = node.shared().unwrap();
+    let mut failures = vec![role].into_iter();
+    let parameters = with_retry(NoBackoff, 1);
+    let replication = FakeAggregate::routing(Kind::Replication, parameters, move |_| {
+        failures
+            .next()
+            .map_or_else(|| Ok(Shared::clone(&server)), Err)
+    });
+    let client = Client::from_connection(replication.connection(), Options::default());
+    let responses = Pipeline::new(&client).execute_with(|pipe| {
+        pings(pipe, 1);
+        Ok(())
+    });
+    assert_eq!(vec![status("PONG")], responses.unwrap());
+    assert_eq!(2, replication.switches());
+    assert_eq!(3, replication.routes());
+}
+
+#[test]
+fn testDisconnectsReplicationAfterReadOnlyResponse() {
+    let error = Error::new("READONLY You can't write against a read only replica.");
+    let read_only = Response::Error(error);
+    let replication = FakeAggregate::new(Kind::Replication);
+    let replies = vec![read_only.clone()];
+    replication.node().on_read_response_replies(replies);
+    let options = Options::new(&assoc(&[("exceptions", false.into())]));
+    let client = Client::from_connection(replication.connection(), options);
+    let responses = Pipeline::new(&client)
+        .execute_with(|pipe| pipe.call("set", vals!["key", "value"]).map(|_| ()));
+    assert_eq!(vec![read_only], responses.unwrap());
+    assert_eq!(1, replication.node().count("disconnect"));
+}
+
+#[test]
+fn testClusterExecutePipeline() {
+    let Some((_lock, client, _)) = cluster_client(&[]) else {
+        return;
+    };
+    let results = client.pipeline_with(None, |pipe| {
+        for (key, value) in [("foo", "bar"), ("bar", "foo"), ("baz", "baz")] {
+            pipe.call("set", vals![key, value])?;
+        }
+        for key in ["foo", "bar", "baz"] {
+            pipe.call("get", vals![key])?;
+        }
+        Ok(())
+    });
+    let mut expected = vec![status("OK"); 3];
+    expected.extend(strings(&["bar", "foo", "baz"]));
+    assert_eq!(expected, results.unwrap());
+}
+
+/// Each try increments the key, and waits for the list.
+#[test]
+fn testStandaloneRetryPipelineOnTimeoutException() {
+    let retry = Retry::new(ExponentialBackoff::new(100, 1000, false), 3);
+    let parameters = [
+        ("retry", Value::new_object(retry)),
+        ("read_write_timeout", 0.1.into()),
+    ];
+    let Some((_lock, client)) = client_with(&parameters, &[]) else {
+        return;
+    };
+    let result = client.pipeline_with(None, |pipe| {
+        pipe.call("incr", vals!["test_key"])?;
+        pipe.call("blpop", vals!["foo", 3_i64]).map(|_| ())
+    });
+    assert_eq!(ExceptionClass::Timeout, result.unwrap_err().class);
+    assert_eq!(
+        Value::from("4"),
+        reply(client.call("get", vals!["test_key"]))
+    );
+}
+
+#[test]
+fn testClusterRetryPipelineOnTimeoutException() {
+    let retry = Retry::new(ExponentialBackoff::new(100, 1000, false), 3);
+    let parameters = [
+        ("retry", Value::new_object(retry)),
+        ("read_write_timeout", 0.1.into()),
+    ];
+    let Some((_lock, client, _)) = cluster_client(&parameters) else {
+        return;
+    };
+    let mut blocks = 0;
+    let result = client.pipeline_with(None, |pipe| {
+        blocks += 1;
+        pipe.call("blpop", vals!["foo", 3_i64]).map(|_| ())
+    });
+    let error = result.unwrap_err();
+    assert_eq!(ExceptionClass::Timeout, error.class, "{error}");
+    assert_eq!(1, blocks);
 }

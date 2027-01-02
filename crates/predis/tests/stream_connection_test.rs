@@ -19,8 +19,7 @@ use php2rs_predis_predis::consumer::push::push_response;
 use php2rs_predis_predis::protocol::text::ProtocolProcessor;
 use php2rs_predis_predis::response::iterator::MultiBulk;
 use php2rs_predis_predis::{
-    Client, Exception, ExceptionClass, Parameters, Response, SharedNode,
-    VERSION,
+    Client, Exception, ExceptionClass, Parameters, Response, SharedNode, VERSION,
 };
 use rstest::rstest;
 
@@ -875,7 +874,9 @@ fn testReadAggregateDataTypes(
     // The statuses in an array are strings.
     let response = match response {
         Response::Value(Value::Array(array))
-            if array.iter().any(|(_, value)| matches!(value, Value::Object(_))) =>
+            if array
+                .iter()
+                .any(|(_, value)| matches!(value, Value::Object(_))) =>
         {
             let plain = array.iter().map(|(key, value)| {
                 let value = match value {

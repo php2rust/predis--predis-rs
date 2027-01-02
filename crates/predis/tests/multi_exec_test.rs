@@ -15,40 +15,49 @@ use php2rs_predis_predis::command::factory::{Factory, SharedFactory};
 use php2rs_predis_predis::options::OptionValue;
 use php2rs_predis_predis::response::Error;
 use php2rs_predis_predis::transaction::MultiExec;
-use php2rs_predis_predis::{Client, Exception, ExceptionClass, Options, Response, Status};
+use php2rs_predis_predis::{
+    Client, Exception, ExceptionClass, Options, Parameters, Response, Status,
+};
 
 use crate::fake_connection::FakeNode;
 use crate::mock_connection::Shared;
-use crate::support::{another_client, assoc, client, client_with, list, reply, vals};
+use crate::support::{
+    another_client, assert_throws, assoc, client, client_with, list, reply, vals,
+};
 
 /// The commands that the mock connection was sent: inside a transaction
 /// (`$commands`) and outside one (`$cas`).
 #[derive(Debug, Default)]
-struct Log {
-    commands: Vec<Command>,
-    cas: Vec<Command>,
+pub struct Log {
+    pub commands: Vec<Command>,
+    pub cas: Vec<Command>,
 }
 
-type SharedLog = Shared<Mutex<Log>>;
+pub type SharedLog = Shared<Mutex<Log>>;
 
-fn ids(commands: &[Command]) -> Vec<String> {
+pub fn ids(commands: &[Command]) -> Vec<String> {
     commands
         .iter()
         .map(|command| command.id().to_owned())
         .collect()
 }
 
-fn queued() -> Response {
+pub fn queued() -> Response {
     Response::Status(Status::new("QUEUED"))
 }
 
-fn error(message: impl Into<String>) -> Response {
+pub fn error(message: impl Into<String>) -> Response {
     Response::Error(Error::new(message))
 }
 
+fn ok() -> Response {
+    Response::Status(Status::new("OK"))
+}
+
 /// `getExecuteCallback($expected, $commands, $cas)`: `None` for a `null`
-/// reply of `EXEC`.
-fn execute_callback(
+/// reply of `EXEC`. Upstream's gives `true` where a server gives `+OK`,
+/// which are equal (`==`) only in PHP.
+pub fn execute_callback(
     expected: Option<Value>,
     log: &SharedLog,
 ) -> impl FnMut(&Command) -> Result<Response, Exception> + Send + 'static {
@@ -66,11 +75,11 @@ fn execute_callback(
         drop(entries);
         Ok(match &*id {
             "WATCH" if multi => error(format!("ERR {id} inside MULTI is not allowed")),
-            "WATCH" => Response::Value(Value::Bool(true)),
+            "WATCH" => ok(),
             "MULTI" if multi => error("ERR MULTI calls can not be nested"),
             "MULTI" => {
                 multi = true;
-                Response::Value(Value::Bool(true))
+                ok()
             }
             "EXEC" | "DISCARD" if !multi => error(format!("ERR {id} without MULTI")),
             "EXEC" => {
@@ -87,7 +96,7 @@ fn execute_callback(
             }
             "DISCARD" => {
                 multi = false;
-                Response::Value(Value::Bool(true))
+                ok()
             }
             "ECHO" => {
                 let trigger = command
@@ -110,20 +119,21 @@ fn execute_callback(
 
 /// `getMockedTransaction($callback, $txOpts, $clientOpts)`: a client over a
 /// mock connection whose replies the callback gives.
-fn mocked_client(
+pub fn mocked_client(
     callback: impl FnMut(&Command) -> Result<Response, Exception> + Send + 'static,
     options: &[(&str, Value)],
 ) -> Client {
     let node = FakeNode::new();
+    node.set_connected();
     node.on_execute(callback);
     Client::from_connection(node.connection(), Options::new(&assoc(options)))
 }
 
-fn log() -> SharedLog {
+pub fn log() -> SharedLog {
     Shared::default()
 }
 
-fn strings(values: &[&str]) -> Vec<Response> {
+pub fn strings(values: &[&str]) -> Vec<Response> {
     values
         .iter()
         .map(|value| Response::Value(Value::from(*value)))
@@ -453,7 +463,7 @@ fn testCheckAndSetWithEmptyBlock() {
     tx.execute_with(|tx| tx.multi().map(|_| ())).unwrap();
     let log = log.lock().unwrap();
     assert_eq!(Vec::<String>::new(), ids(&log.cas));
-    assert_eq!(Vec::<String>::new(), ids(&log.commands));
+    assert_eq!(vec!["MULTI", "DISCARD"], ids(&log.commands));
 }
 
 #[test]
@@ -471,6 +481,96 @@ fn testCheckAndSetWithoutExec() {
     let log = log.lock().unwrap();
     assert_eq!(vec!["GET", "SET"], ids(&log.cas));
     assert_eq!(Vec::<String>::new(), ids(&log.commands));
+}
+
+#[test]
+fn testWatchAppliesKeyPrefix() {
+    let log = log();
+    let callback = execute_callback(Some(list(vals!["bar"])), &log);
+    let client = mocked_client(callback, &[("prefix", "prefix:".into())]);
+    let options = assoc(&[("cas", Value::Bool(true))]);
+    let mut tx = MultiExec::new(&client, Some(&options)).unwrap();
+    let result = tx.execute_with(|tx| {
+        tx.watch(list(vals!["foo", "hoge"]))?;
+        tx.multi()?;
+        tx.call("get", vals!["foo"]).map(|_| ())
+    });
+    result.unwrap();
+    let log = log.lock().unwrap();
+    assert_eq!(vec!["WATCH"], ids(&log.cas));
+    let expected = PhpArray::list(vals!["prefix:foo", "prefix:hoge"]);
+    assert_eq!(&expected, log.cas[0].arguments());
+    let expected = PhpArray::list(vals!["prefix:foo"]);
+    assert_eq!(&expected, log.commands[1].arguments());
+}
+
+#[test]
+fn testWatchOptionAppliesKeyPrefix() {
+    let log = log();
+    let callback = execute_callback(Some(list(vals!["bar"])), &log);
+    let client = mocked_client(callback, &[("prefix", "prefix:".into())]);
+    let options = assoc(&[("watch", "foo".into())]);
+    let mut tx = MultiExec::new(&client, Some(&options)).unwrap();
+    let result = tx.execute_with(|tx| tx.call("get", vals!["foo"]).map(|_| ()));
+    result.unwrap();
+    let expected = PhpArray::list(vals!["prefix:foo"]);
+    assert_eq!(&expected, log.lock().unwrap().cas[0].arguments());
+}
+
+#[test]
+fn testCheckAndSetTransactionSendsUnwatchOnDiscard() {
+    let log = log();
+    let client = mocked_client(execute_callback(None, &log), &[]);
+    let options = assoc(&[("cas", Value::Bool(true)), ("watch", "foo".into())]);
+    let mut tx = MultiExec::new(&client, Some(&options)).unwrap();
+    let responses = tx.execute_with(|tx| {
+        tx.call("get", vals!["foo"])?;
+        tx.discard().map(|_| ())
+    });
+    assert_eq!(None, responses.unwrap());
+    let log = log.lock().unwrap();
+    assert_eq!(Vec::<String>::new(), ids(&log.commands));
+    assert_eq!(vec!["WATCH", "GET", "UNWATCH"], ids(&log.cas));
+}
+
+#[test]
+fn testEmptyExplicitTransactionIsDiscarded() {
+    let log = log();
+    let client = mocked_client(execute_callback(Some(list(Vec::new())), &log), &[]);
+    let mut tx = MultiExec::new(&client, None).unwrap();
+    tx.execute_with(|tx| tx.multi().map(|_| ())).unwrap();
+    assert_eq!(vec!["MULTI", "DISCARD"], ids(&log.lock().unwrap().commands));
+}
+
+#[test]
+fn testCallbackPhpErrorDiscardsTransaction() {
+    let log = log();
+    let client = mocked_client(execute_callback(Some(list(Vec::new())), &log), &[]);
+    let mut tx = MultiExec::new(&client, None).unwrap();
+    let message = "Invalid callback argument";
+    let result = tx.execute_with(|tx| {
+        tx.call("set", vals!["foo", "bar"])?;
+        Err(Exception::new(ExceptionClass::TypeError, message))
+    });
+    assert_throws(result, ExceptionClass::TypeError, message);
+    let log = log.lock().unwrap();
+    assert_eq!(vec!["MULTI", "SET", "DISCARD"], ids(&log.commands));
+}
+
+#[test]
+fn testParsesExecRepliesWithResp3() {
+    let parameters = Parameters::new(&assoc(&[("protocol", 3.into())]));
+    let node = FakeNode::with_parameters(parameters);
+    let member = list(vec!["member".into(), 1.0.into()]);
+    let replies = list(vec![list(vec![member])]);
+    node.on_execute(execute_callback(Some(replies), &log()));
+    node.set_connected();
+    let client = Client::from_connection(node.connection(), Options::default());
+    let mut tx = MultiExec::new(&client, None).unwrap();
+    tx.call("zpopmin", vals!["key"]).unwrap();
+    let expected = list(vec![Value::Array(assoc(&[("member", 1.0.into())]))]);
+    let responses = tx.execute().unwrap();
+    assert_eq!(Some(vec![Response::Value(expected)]), responses);
 }
 
 #[test]
@@ -575,7 +675,7 @@ fn control_callback(
 ) -> impl FnMut(&Command) -> Result<Response, Exception> + Send + 'static {
     move |command| {
         Ok(match command.id() {
-            "MULTI" => Response::Value(Value::Bool(true)),
+            "MULTI" => ok(),
             "EXEC" => exec.clone(),
             "ECHO" if echo.is_some() => echo.clone().unwrap_or_else(queued),
             _ => queued(),
