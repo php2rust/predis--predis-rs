@@ -3,12 +3,15 @@
 //! Upstream: predis/predis tests/Predis/Command/Redis/SPOP_Test.php
 
 use php2rs_compatibility_tools::value::Value;
+use rstest::rstest;
 
-use crate::support::{assert_same, redis_8, reply, vals};
+use crate::support::{assert_same, redis_8_with, reply, vals};
 
-#[test]
-fn testPopsRandomMemberFromSet() {
-    let Some((_lock, redis)) = redis_8() else {
+#[rstest]
+#[case::testPopsRandomMemberFromSet(2)]
+#[case::testPopsRandomMemberFromSetResp3(3)]
+fn testPopsRandomMemberFromSet(#[case] protocol: i64) {
+    let Some((_lock, redis)) = redis_8_with(protocol) else {
         return;
     };
     reply(redis.call("sadd", vals!["letters", "a", "b"]));

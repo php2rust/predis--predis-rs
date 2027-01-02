@@ -149,3 +149,12 @@ fn testIsDiscarded() {
     state.set(MultiExecState::DISCARDED);
     assert!(state.is_discarded());
 }
+
+#[test]
+fn testIsAborted() {
+    let mut state = MultiExecState::new();
+    assert!(!state.is_aborted());
+    state.set(MultiExecState::ABORTED);
+    assert!(state.is_aborted());
+    assert!(!state.is_reset());
+}

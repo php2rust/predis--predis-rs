@@ -11,6 +11,17 @@ namespace Recorder;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Constraint\Constraint;
 
+/** The declaration of the method's return type, empty without one. */
+function returnType(\ReflectionMethod $method): string
+{
+    $type = $method->getReturnType();
+    if ($type instanceof \ReflectionNamedType && !$type->isBuiltin() && $type->getName() !== 'self') {
+        return ': ' . ($type->allowsNull() ? '?' : '') . '\\' . $type->getName();
+    }
+
+    return $type === null ? '' : ": $type";
+}
+
 /** once(), any(), never() and exactly(). */
 final readonly class Times
 {
@@ -131,6 +142,12 @@ trait Mock
         return Mocks::$expectations[] = $this->expectations[] = new Expectation($times);
     }
 
+    /** As expects() with any(). */
+    public function method(string $name): Expectation
+    {
+        return $this->expects(new Times(0, PHP_INT_MAX))->method($name);
+    }
+
     /** The result of a mocked method; null without an expectation for it. */
     private function mocked(string $method, array $arguments): mixed
     {
@@ -202,13 +219,24 @@ final class MockBuilder
         if (!class_exists($name, false)) {
             $methods = '';
             foreach ($type->getMethods() as $method) {
+                if ($method->isStatic()) {
+                    $methods .= "public static function {$method->getName()}(...\$arguments)" . returnType($method)
+                        . " { throw new \\LogicException('a static method of a mock'); }\n";
+                    continue;
+                }
                 $method = $method->getName();
-                $returns = $method === '__toString' ? ': string' : '';
+                [$parameters, $returns, $collect] = match ($method) {
+                    '__toString' => ['', ': string', '$arguments = [];'],
+                    '__get', '__isset' => ['$property', '', '$arguments = [$property];'],
+                    '__call' => ['$name, $values', '', '$arguments = [$name, $values];'],
+                    default => ['...$arguments', returnType($type->getMethod($method)), ''],
+                };
                 $result = "\$this->mocked('$method', \$arguments)";
-                $result = $returns === '' ? $result : "(string) $result";
-                $methods .= "public function $method(" . ($returns === '' ? '...$arguments' : '') . ")$returns {"
-                    . ($returns === '' ? '' : ' $arguments = [];')
-                    . " return \\Recorder\\Trace::event(\$this, '$method', \$arguments, fn () => $result); }\n";
+                $result = $returns === ': string' ? "(string) $result" : $result;
+                if (class_exists(Trace::class, false)) {
+                    $result = "\\Recorder\\Trace::event(\$this, '$method', \$arguments, fn () => $result)";
+                }
+                $methods .= "public function $method($parameters)$returns { $collect" . ($returns === ': void' ? '' : ' return') . " $result; }\n";
             }
             eval("class $name implements \\$this->type { use \\Recorder\\Mock;\n$methods }");
         }
@@ -238,6 +266,11 @@ trait Mocking
     public static function once(): Times
     {
         return self::exactly(1);
+    }
+
+    public static function atLeastOnce(): Times
+    {
+        return new Times(1, PHP_INT_MAX);
     }
 
     public static function exactly(int $count): Times

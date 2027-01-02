@@ -152,11 +152,11 @@ fn other_threads_wait_until_the_transaction_ends() {
         ))
     });
     failed.unwrap_err();
-    // It is not executed, so the server still queues.
+    // It is discarded, so the server does not queue any more.
     let answer = thread::scope(|scope| {
         let other = scope.spawn(|| client.call("echo", vals!["other"]).unwrap());
         other.join().unwrap()
     });
-    assert!(matches!(answer, Response::Status(status) if status.payload() == "QUEUED"));
+    assert_eq!(Value::from("other"), reply(Ok(answer)));
     drop(transaction);
 }

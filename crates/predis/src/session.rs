@@ -6,10 +6,11 @@
 //!
 //! Upstream: predis/predis src/Session/Handler.php
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops, random};
 
 use crate::client::ClientInterface;
-use crate::exception::Exception;
+use crate::exception::{Exception, ExceptionClass};
+use crate::php::hexadecimal;
 use crate::response::Response;
 
 /// PHP's default of the setting `session.gc_maxlifetime`, in seconds.
@@ -33,6 +34,46 @@ impl<C: ClientInterface> Handler<C> {
             client,
             ttl: ttl.map_or(GC_MAXLIFETIME, ops::to_int),
         }
+    }
+
+    /// `create_sid()`: 64 random hexadecimal digits that no session has.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::validate_id`], or when the system gives no random bytes.
+    pub fn create_sid(&self) -> Result<String, Exception> {
+        loop {
+            let bytes = random::random_bytes(32)?;
+            let id = hexadecimal(&bytes);
+            if !self.validate_id(&id)? {
+                return Ok(id);
+            }
+        }
+    }
+
+    /// `validateId($id)`: whether the session exists.
+    ///
+    /// # Errors
+    ///
+    /// A `ServerException` for an error reply, or what the client throws.
+    pub fn validate_id(&self, id: &str) -> Result<bool, Exception> {
+        match self.client.call("exists", vec![Value::from(id)])? {
+            Response::Error(error) => Err(Exception::new(ExceptionClass::Server, error.message())),
+            response => Ok(response.into_value().is_truthy()),
+        }
+    }
+
+    /// `updateTimestamp($id, $data)`: as [`Self::write`].
+    ///
+    /// # Errors
+    ///
+    /// What the client throws.
+    pub fn update_timestamp(
+        &self,
+        id: &str,
+        data: impl Into<PhpString>,
+    ) -> Result<bool, Exception> {
+        self.write(id, data)
     }
 
     /// `open($save_path, $session_id)`: does nothing.

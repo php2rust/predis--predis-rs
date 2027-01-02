@@ -9,17 +9,17 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::{address, is_same, take};
 use crate::command::Command;
 use crate::connection::pool::{Picker, Pool};
 use crate::connection::{
     AggregateConnection, Connection, Method, NodeConnection, ReplicationConnection, Selection,
-    SharedConnection, SharedFactory, SharedNode, found, not_found,
+    SharedConnection, SharedFactory, SharedNode, aggregate, found, not_found,
 };
 use crate::exception::{Exception, ExceptionClass};
-use crate::parameters::string_of;
+use crate::parameters::{Parameters, string_of, union};
 use crate::php::lock;
 use crate::replication::ReplicationStrategy;
 use crate::response::Response;
@@ -185,6 +185,12 @@ impl MasterSlaveReplication {
         self.nodes().current = Some(SharedNode::clone(connection));
     }
 
+    /// What a new server takes from the one that named it.
+    fn with_inherited(parameters: &PhpArray, connection: &SharedNode) -> Value {
+        let inherited = aggregate::inherited(connection.parameters(), &["role"]);
+        Value::Array(union(parameters, &inherited))
+    }
+
     /// `discover()`: asks the master for its replicas, or a replica for the
     /// master first. A server that fails is removed, and the next is asked.
     ///
@@ -228,7 +234,7 @@ impl MasterSlaveReplication {
                 && let Some((host, port)) = slave_address(value)
             {
                 let parameters = address(Value::from(host), Value::from(port), "slave");
-                self.add(factory.create(&Value::Array(parameters))?);
+                self.add(factory.create(&Self::with_inherited(&parameters, connection))?);
             }
         }
         Ok(())
@@ -242,7 +248,7 @@ impl MasterSlaveReplication {
         let info = Info::of(connection, "slave")?;
         let (host, port) = (info.get("master_host"), info.get("master_port"));
         let parameters = address(Value::from(host), Value::from(port), "master");
-        let master = factory.create(&Value::Array(parameters))?;
+        let master = factory.create(&Self::with_inherited(&parameters, connection))?;
         self.add(SharedNode::clone(&master));
         self.discover_from_master(&master, factory)
     }
@@ -263,35 +269,56 @@ impl MasterSlaveReplication {
         Ok(response)
     }
 
+    /// `onFailCallback($exception)`: what makes another try possible, or the
+    /// exception again.
+    fn on_failure(&self, exception: &Exception) -> Result<(), Exception> {
+        let is_automatic = self.auto_discovery();
+        match (exception.class, &exception.connection) {
+            (ExceptionClass::Connection, Some(connection)) => {
+                connection.disconnect();
+                // A read does not go on to a replica when the master fails,
+                // unless the servers are discovered.
+                if is_same(self.nodes().master.as_ref(), &**connection) && !is_automatic {
+                    return Err(exception.clone());
+                }
+                self.remove(&**connection);
+                let nodes = self.nodes();
+                let is_empty = nodes.slaves.is_empty() && nodes.master.is_none();
+                drop(nodes);
+                if is_empty {
+                    return Err(exception.clone());
+                }
+            }
+            (ExceptionClass::MissingMaster, _) if is_automatic => {}
+            (ExceptionClass::Timeout, Some(connection)) => {
+                connection.disconnect();
+                return Ok(());
+            }
+            _ => return Err(exception.clone()),
+        }
+        if is_automatic {
+            self.discover()?;
+        }
+        Ok(())
+    }
+
     /// `retryCommandOnFailure($command, $method)`.
     fn retry(&self, command: &Command, method: Method) -> Result<Response, Exception> {
+        let parameters = aggregate::required(self.connection_parameters())?;
+        if !parameters.is_retry_disabled() {
+            let retry = parameters.required_retry()?;
+            retry.update_catchable_exceptions(&[ExceptionClass::MissingMaster.name()]);
+            return retry.call_with_retry(
+                || self.run(command, method),
+                |exception| self.on_failure(exception),
+            );
+        }
         loop {
-            let exception = match self.run(command, method) {
-                Ok(response) => return Ok(response),
-                Err(exception) => exception,
-            };
-            let is_automatic = self.auto_discovery();
-            match (exception.class, &exception.connection) {
-                (ExceptionClass::Connection, Some(connection)) => {
-                    connection.disconnect();
-                    // A read does not go on to a replica when the master
-                    // fails, unless the servers are discovered.
-                    if is_same(self.nodes().master.as_ref(), &**connection) && !is_automatic {
-                        return Err(exception);
-                    }
-                    self.remove(&**connection);
-                    let nodes = self.nodes();
-                    let is_empty = nodes.slaves.is_empty() && nodes.master.is_none();
-                    drop(nodes);
-                    if is_empty {
-                        return Err(exception);
-                    }
+            match self.run(command, method) {
+                Err(exception) if exception.class != ExceptionClass::Timeout => {
+                    self.on_failure(&exception)?;
                 }
-                (ExceptionClass::MissingMaster, _) if is_automatic => {}
-                _ => return Err(exception),
-            }
-            if is_automatic {
-                self.discover()?;
+                response => return response,
             }
         }
     }
@@ -329,6 +356,17 @@ impl Connection for MasterSlaveReplication {
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
         self.retry(command, Method::ExecuteCommand)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        aggregate::write(self, buffer)
+    }
+
+    /// Those of the master, or of a replica without one.
+    fn connection_parameters(&self) -> Option<Parameters> {
+        let master = self.nodes().master.clone();
+        let node = master.or_else(|| self.pick_slave())?;
+        Some(node.parameters().clone())
     }
 
     fn class(&self) -> &'static str {

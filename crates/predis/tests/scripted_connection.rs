@@ -9,7 +9,7 @@ use std::sync::{Mutex, Weak};
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_predis_predis::command::Command;
 use php2rs_predis_predis::connection::{
-    AggregateConnection, CompositeConnection, Connection, NodeConnection, Resource, SharedNode,
+    AggregateConnection, CompositeConnection, Connection, NodeConnection, SharedNode, SharedStream,
 };
 use php2rs_predis_predis::parameters::Parameters;
 use php2rs_predis_predis::protocol::{ProtocolProcessor, SharedProtocol, text};
@@ -95,11 +95,25 @@ impl Connection for ScriptedConnection {
     }
 
     fn read_response(&self, _command: &Command) -> Result<Response, Exception> {
-        NodeConnection::read(self)
+        Connection::read(self)
     }
 
     fn execute(&self, _command: &Command) -> Result<Response, Exception> {
-        NodeConnection::read(self)
+        Connection::read(self)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        self.note(format!("write {}", String::from_utf8_lossy(buffer)));
+        Ok(())
+    }
+
+    fn read(&self) -> Result<Response, Exception> {
+        self.note("read");
+        Ok(Response::Value(Value::Null))
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.parameters.clone())
     }
 
     fn as_node(&self) -> Option<&dyn NodeConnection> {
@@ -129,12 +143,7 @@ impl NodeConnection for ScriptedConnection {
         ));
     }
 
-    fn read(&self) -> Result<Response, Exception> {
-        self.note("read");
-        Ok(Response::Value(Value::Null))
-    }
-
-    fn resource(&self) -> Result<Option<Resource>, Exception> {
+    fn resource(&self) -> Result<Option<SharedStream>, Exception> {
         Ok(None)
     }
 }
@@ -195,6 +204,14 @@ impl Connection for MockAggregate {
 
     fn execute(&self, _command: &Command) -> Result<Response, Exception> {
         unreachable!("the options send no command")
+    }
+
+    fn write(&self, _buffer: &[u8]) -> Result<(), Exception> {
+        unreachable!("the options send no command")
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        None
     }
 
     fn as_aggregate(&self) -> Option<&dyn AggregateConnection> {

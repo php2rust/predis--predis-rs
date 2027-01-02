@@ -13,7 +13,7 @@ use crate::VERSION;
 use crate::command::Command;
 use crate::connection::{CompositeStreamConnection, NodeConnection, SharedNode, StreamConnection};
 use crate::exception::{Exception, ExceptionClass};
-use crate::parameters::{Parameters, union};
+use crate::parameters::{Parameters, string_of, union};
 
 /// `Predis\Connection\FactoryInterface`.
 pub trait FactoryInterface: Any + fmt::Debug + Send + Sync {
@@ -83,10 +83,7 @@ impl Initializer {
         match name.trim_start_matches('\\') {
             "Predis\\Connection\\StreamConnection" => Ok(Self::Class(stream)),
             "Predis\\Connection\\CompositeStreamConnection" => Ok(Self::Class(composite_stream)),
-            class @ ("Predis\\Connection\\PhpiredisStreamConnection"
-            | "Predis\\Connection\\PhpiredisSocketConnection"
-            | "Predis\\Connection\\RelayConnection"
-            | "Predis\\Connection\\WebdisConnection") => Err(Exception::new(
+            class @ "Predis\\Connection\\RelayConnection" => Err(Exception::new(
                 ExceptionClass::NotSupported,
                 format!("The class {class} needs an extension of PHP"),
             )),
@@ -108,12 +105,10 @@ impl fmt::Debug for Initializer {
 }
 
 /// `Predis\Connection\Factory`.
-///
-/// The scheme `http` (`WebdisConnection`, which needs PHP's extension
-/// phpiredis) is not ported: it is unknown.
 #[derive(Debug, Clone)]
 pub struct Factory {
     defaults: PhpArray,
+    upstream_driver: Option<String>,
     schemes: BTreeMap<String, Initializer>,
 }
 
@@ -138,6 +133,7 @@ impl Factory {
         let schemes = ["tcp", "unix", "tls", "redis", "rediss"];
         Self {
             defaults: PhpArray::new(),
+            upstream_driver: None,
             schemes: schemes
                 .map(|scheme| (scheme.to_owned(), Initializer::Class(stream)))
                 .into(),
@@ -155,6 +151,24 @@ impl Factory {
         &self.defaults
     }
 
+    /// `setUpstreamDriver($driver)`: the library that uses Predis, as the
+    /// server shall know it (`laravel_v12.0.0`).
+    pub fn set_upstream_driver(&mut self, driver: String) {
+        self.upstream_driver = Some(driver);
+    }
+
+    /// `getUpstreamDriver()`.
+    pub fn upstream_driver(&self) -> Option<&str> {
+        self.upstream_driver.as_deref()
+    }
+
+    /// `buildLibraryName()`.
+    fn library_name(&self) -> String {
+        let driver = self.upstream_driver.as_ref();
+        let driver = driver.filter(|driver| !driver.is_empty() && *driver != "0");
+        driver.map_or_else(|| "predis".to_owned(), |driver| format!("predis({driver})"))
+    }
+
     fn make(&self, parameters: Parameters) -> Result<SharedNode, Exception> {
         let scheme = parameters.string("scheme").unwrap_or_default();
         match self.schemes.get(&scheme) {
@@ -165,32 +179,35 @@ impl Factory {
             Some(Initializer::Callable(callable)) => callable(parameters, self),
             Some(Initializer::Class(class)) => {
                 let connection = class(parameters)?;
-                Self::prepare_connection(&*connection);
+                self.prepare_connection(&*connection);
                 Ok(connection)
             }
         }
     }
 
     /// `prepareConnection($connection)`: adds the connect commands that the
-    /// parameters ask for: `AUTH` with the password (and the user), `CLIENT
-    /// SETINFO`, and `SELECT` of the database.
-    pub fn prepare_connection(connection: &dyn NodeConnection) {
+    /// parameters ask for: `HELLO` with the protocol, the user and the
+    /// password, `CLIENT SETINFO`, and `SELECT` of the database.
+    pub fn prepare_connection(&self, connection: &dyn NodeConnection) {
         let parameters = connection.parameters();
-        let given = |name| parameters.string(name).filter(|value| !value.is_empty());
+        let given = |name| parameters.get(name).filter(|value| value.is_truthy());
+        let mut hello = vec![parameters.get("protocol").cloned().unwrap_or(Value::Int(2))];
         if let Some(password) = given("password") {
-            let arguments = given("username").into_iter().chain([password]);
-            let arguments = arguments.map(Value::from).collect();
-            connection.add_connect_command(Command::raw("AUTH", arguments));
+            let username = given("username").cloned();
+            let username = username.unwrap_or_else(|| Value::from("default"));
+            hello.extend([Value::from("AUTH"), username, password.clone()]);
         }
-        if parameters.get("client_info").is_some_and(Value::is_truthy) {
-            for (name, value) in [("LIB-NAME", "predis"), ("LIB-VER", VERSION)] {
+        hello.extend(["SETNAME", "predis"].map(Value::from));
+        connection.add_connect_command(Command::raw("HELLO", hello));
+        if parameters.get("client_info").is_none_or(Value::is_truthy) {
+            let name = self.library_name();
+            for (name, value) in [("LIB-NAME", &*name), ("LIB-VER", VERSION)] {
                 let arguments = ["SETINFO", name, value].map(Value::from).to_vec();
                 connection.add_connect_command(Command::raw("CLIENT", arguments));
             }
         }
-        if given("database").is_some()
-            && let Some(database) = parameters.get("database")
-        {
+        let database = parameters.get("database");
+        if let Some(database) = database.filter(|database| !string_of(database).is_empty()) {
             connection.add_connect_command(Command::raw("SELECT", vec![database.clone()]));
         }
     }

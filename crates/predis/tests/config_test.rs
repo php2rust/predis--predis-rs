@@ -3,12 +3,15 @@
 //! Upstream: predis/predis tests/Predis/Command/Redis/CONFIG_Test.php
 
 use php2rs_compatibility_tools::value::Key;
+use rstest::rstest;
 
-use crate::support::{redis_8, reply, vals};
+use crate::support::{redis_8_with, reply, vals};
 
-#[test]
-fn testReturnsListOfConfigurationValues() {
-    let Some((_lock, redis)) = redis_8() else {
+#[rstest]
+#[case::testReturnsListOfConfigurationValues(2)]
+#[case::testReturnsListOfConfigurationValuesResp3(3)]
+fn testReturnsListOfConfigurationValues(#[case] protocol: i64) {
+    let Some((_lock, redis)) = redis_8_with(protocol) else {
         return;
     };
     let configs = reply(redis.call("config", vals!["GET", "*"]));

@@ -198,6 +198,10 @@ fn replays_what_php_does_on_errors() {
     assert_eq!(63, cases.len());
 }
 
+/// The answers to what the factory sends first: `HELLO` and two times
+/// `CLIENT SETINFO`; and the one to `PING`.
+const ANSWERS: &str = "+OK\r\n+OK\r\n+OK\r\n+PONG\r\n";
+
 fn tls(server: &TestServer, ssl: &[(&str, Value)]) -> SharedNode {
     let parameters = assoc(&[
         ("scheme", "tls".into()),
@@ -215,7 +219,7 @@ fn tls(server: &TestServer, ssl: &[(&str, Value)]) -> SharedNode {
 fn takes_a_certificate_that_may_sign_others(#[case] option: &str) {
     let is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
     let certificate = Certificate::new(option, &[NAME], is_ca);
-    let server = TestServer::new("+PONG\r\n", Then::Waits, Some(&certificate));
+    let server = TestServer::new(ANSWERS, Then::Waits, Some(&certificate));
     let connection = tls(
         &server,
         &[
@@ -225,7 +229,8 @@ fn takes_a_certificate_that_may_sign_others(#[case] option: &str) {
     );
     assert_eq!("PONG", pong(&connection));
     drop(connection);
-    assert_eq!("*1\r\n$4\r\nPING\r\n", server.received());
+    let received = server.received();
+    assert!(received.ends_with("*1\r\n$4\r\nPING\r\n"), "{received}");
 }
 
 /// An authority that may sign certificates.
@@ -241,12 +246,18 @@ fn authority(change: impl FnOnce(&mut CertificateParams)) -> CertificateParams {
 /// signed, with the authority `trusted` of them as its `cafile`.
 fn is_trusted(name: &str, authorities: Vec<CertificateParams>, trusted: usize) -> bool {
     let (certificate, authorities) = Certificate::signed(name, authorities);
-    let server = TestServer::new("+PONG\r\n", Then::Waits, Some(&certificate));
+    let server = TestServer::new(ANSWERS, Then::Waits, Some(&certificate));
     let file = authorities[trusted].path().into();
     let connection = tls(&server, &[("peer_name", NAME.into()), ("cafile", file)]);
     let (connected, warnings) = error_handler::collect(|| connection.connect());
-    assert_eq!(connected.is_err(), !warnings.is_empty(), "{connected:?}");
-    connected.is_ok()
+    // It is in the message of the exception.
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let Err(e) = connected else {
+        return true;
+    };
+    assert_eq!(ExceptionClass::StreamInit, e.class);
+    assert!(e.message.contains("certificate verify failed"), "{e:?}");
+    false
 }
 
 /// OpenSSL asks more of an authority than rustls does.
@@ -321,7 +332,7 @@ fn refuses_the_options_that_rustls_does_not_have(
 #[case::max_1_1(&[("max_proto_version", 16)], false)]
 fn limits_the_versions_of_tls(#[case] limits: &[(&str, i64)], #[case] expected: bool) {
     let certificate = Certificate::new(&format!("limits-{limits:?}"), &[NAME], IsCa::NoCa);
-    let server = TestServer::new("+PONG\r\n", Then::Waits, Some(&certificate));
+    let server = TestServer::new(ANSWERS, Then::Waits, Some(&certificate));
     let mut ssl = vec![
         ("verify_peer", false.into()),
         ("verify_peer_name", false.into()),
@@ -442,8 +453,8 @@ fn connects_again_after_a_timeout() {
     for _ in 0..2 {
         let start = Instant::now();
         let executed = connection.execute(&ping());
-        let message = "Error while reading line from the server.";
-        assert_throws(executed, ExceptionClass::Connection, message);
+        let message = "Operation has timed out";
+        assert_throws(executed, ExceptionClass::Timeout, message);
         let waited = start.elapsed();
         let expected = Duration::from_millis(290)..Duration::from_secs(5);
         assert!(expected.contains(&waited), "{waited:?}");

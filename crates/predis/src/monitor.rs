@@ -192,7 +192,8 @@ fn substr_quoted(command: &str) -> String {
     String::from_utf8_lossy(&bytes[1..bytes.len() - 1]).into_owned()
 }
 
-/// The first match of `/ \(db (\d+)\) | \[(\d+) (.*?)\] /`.
+/// The match of `/\A\d+(?:\.\d+)?\K(?: \(db (\d+)\) | \[(\d+) (.*?)\] )/`: what
+/// follows the timestamp.
 struct Found {
     start: usize,
     end: usize,
@@ -203,35 +204,38 @@ struct Found {
 fn find_database(event: &str) -> Option<Found> {
     let digits = |text: &str| text.bytes().take_while(u8::is_ascii_digit).count();
     let number = |text: &str| ops::to_int(&Value::from(text));
-    for (start, _) in event.match_indices(' ') {
-        let rest = &event[start..];
-        if let Some(after) = rest.strip_prefix(" (db ") {
-            let count = digits(after);
-            if count > 0 && after[count..].starts_with(") ") {
-                return Some(Found {
-                    start,
-                    end: start + " (db ".len() + count + ") ".len(),
-                    database: number(&after[..count]),
-                    client: None,
-                });
-            }
-        }
-        if let Some(after) = rest.strip_prefix(" [") {
-            let count = digits(after);
-            if count > 0 && after[count..].starts_with(' ') {
-                let tail = &after[count + 1..];
-                if let Some(end) = tail.find("] ")
-                    && !tail[..end].contains('\n')
-                {
-                    return Some(Found {
-                        start,
-                        end: start + " [".len() + count + 1 + end + "] ".len(),
-                        database: number(&after[..count]),
-                        client: Some(tail[..end].to_owned()),
-                    });
-                }
-            }
-        }
+    let mut start = digits(event);
+    if start == 0 {
+        return None;
     }
-    None
+    if let Some(fraction) = event[start..].strip_prefix('.') {
+        let count = digits(fraction);
+        if count == 0 {
+            return None;
+        }
+        start += 1 + count;
+    }
+    let rest = &event[start..];
+    if let Some(after) = rest.strip_prefix(" (db ") {
+        let count = digits(after);
+        return (count > 0 && after[count..].starts_with(") ")).then(|| Found {
+            start,
+            end: start + " (db ".len() + count + ") ".len(),
+            database: number(&after[..count]),
+            client: None,
+        });
+    }
+    let after = rest.strip_prefix(" [")?;
+    let count = digits(after);
+    let tail = after[count..].strip_prefix(' ').filter(|_| count > 0)?;
+    let end = tail.find("] ")?;
+    if tail[..end].contains('\n') {
+        return None;
+    }
+    Some(Found {
+        start,
+        end: start + " [".len() + count + 1 + end + "] ".len(),
+        database: number(&after[..count]),
+        client: Some(tail[..end].to_owned()),
+    })
 }

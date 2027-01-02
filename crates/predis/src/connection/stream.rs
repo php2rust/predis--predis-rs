@@ -1,7 +1,7 @@
 //! Port of Predis\Connection\StreamConnection and its parent.
 //!
 //! A connection to one server over TCP, TLS or a Unix socket. It is opened
-//! on first use, and sends its connect commands first (`AUTH`, `SELECT`). A
+//! on first use, and sends its connect commands first (`HELLO`, `SELECT`). A
 //! failure closes it; the next command opens it again.
 //!
 //! Differences from upstream: a length that is not a number, is negative
@@ -12,36 +12,44 @@
 //! [`MAX_BULK`]: crate::protocol::MAX_BULK
 //! [`MAX_COUNT`]: crate::protocol::MAX_COUNT
 //!
-//! Upstream: predis/predis src/Connection/StreamConnection.php src/Connection/AbstractConnection.php
+//! Upstream: predis/predis src/Connection/StreamConnection.php src/Connection/AbstractConnection.php src/TimeoutException.php
 
-use std::fmt;
 use std::sync::{self, Mutex};
-use std::time::Duration;
+use std::{fmt, iter};
 
-use php2rs_compatibility_tools::value::filter::{
-    FILTER_NULL_ON_FAILURE, FILTER_VALIDATE_BOOLEAN, filter_var,
-};
-use php2rs_compatibility_tools::value::{PhpArray, Value, net, ops};
+use php2rs_compatibility_tools::value::random::random_bytes;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 
 use crate::command::Command;
-use crate::connection::{Connection, NodeConnection, SharedNode};
+use crate::connection::resource::{self, ENDED, SharedStream, StreamFactory, TIMED_OUT};
+use crate::connection::{Connection, NodeConnection, SharedNode, SharedStreamFactory};
+use crate::consumer::push::{PushResponse, push_response};
 use crate::exception::{Exception, ExceptionClass};
-use crate::parameters::{Parameters, string_of};
-use crate::php::{Turn, lock};
-use crate::protocol::{self, MAX_DEPTH, text};
-use crate::response::{Error, Response, Status};
-use crate::socket::{ClientOptions, Mode, Refused, Resource, Socket, stream_socket_client};
+use crate::observability;
+use crate::parameters::Parameters;
+use crate::php::{self, Turn, hexadecimal, lock};
+use crate::protocol::parser::{
+    Parsed, ParserStrategy, ParserStrategyResolver, ParserStrategyResolverInterface as _,
+};
+use crate::protocol::{self, MAX_DEPTH};
+use crate::response::{Error, Response};
 
-pub(super) const NO_LINE: &str = "Error while reading line from the server.";
-pub(super) const NO_BYTES: &str = "Error while reading bytes from the server.";
+/// The most bytes of a string that are read at once.
+const CHUNK: usize = 4096;
 
 /// The state of a connection over a stream (`AbstractConnection`).
 pub(super) struct Stream {
     /// The connection itself, for the exceptions that name it.
     this: sync::Weak<dyn NodeConnection>,
     parameters: Parameters,
+    parser: Box<dyn ParserStrategy>,
+    factory: SharedStreamFactory,
     init_commands: Mutex<Vec<Command>>,
-    resource: Mutex<Option<Resource>>,
+    /// What each new stream gets after the connect commands, by key.
+    session_commands: Mutex<Vec<(String, Command)>>,
+    resource: Mutex<Option<SharedStream>>,
+    client_id: Mutex<Option<i64>>,
+    peer_name: Mutex<Option<String>>,
     /// Held during an exchange, a pipeline or a transaction, so that two
     /// threads do not read each other's replies.
     turn: Turn,
@@ -53,29 +61,37 @@ impl fmt::Debug for Stream {
     }
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the handle that an exception of the connection gives back"
+)]
+pub(super) type Handle<T> = sync::Arc<T>;
+
 impl Stream {
-    /// `new $class($parameters)`.
-    pub(super) fn new(this: sync::Weak<dyn NodeConnection>, parameters: Parameters) -> Self {
+    /// `new $class($parameters, $factory)`.
+    pub(super) fn new(
+        this: sync::Weak<dyn NodeConnection>,
+        parameters: Parameters,
+        parser: Box<dyn ParserStrategy>,
+        factory: Option<SharedStreamFactory>,
+    ) -> Self {
         Self {
             this,
             parameters,
+            parser,
+            factory: factory.unwrap_or_else(|| Handle::new(StreamFactory)),
             init_commands: Mutex::default(),
+            session_commands: Mutex::default(),
             resource: Mutex::default(),
+            client_id: Mutex::default(),
+            peer_name: Mutex::default(),
             turn: Turn::default(),
         }
     }
 
-    /// `assertParameters($parameters)`: the scheme has to be one of a
-    /// stream.
-    pub(super) fn assert_parameters(parameters: &Parameters) -> Result<(), Exception> {
-        let scheme = parameters.string("scheme").unwrap_or_default();
-        if ["tcp", "redis", "unix", "tls", "rediss"].contains(&&*scheme) {
-            return Ok(());
-        }
-        Err(Exception::new(
-            ExceptionClass::InvalidArgument,
-            format!("Invalid scheme: '{scheme}'."),
-        ))
+    /// `setParserStrategy()`.
+    pub(super) fn parser(parameters: &Parameters) -> Result<Box<dyn ParserStrategy>, Exception> {
+        ParserStrategyResolver.resolve(parameters.get("protocol").map_or(0, ops::to_int))
     }
 
     pub(super) fn shared(&self) -> Option<SharedNode> {
@@ -94,6 +110,30 @@ impl Stream {
         lock(&self.init_commands).clone()
     }
 
+    pub(super) fn add_session_command(&self, key: &str, command: Command) {
+        let mut commands = lock(&self.session_commands);
+        match commands.iter_mut().find(|(known, _)| known == key) {
+            Some((_, known)) => *known = command,
+            None => commands.push((key.to_owned(), command)),
+        }
+    }
+
+    pub(super) fn remove_session_command(&self, key: &str) {
+        lock(&self.session_commands).retain(|(known, _)| known != key);
+    }
+
+    pub(super) fn remove_session_commands_by_prefix(&self, prefix: &str) {
+        lock(&self.session_commands).retain(|(key, _)| !key.starts_with(prefix));
+    }
+
+    pub(super) fn session_commands(&self) -> Vec<(String, Command)> {
+        lock(&self.session_commands).clone()
+    }
+
+    pub(super) fn client_id(&self) -> Option<i64> {
+        *lock(&self.client_id)
+    }
+
     pub(super) fn is_connected(&self) -> bool {
         lock(&self.resource).is_some()
     }
@@ -103,6 +143,22 @@ impl Stream {
         if let Some(resource) = resource {
             resource.close();
         }
+    }
+
+    pub(super) fn has_data_to_read(&self) -> bool {
+        let resource = lock(&self.resource).clone();
+        // A stream that fails has an error to read.
+        resource.is_some_and(|resource| resource.has_data_to_read().unwrap_or(true))
+    }
+
+    /// `getPeerName()`.
+    pub(super) fn peer_name(&self) -> Option<String> {
+        let mut peer_name = lock(&self.peer_name);
+        if peer_name.is_none() {
+            let resource = lock(&self.resource).clone();
+            *peer_name = resource.and_then(|resource| resource.peer_name());
+        }
+        peer_name.clone()
     }
 
     /// The turn of this thread, until the guard is dropped.
@@ -117,6 +173,23 @@ impl Stream {
 
     pub(super) fn end_turn(&self) {
         self.turn.end();
+    }
+
+    /// `isPersistent()`.
+    fn is_persistent(&self) -> bool {
+        resource::persistent(&self.parameters) != Some(false)
+    }
+
+    /// Opens the stream.
+    fn open(&self) -> Result<(), Exception> {
+        let stream = self.factory.create_stream(&self.parameters)?;
+        *lock(&self.resource) = Some(stream);
+        *lock(&self.peer_name) = None;
+        if observability::is_enabled() {
+            // The address of a stream that fails is not known any more.
+            self.peer_name();
+        }
+        Ok(())
     }
 }
 
@@ -133,8 +206,7 @@ impl Drop for TurnGuard<'_> {
 /// `__destruct()`: a persistent stream stays open.
 impl Drop for Stream {
     fn drop(&mut self) {
-        let persistent = self.parameters.get("persistent");
-        if !persistent.is_some_and(Value::is_truthy) {
+        if !self.is_persistent() {
             self.disconnect();
         }
     }
@@ -151,20 +223,56 @@ pub(super) trait Exchange: NodeConnection + Sized {
     fn receive(&self) -> Result<Response, Exception>;
 }
 
-/// `onConnectionError($message, $code)` and `onProtocolError($message)`:
-/// disconnects, and gives the exception to throw.
-fn failure(
-    connection: &impl Exchange,
-    class: ExceptionClass,
-    message: &str,
-    code: i32,
-) -> Exception {
-    let message = format!("{message} [{}]", connection.parameters());
-    Exception::communication(class, connection, message, code).handle()
+/// `onConnectionError($message, 0, $previous)`: disconnects, and gives the
+/// exception to throw.
+pub(super) fn connection_error(connection: &impl Exchange, message: &str) -> Exception {
+    let message = format!("{message} [{}]", connection.stream().parameters());
+    Exception::communication(ExceptionClass::Connection, connection, message, 0).handle()
 }
 
-pub(super) fn connection_error(connection: &impl Exchange, message: &str) -> Exception {
-    failure(connection, ExceptionClass::Connection, message, 0)
+/// `onProtocolError($message)`.
+fn protocol_error(connection: &impl Exchange, message: &str) -> Exception {
+    let message = format!("{message} [{}]", connection.stream().parameters());
+    Exception::communication(ExceptionClass::Protocol, connection, message, 0).handle()
+}
+
+/// `onStreamError($exception, $message)`.
+pub(super) fn stream_error(
+    connection: &impl Exchange,
+    exception: Exception,
+    message: &str,
+) -> Exception {
+    match exception.code {
+        ENDED => connection_error(connection, message),
+        TIMED_OUT => {
+            let message = "Operation has timed out";
+            Exception::communication(ExceptionClass::Timeout, connection, message, 0).handle()
+        }
+        _ => exception,
+    }
+}
+
+/// `Failed: $message`, with the server's error as the one before.
+fn refused(connection: &impl Exchange, message: &str) -> Exception {
+    let previous = Exception::new(ExceptionClass::Server, message);
+    connection_error(connection, &format!("Failed: {message}")).with_previous(previous)
+}
+
+/// `sendPipeline($commands)`: the commands written together, then the reply
+/// of each.
+fn send_pipeline(
+    connection: &impl Exchange,
+    commands: &[Command],
+) -> Result<Vec<Response>, Exception> {
+    if commands.is_empty() {
+        return Ok(Vec::new());
+    }
+    let buffer = commands.iter().flat_map(Command::serialize_command);
+    write(connection, &buffer.collect::<Vec<u8>>())?;
+    let replies = commands.iter();
+    replies
+        .map(|command| read_response(connection, command))
+        .collect()
 }
 
 /// `connect()`, then the connect commands on a new stream.
@@ -173,24 +281,129 @@ pub(super) fn connect(connection: &impl Exchange) -> Result<(), Exception> {
     if stream.is_connected() {
         return Ok(());
     }
-    let resource = create_resource(connection)?;
-    *lock(&stream.resource) = Some(resource);
-    for command in stream.init_commands() {
-        connection.send(&command)?;
-        let response = connection.receive()?;
-        // An old server does not know CLIENT SETINFO.
-        if let Response::Error(error) = response
-            && command.id() != "CLIENT"
+    let collector = observability::collector();
+    let start = collector
+        .as_ref()
+        .and_then(|collector| collector.start_connection_timer());
+    stream.open()?;
+    let commands = stream.init_commands();
+    let mut commands = commands.as_slice();
+    let mut replies = if stream.is_persistent() {
+        initialize_persistent_stream(connection, commands)?
+    } else {
+        send_pipeline(connection, commands)?
+    };
+    // An old server does not know HELLO: what came after it is sent again,
+    // as the client was not authenticated.
+    if let (Some(Response::Error(error)), Some((first, rest))) =
+        (replies.first(), commands.split_first())
+    {
+        on_connect_error(connection, error, first)?;
+        commands = rest;
+        replies = send_pipeline(connection, commands)?;
+    }
+    for (reply, command) in iter::zip(&replies, commands) {
+        on_connect_response(connection, reply, command)?;
+    }
+    replay_session_commands(connection)?;
+    if let (Some(collector), Some(start)) = (collector, start) {
+        collector.record_connection_create_time(connection, start);
+    }
+    Ok(())
+}
+
+/// `initializePersistentStream()`: a stream that was open already is reset,
+/// or given up when it does not answer as it has to.
+fn initialize_persistent_stream(
+    connection: &impl Exchange,
+    commands: &[Command],
+) -> Result<Vec<Response>, Exception> {
+    let stream = connection.stream();
+    let resource = resource(connection)?;
+    if !resource.is_at_end()? && !resource.metadata_value("unread_bytes").is_truthy() {
+        let nonce = random_bytes(16)?;
+        let nonce = hexadecimal(&nonce);
+        let mut all = vec![Command::raw("RESET", Vec::new())];
+        all.extend_from_slice(commands);
+        all.push(Command::raw("ECHO", vec![Value::from(&*nonce)]));
+        if let Ok(mut replies) = send_pipeline(connection, &all)
+            && replies.pop() == Some(Response::Value(Value::from(nonce)))
         {
-            let message = format!("`{}` failed: {}", command.id(), error.message());
-            return Err(connection_error(connection, &message));
+            replies.remove(0);
+            return Ok(replies);
+        }
+    }
+    stream.disconnect();
+    stream.open()?;
+    send_pipeline(connection, commands)
+}
+
+/// `handleOnConnectResponse($response, $command)`.
+fn on_connect_response(
+    connection: &impl Exchange,
+    response: &Response,
+    command: &Command,
+) -> Result<(), Exception> {
+    if let Response::Error(error) = response {
+        return on_connect_error(connection, error, command);
+    }
+    if command.id() == "HELLO"
+        && let Response::Value(Value::Array(server)) = response
+    {
+        let protocol = connection.stream().parameters().get("protocol");
+        let id = if protocol.map(ops::to_int) == Some(3) {
+            server.get(&Key::from("id"))
+        } else {
+            let mut values = server.values();
+            values.find(|value| php::is(value, "id"));
+            values.next()
+        };
+        *lock(&connection.stream().client_id) = id.map(ops::to_int);
+    }
+    Ok(())
+}
+
+/// `handleError($error, $failedCommand)`.
+fn on_connect_error(
+    connection: &impl Exchange,
+    error: &Error,
+    command: &Command,
+) -> Result<(), Exception> {
+    match command.id() {
+        "CLIENT" => Ok(()),
+        "HELLO" => {
+            let mut arguments = command.arguments().values();
+            if arguments.any(|argument| php::is(argument, "AUTH")) {
+                let password = connection.stream().parameters().get("password");
+                let auth = Command::raw("AUTH", vec![password.cloned().unwrap_or_default()]);
+                if let Response::Error(error) = exchange(connection, &auth)? {
+                    return Err(refused(connection, error.message()));
+                }
+            }
+            // A server without HELLO may not know the command either.
+            let name = ["SETNAME", "predis"].map(Value::from).to_vec();
+            exchange(connection, &Command::raw("CLIENT", name)).map(drop)
+        }
+        _ => Err(refused(connection, error.message())),
+    }
+}
+
+/// `replaySessionCommands()`: a command that the server refuses is
+/// forgotten.
+fn replay_session_commands(connection: &impl Exchange) -> Result<(), Exception> {
+    let stream = connection.stream();
+    let (keys, commands): (Vec<_>, Vec<_>) = stream.session_commands().into_iter().unzip();
+    let replies = send_pipeline(connection, &commands)?;
+    for (key, reply) in iter::zip(keys, replies) {
+        if matches!(reply, Response::Error(_)) {
+            stream.remove_session_command(&key);
         }
     }
     Ok(())
 }
 
 /// `getResource()`.
-pub(super) fn resource(connection: &impl Exchange) -> Result<Resource, Exception> {
+pub(super) fn resource(connection: &impl Exchange) -> Result<SharedStream, Exception> {
     loop {
         let resource = lock(&connection.stream().resource).clone();
         if let Some(resource) = resource {
@@ -200,25 +413,38 @@ pub(super) fn resource(connection: &impl Exchange) -> Result<Resource, Exception
     }
 }
 
-/// Uses the stream, after `connect()`; `None` when it is closed.
-pub(super) fn with_socket<T>(
-    connection: &impl Exchange,
-    use_socket: impl FnOnce(&mut Socket) -> T,
-) -> Result<Option<T>, Exception> {
-    let resource = resource(connection)?;
-    let mut socket = resource.lock();
-    Ok(socket.as_mut().map(use_socket))
-}
-
 /// `write($buffer)`.
 pub(super) fn write(connection: &impl Exchange, buffer: &[u8]) -> Result<(), Exception> {
-    match with_socket(connection, |socket| socket.write(buffer))? {
-        Some(Ok(())) => Ok(()),
-        _ => Err(connection_error(
-            connection,
-            "Error while writing bytes to the server.",
-        )),
+    let stream = resource(connection)?;
+    let mut rest = buffer;
+    while !rest.is_empty() {
+        let written = stream.write(rest).map_err(|exception| {
+            let message = "Error while writing bytes to the server.";
+            stream_error(connection, exception, message)
+        })?;
+        rest = rest.get(written..).unwrap_or_default();
     }
+    Ok(())
+}
+
+/// `readResponse($command)`: what the server sent to others meanwhile is
+/// lost.
+pub(super) fn read_response(
+    connection: &impl Exchange,
+    command: &Command,
+) -> Result<Response, Exception> {
+    loop {
+        let response = connection.receive()?;
+        match push_response(&response) {
+            Some(push) if !push.data_type()?.eq_ignore_ascii_case(command.id()) => {}
+            _ => return Ok(response),
+        }
+    }
+}
+
+fn exchange(connection: &impl Exchange, command: &Command) -> Result<Response, Exception> {
+    connection.send(command)?;
+    read_response(connection, command)
 }
 
 /// `executeCommand($command)`.
@@ -226,194 +452,124 @@ pub(super) fn execute(
     connection: &impl Exchange,
     command: &Command,
 ) -> Result<Response, Exception> {
-    let turn = connection.stream().turn();
-    connection.send(command)?;
-    let response = connection.receive();
-    drop(turn);
-    response
+    let _turn = connection.stream().turn();
+    exchange(connection, command)
 }
 
-/// `filter_var($persistent, FILTER_VALIDATE_BOOLEAN,
-/// FILTER_NULL_ON_FAILURE)`: `None` for text that is not a boolean, the
-/// name of a persistent stream.
-fn validate_persistent(persistent: &Value) -> Option<bool> {
-    let flags = Value::Int(FILTER_NULL_ON_FAILURE);
-    match filter_var(persistent, FILTER_VALIDATE_BOOLEAN, &flags) {
-        Ok(Value::Bool(is_persistent)) => Some(is_persistent),
-        _ => None,
-    }
+/// What [`read_reply`] needs for each reply.
+struct Reader<'a, E> {
+    connection: &'a E,
+    resource: SharedStream,
 }
 
-/// `createResource()`.
-fn create_resource(connection: &impl Exchange) -> Result<Resource, Exception> {
-    let parameters = connection.parameters();
-    match &*parameters.string("scheme").unwrap_or_default() {
-        "unix" => unix_stream(connection),
-        "tls" | "rediss" => tls_stream(connection),
-        _ => tcp_stream(connection),
-    }
-}
-
-/// `tcpStreamInitializer($parameters)`.
-fn tcp_stream(connection: &impl Exchange) -> Result<Resource, Exception> {
-    let parameters = connection.parameters();
-    let host = parameters.string("host").unwrap_or_default();
-    let port = parameters.string("port").unwrap_or_default();
-    let mut address = if net::validate_ip(host.as_bytes(), false, true) {
-        format!("tcp://[{host}]:{port}")
-    } else {
-        format!("tcp://{host}:{port}")
-    };
-    let mut mode = Mode::CONNECT;
-    if parameters
-        .get("async_connect")
-        .is_some_and(Value::is_truthy)
-    {
-        mode = mode.with(Mode::ASYNC_CONNECT);
-    }
-    if let Some(persistent) = parameters.get("persistent") {
-        let is_persistent = validate_persistent(persistent);
-        if is_persistent != Some(false) {
-            mode = mode.with(Mode::PERSISTENT);
+impl<E: Exchange> Reader<'_, E> {
+    /// The first line of a reply.
+    fn line(&self) -> Result<Vec<u8>, Exception> {
+        let connection = self.connection;
+        if self.resource.is_at_end()? {
+            return Err(connection_error(connection, "Stream is already at the end"));
         }
-        if is_persistent.is_none() {
-            address = format!("{address}/{}", string_of(persistent));
+        self.resource.read(-1).map_err(|exception| {
+            let message = "Error while reading line from the server.";
+            stream_error(connection, exception, message)
+        })
+    }
+
+    /// `readByChunks($stream, $length)`: a string without the end of its
+    /// line.
+    fn bulk(&self, length: usize) -> Result<Vec<u8>, Exception> {
+        let mut data = Vec::new();
+        while data.len() < length + 2 {
+            let left = (length + 2 - data.len()).min(CHUNK);
+            let left = i64::try_from(left).unwrap_or(i64::MAX);
+            let chunk = self.resource.read(left).map_err(|exception| {
+                let message = "Error while reading bytes from the server.";
+                stream_error(self.connection, exception, message)
+            })?;
+            data.extend(chunk);
         }
+        data.truncate(length);
+        Ok(data)
     }
-    stream_socket(connection, &address, mode)
-}
 
-/// `unixStreamInitializer($parameters)`.
-fn unix_stream(connection: &impl Exchange) -> Result<Resource, Exception> {
-    let parameters = connection.parameters();
-    let invalid = |message| Err(Exception::new(ExceptionClass::InvalidArgument, message));
-    let Some(path) = parameters.string("path") else {
-        return invalid("Missing UNIX domain socket path.");
-    };
-    let mut mode = Mode::CONNECT;
-    match parameters.get("persistent").map(validate_persistent) {
-        None | Some(Some(false)) => {}
-        Some(Some(true)) => mode = mode.with(Mode::PERSISTENT),
-        Some(None) => {
-            return invalid(
-                "Persistent connection IDs are not supported when using UNIX domain sockets.",
-            );
+    /// The `count` replies of an array.
+    fn elements(&self, count: usize, depth: usize) -> Result<PhpArray, Exception> {
+        let depth = self.nested(depth)?;
+        let mut replies = Vec::new();
+        for _ in 0..count {
+            replies.push(self.reply(depth)?.into_value());
         }
+        Ok(PhpArray::list(replies))
     }
-    stream_socket(connection, &format!("unix://{path}"), mode)
-}
 
-/// `tlsStreamInitializer($parameters)`.
-fn tls_stream(connection: &impl Exchange) -> Result<Resource, Exception> {
-    let parameters = connection.parameters();
-    let resource = tcp_stream(connection)?;
-    let options = match parameters.get("ssl") {
-        Some(Value::Array(options)) => options.clone(),
-        _ => PhpArray::new(),
-    };
-    let host = parameters.string("host").unwrap_or_default();
-    let encrypted = resource.enable_crypto(&options, &host);
-    if matches!(encrypted, Ok(true)) {
-        return Ok(resource);
-    }
-    // PHP leaves a persistent stream of a failed handshake in its list,
-    // where no later handshake can succeed.
-    resource.close();
-    Err(match encrypted {
-        Err(Refused::Thrown(thrown)) => thrown.into(),
-        Err(Refused::Unsupported(message)) => Exception::new(ExceptionClass::NotSupported, message),
-        _ => connection_error(
-            connection,
-            "Error while switching to encrypted communication",
-        ),
-    })
-}
-
-/// `createStreamSocket($parameters, $address, $flags)`.
-fn stream_socket(
-    connection: &impl Exchange,
-    address: &str,
-    mode: Mode,
-) -> Result<Resource, Exception> {
-    let parameters = connection.parameters();
-    let is_on = |name| parameters.get(name).is_some_and(Value::is_truthy);
-    let mut address = address.to_owned();
-    if is_on("persistent")
-        && is_on("conn_uid")
-        && let Some(id) = parameters.string("conn_uid")
-    {
-        address = format!("{address}/{id}");
-    }
-    let options = ClientOptions {
-        timeout: parameters.get("timeout").map_or(5.0, ops::to_float),
-        mode,
-        nodelay: is_on("tcp_nodelay"),
-    };
-    let resource = stream_socket_client(&address, options).map_err(|error| {
-        let message = error.message.trim();
-        failure(connection, ExceptionClass::Connection, message, error.code)
-    })?;
-    if let Some(timeout) = parameters.get("read_write_timeout").map(ops::to_float) {
-        // 0 and less are no limit.
-        let timeout = (timeout > 0.0)
-            .then(|| Duration::try_from_secs_f64(timeout).ok())
-            .flatten();
-        if let Some(socket) = &*resource.lock() {
-            // As PHP, which does not look at what stream_set_timeout() says.
-            let _ = socket.set_timeout(timeout);
+    fn nested(&self, depth: usize) -> Result<usize, Exception> {
+        if depth == MAX_DEPTH {
+            return Err(protocol_error(self.connection, protocol::TOO_DEEP));
         }
+        Ok(depth + 1)
     }
-    Ok(resource)
-}
 
-/// Why a reply cannot be read.
-enum Failure {
-    /// The connection ended.
-    Connection(&'static str),
-    /// The reply is not one.
-    Protocol(String),
-}
-
-/// `read()` of one reply.
-fn read_reply(socket: &mut Socket, depth: usize) -> Result<Response, Failure> {
-    let line = socket.line().ok_or(Failure::Connection(NO_LINE))?;
-    let payload = line
-        .get(1..line.len().saturating_sub(2))
-        .unwrap_or_default();
-    Ok(match line[0] {
-        b'+' => Response::Status(Status::get(String::from_utf8_lossy(payload))),
-        b'-' => Response::Error(Error::new(String::from_utf8_lossy(payload))),
-        b':' => Response::Value(protocol::integer(payload)),
-        b'$' => {
-            let length = protocol::bulk_length(payload).map_err(Failure::Protocol)?;
-            let Some(length) = length else {
-                return Ok(Response::Value(Value::Null));
+    /// The `count` pairs of a map.
+    fn map(&self, count: usize, depth: usize) -> Result<PhpArray, Exception> {
+        let depth = self.nested(depth)?;
+        let mut map = PhpArray::new();
+        for _ in 0..count {
+            let key = self.reply(depth)?.into_value();
+            let value = self.reply(depth)?.into_value();
+            let Some(key) = Key::from_value(&key) else {
+                let name = key.value_name();
+                return Err(Exception::new(
+                    ExceptionClass::TypeError,
+                    format!("Cannot access offset of type {name} on array"),
+                ));
             };
-            let data = socket.exactly(length + 2);
-            let mut data = data.ok_or(Failure::Connection(NO_BYTES))?;
-            data.truncate(length);
-            Response::Value(Value::String(data.into()))
+            map.insert(key, value);
         }
-        b'*' => {
-            let count = protocol::multi_bulk_length(payload).map_err(Failure::Protocol)?;
-            let Some(count) = count else {
-                return Ok(Response::Value(Value::Null));
-            };
-            if depth == MAX_DEPTH {
-                return Err(Failure::Protocol(protocol::TOO_DEEP.to_owned()));
+        Ok(map)
+    }
+
+    /// `read()`.
+    fn reply(&self, depth: usize) -> Result<Response, Exception> {
+        let connection = self.connection;
+        let line = self.line()?;
+        let parsed = connection.stream().parser.parse_data(&line);
+        let parsed = parsed.map_err(|unexpected| {
+            let kind = char::from(unexpected.kind);
+            protocol_error(connection, &format!("Unknown response prefix: '{kind}'."))
+        })?;
+        let payload = line.get(1..line.len().saturating_sub(2));
+        let payload = payload.unwrap_or_default();
+        let number = match parsed {
+            Parsed::Response(response) => return Ok(response),
+            Parsed::BulkString(_) | Parsed::BlobError(_) | Parsed::VerbatimString { .. } => {
+                protocol::bulk_length(payload)
             }
-            let mut replies = Vec::new();
-            for _ in 0..count {
-                replies.push(read_reply(socket, depth + 1)?.into_value());
+            Parsed::Array(_) | Parsed::Map(_) | Parsed::Set(_) | Parsed::Push(_) => {
+                protocol::multi_bulk_length(payload)
             }
-            Response::Value(Value::Array(PhpArray::list(replies)))
-        }
-        prefix => {
-            let prefix = char::from(prefix);
-            let message = format!("Unknown response prefix: '{prefix}'.");
-            return Err(Failure::Protocol(message));
-        }
-    })
+        };
+        let number = number.map_err(|message| protocol_error(connection, &message))?;
+        let Some(number) = number else {
+            return Ok(Response::Value(Value::Null));
+        };
+        Ok(Response::Value(match parsed {
+            Parsed::Response(response) => return Ok(response),
+            Parsed::BulkString(_) => Value::String(self.bulk(number)?.into()),
+            Parsed::VerbatimString { offset, .. } => {
+                let text = self.bulk(number)?;
+                let text = text.get(offset..).unwrap_or_default();
+                Value::String(text.to_vec().into())
+            }
+            Parsed::BlobError(_) => {
+                let message = self.bulk(number)?;
+                let message = String::from_utf8_lossy(&message);
+                return Ok(Response::Error(Error::new(message)));
+            }
+            Parsed::Array(_) | Parsed::Set(_) => Value::Array(self.elements(number, depth)?),
+            Parsed::Map(_) => Value::Array(self.map(number, depth)?),
+            Parsed::Push(_) => Value::new_object(PushResponse::new(self.elements(number, depth)?)),
+        }))
+    }
 }
 
 /// `Predis\Connection\StreamConnection`.
@@ -422,23 +578,28 @@ pub struct StreamConnection {
     stream: Stream,
 }
 
-#[expect(
-    clippy::disallowed_types,
-    reason = "the handle that an exception of the connection gives back"
-)]
-type Handle<T> = sync::Arc<T>;
-
 impl StreamConnection {
     /// `new StreamConnection($parameters)`, without connecting.
     ///
     /// # Errors
     ///
-    /// An `InvalidArgumentException` for a scheme that is not one of a
-    /// stream.
+    /// An `InvalidArgumentException` for a protocol that is not 2 or 3.
     pub fn new(parameters: Parameters) -> Result<Handle<Self>, Exception> {
-        Stream::assert_parameters(&parameters)?;
+        Self::with_factory(parameters, None)
+    }
+
+    /// `new StreamConnection($parameters, $factory)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`].
+    pub fn with_factory(
+        parameters: Parameters,
+        factory: Option<SharedStreamFactory>,
+    ) -> Result<Handle<Self>, Exception> {
+        let parser = Stream::parser(&parameters)?;
         Ok(Handle::new_cyclic(|this: &sync::Weak<Self>| Self {
-            stream: Stream::new(this.clone(), parameters),
+            stream: Stream::new(this.clone(), parameters, parser, factory),
         }))
     }
 }
@@ -449,20 +610,17 @@ impl Exchange for StreamConnection {
     }
 
     fn send(&self, command: &Command) -> Result<(), Exception> {
-        let mut buffer = Vec::new();
-        text::serialize(command, &mut buffer);
-        write(self, &buffer)
+        write(self, &command.serialize_command())
     }
 
     fn receive(&self) -> Result<Response, Exception> {
-        let reply = with_socket(self, |socket| read_reply(socket, 0))?;
-        match reply.unwrap_or(Err(Failure::Connection(NO_LINE))) {
-            Ok(reply) => Ok(reply),
-            Err(Failure::Connection(message)) => Err(connection_error(self, message)),
-            Err(Failure::Protocol(message)) => {
-                Err(failure(self, ExceptionClass::Protocol, &message, 0))
-            }
+        let resource = resource(self)?;
+        let connection = self;
+        Reader {
+            connection,
+            resource,
         }
+        .reply(0)
     }
 }
 
@@ -484,25 +642,24 @@ impl Connection for StreamConnection {
         self.send(command)
     }
 
-    fn read_response(&self, _command: &Command) -> Result<Response, Exception> {
-        self.receive()
+    fn read_response(&self, command: &Command) -> Result<Response, Exception> {
+        read_response(self, command)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        write(self, buffer)
     }
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
         execute(self, command)
     }
 
-    /// The commands written together, then their replies read in order.
-    fn execute_all(&self, commands: &[Command]) -> Result<Vec<Response>, Exception> {
-        let turn = self.stream.turn();
-        let mut buffer = Vec::new();
-        for command in commands {
-            text::serialize(command, &mut buffer);
-        }
-        write(self, &buffer)?;
-        let replies = commands.iter().map(|_| self.receive()).collect();
-        drop(turn);
-        replies
+    fn read(&self) -> Result<Response, Exception> {
+        self.receive()
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.stream.parameters().clone())
     }
 
     fn class(&self) -> &'static str {
@@ -531,6 +688,10 @@ impl NodeConnection for StreamConnection {
         self.stream.parameters()
     }
 
+    fn client_id(&self) -> Option<i64> {
+        self.stream.client_id()
+    }
+
     fn add_connect_command(&self, command: Command) {
         self.stream.add_connect_command(command);
     }
@@ -539,11 +700,31 @@ impl NodeConnection for StreamConnection {
         self.stream.init_commands()
     }
 
-    fn read(&self) -> Result<Response, Exception> {
-        self.receive()
+    fn add_session_command(&self, key: &str, command: Command) {
+        self.stream.add_session_command(key, command);
     }
 
-    fn resource(&self) -> Result<Option<Resource>, Exception> {
+    fn remove_session_command(&self, key: &str) {
+        self.stream.remove_session_command(key);
+    }
+
+    fn remove_session_commands_by_prefix(&self, prefix: &str) {
+        self.stream.remove_session_commands_by_prefix(prefix);
+    }
+
+    fn session_commands(&self) -> Vec<(String, Command)> {
+        self.stream.session_commands()
+    }
+
+    fn has_data_to_read(&self) -> bool {
+        self.stream.has_data_to_read()
+    }
+
+    fn peer_name(&self) -> Option<String> {
+        self.stream.peer_name()
+    }
+
+    fn resource(&self) -> Result<Option<SharedStream>, Exception> {
         let _turn = self.stream.turn();
         resource(self).map(Some)
     }

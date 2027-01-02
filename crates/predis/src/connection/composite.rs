@@ -6,10 +6,10 @@
 use std::sync;
 
 use crate::command::Command;
-use crate::connection::stream::{
-    self, Exchange, NO_BYTES, NO_LINE, Stream, connection_error, with_socket,
+use crate::connection::stream::{self, Exchange, Handle, Stream, stream_error};
+use crate::connection::{
+    CompositeConnection, Connection, NodeConnection, SharedNode, SharedStream,
 };
-use crate::connection::{CompositeConnection, Connection, NodeConnection, Resource, SharedNode};
 use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::Parameters;
 use crate::protocol::{ProtocolProcessor, SharedProtocol, text};
@@ -22,28 +22,21 @@ pub struct CompositeStreamConnection {
     protocol: SharedProtocol,
 }
 
-#[expect(
-    clippy::disallowed_types,
-    reason = "the handle that an exception of the connection gives back"
-)]
-type Handle<T> = sync::Arc<T>;
-
 impl CompositeStreamConnection {
     /// `new CompositeStreamConnection($parameters, $protocol)`, without
     /// connecting; the protocol is by default [`text::ProtocolProcessor`].
     ///
     /// # Errors
     ///
-    /// An `InvalidArgumentException` for a scheme that is not one of a
-    /// stream.
+    /// An `InvalidArgumentException` for a protocol that is not 2 or 3.
     pub fn new(
         parameters: Parameters,
         protocol: Option<SharedProtocol>,
     ) -> Result<Handle<Self>, Exception> {
-        Stream::assert_parameters(&parameters)?;
+        let parser = Stream::parser(&parameters)?;
         let protocol = protocol.unwrap_or_else(|| Handle::new(text::ProtocolProcessor::new()));
         Ok(Handle::new_cyclic(|this: &sync::Weak<Self>| Self {
-            stream: Stream::new(this.clone(), parameters),
+            stream: Stream::new(this.clone(), parameters, parser, None),
             protocol,
         }))
     }
@@ -81,12 +74,24 @@ impl Connection for CompositeStreamConnection {
         self.send(command)
     }
 
-    fn read_response(&self, _command: &Command) -> Result<Response, Exception> {
-        self.receive()
+    fn read_response(&self, command: &Command) -> Result<Response, Exception> {
+        stream::read_response(self, command)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        stream::write(self, buffer)
     }
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
         stream::execute(self, command)
+    }
+
+    fn read(&self) -> Result<Response, Exception> {
+        self.receive()
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.stream.parameters().clone())
     }
 
     fn class(&self) -> &'static str {
@@ -115,6 +120,10 @@ impl NodeConnection for CompositeStreamConnection {
         self.stream.parameters()
     }
 
+    fn client_id(&self) -> Option<i64> {
+        self.stream.client_id()
+    }
+
     fn add_connect_command(&self, command: Command) {
         self.stream.add_connect_command(command);
     }
@@ -123,11 +132,31 @@ impl NodeConnection for CompositeStreamConnection {
         self.stream.init_commands()
     }
 
-    fn read(&self) -> Result<Response, Exception> {
-        self.receive()
+    fn add_session_command(&self, key: &str, command: Command) {
+        self.stream.add_session_command(key, command);
     }
 
-    fn resource(&self) -> Result<Option<Resource>, Exception> {
+    fn remove_session_command(&self, key: &str) {
+        self.stream.remove_session_command(key);
+    }
+
+    fn remove_session_commands_by_prefix(&self, prefix: &str) {
+        self.stream.remove_session_commands_by_prefix(prefix);
+    }
+
+    fn session_commands(&self) -> Vec<(String, Command)> {
+        self.stream.session_commands()
+    }
+
+    fn has_data_to_read(&self) -> bool {
+        self.stream.has_data_to_read()
+    }
+
+    fn peer_name(&self) -> Option<String> {
+        self.stream.peer_name()
+    }
+
+    fn resource(&self) -> Result<Option<SharedStream>, Exception> {
         let _turn = self.stream.turn();
         stream::resource(self).map(Some)
     }
@@ -150,23 +179,39 @@ impl CompositeConnection for CompositeStreamConnection {
                 "Length parameter must be greater than 0.",
             ));
         };
-        let data = with_socket(self, |socket| socket.exactly(length))?;
-        data.flatten()
-            .ok_or_else(|| connection_error(self, NO_BYTES))
+        let stream = stream::resource(self)?;
+        if stream.is_at_end()? {
+            return Err(at_end());
+        }
+        let mut data = Vec::new();
+        while data.len() < length {
+            let left = i64::try_from(length - data.len()).unwrap_or(i64::MAX);
+            let chunk = stream.read(left);
+            data.extend(chunk.map_err(|exception| stream_error(self, exception, NO_BYTES))?);
+        }
+        Ok(data)
     }
 
     /// A line that the server has not ended is read on, across the `\n`s in
     /// it.
     fn read_line(&self) -> Result<Vec<u8>, Exception> {
-        let line = with_socket(self, |socket| {
-            let mut line = Vec::new();
-            while !line.ends_with(b"\r\n") {
-                line.extend_from_slice(socket.line()?);
-            }
-            line.truncate(line.len() - 2);
-            Some(line)
-        })?;
-        line.flatten()
-            .ok_or_else(|| connection_error(self, NO_LINE))
+        let stream = stream::resource(self)?;
+        if stream.is_at_end()? {
+            return Err(at_end());
+        }
+        let mut line = Vec::new();
+        while !line.ends_with(b"\r\n") {
+            let chunk = stream.read(-1);
+            line.extend(chunk.map_err(|exception| stream_error(self, exception, NO_BYTES))?);
+        }
+        line.truncate(line.len() - 2);
+        Ok(line)
     }
+}
+
+const NO_BYTES: &str = "Error while reading bytes from the server.";
+
+/// The exception of a stream that has ended before the read.
+fn at_end() -> Exception {
+    Exception::new(ExceptionClass::Runtime, "Stream is already at the end")
 }

@@ -19,6 +19,8 @@ impl MultiExecState {
     pub const CAS: u8 = 1 << 3;
     /// `WATCH`.
     pub const WATCH: u8 = 1 << 4;
+    /// `ABORTED`.
+    pub const ABORTED: u8 = 1 << 5;
 
     /// `new MultiExecState()`.
     #[must_use]
@@ -89,5 +91,10 @@ impl MultiExecState {
     /// `isDiscarded()`.
     pub const fn is_discarded(self) -> bool {
         self.check(Self::DISCARDED)
+    }
+
+    /// `isAborted()`.
+    pub const fn is_aborted(self) -> bool {
+        self.check(Self::ABORTED)
     }
 }

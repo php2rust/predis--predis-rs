@@ -2,12 +2,10 @@
 //! arguments of one option, at the position that the command gives
 //! (`static::$...ArgumentPositionOffset`).
 //!
-//! Upstream: predis/predis src/Command/Traits/Aggregate.php src/Command/Traits/BitByte.php src/Command/Traits/BloomFilters/BucketSize.php src/Command/Traits/BloomFilters/Capacity.php src/Command/Traits/BloomFilters/Error.php src/Command/Traits/BloomFilters/Expansion.php src/Command/Traits/BloomFilters/Items.php src/Command/Traits/BloomFilters/MaxIterations.php src/Command/Traits/BloomFilters/NoCreate.php src/Command/Traits/By/ByArgument.php src/Command/Traits/By/ByLexByScore.php src/Command/Traits/By/GeoBy.php src/Command/Traits/Count.php src/Command/Traits/DB.php src/Command/Traits/Expire/ExpireOptions.php src/Command/Traits/From/GeoFrom.php src/Command/Traits/Get/Get.php src/Command/Traits/Json/Indent.php src/Command/Traits/Json/Newline.php src/Command/Traits/Json/NxXxArgument.php src/Command/Traits/Json/Space.php src/Command/Traits/Keys.php src/Command/Traits/LeftRight.php src/Command/Traits/Limit/Limit.php src/Command/Traits/Limit/LimitObject.php src/Command/Traits/MinMaxModifier.php src/Command/Traits/Replace.php src/Command/Traits/Rev.php src/Command/Traits/Sorting.php src/Command/Traits/Storedist.php src/Command/Traits/Timeout.php src/Command/Traits/To/ServerTo.php src/Command/Traits/Weights.php src/Command/Traits/With/WithCoord.php src/Command/Traits/With/WithDist.php src/Command/Traits/With/WithHash.php src/Command/Traits/With/WithScores.php src/Command/Traits/With/WithValues.php
+//! Upstream: predis/predis src/Command/Traits/Aggregate.php src/Command/Traits/Approx.php src/Command/Traits/BitByte.php src/Command/Traits/BloomFilters/BucketSize.php src/Command/Traits/BloomFilters/Capacity.php src/Command/Traits/BloomFilters/Error.php src/Command/Traits/BloomFilters/Expansion.php src/Command/Traits/BloomFilters/Items.php src/Command/Traits/BloomFilters/MaxIterations.php src/Command/Traits/BloomFilters/NoCreate.php src/Command/Traits/By/ByArgument.php src/Command/Traits/By/ByLexByScore.php src/Command/Traits/By/GeoBy.php src/Command/Traits/Count.php src/Command/Traits/DB.php src/Command/Traits/Expire/ExpireOptions.php src/Command/Traits/From/GeoFrom.php src/Command/Traits/Get/Get.php src/Command/Traits/Json/Indent.php src/Command/Traits/Json/Newline.php src/Command/Traits/Json/NxXxArgument.php src/Command/Traits/Json/Space.php src/Command/Traits/Keys.php src/Command/Traits/LeftRight.php src/Command/Traits/Limit/Limit.php src/Command/Traits/Limit/LimitObject.php src/Command/Traits/MinMaxModifier.php src/Command/Traits/Replace.php src/Command/Traits/Rev.php src/Command/Traits/Sorting.php src/Command/Traits/Storedist.php src/Command/Traits/Timeout.php src/Command/Traits/To/ServerTo.php src/Command/Traits/Weights.php src/Command/Traits/With/WithCoord.php src/Command/Traits/With/WithDist.php src/Command/Traits/With/WithHash.php src/Command/Traits/With/WithScores.php src/Command/Traits/With/WithValues.php
 
 use php2rs_compatibility_tools::value::functions::strtoupper;
-use php2rs_compatibility_tools::value::{
-    Key, PhpArray, PhpString, Value, numeric, object, ops, php_array,
-};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, numeric, object, ops, php_array};
 
 use crate::argument;
 use crate::exception::{Exception, ExceptionClass};
@@ -41,27 +39,10 @@ fn replace_at(arguments: &PhpArray, offset: usize, replacement: &PhpArray) -> Ph
     ])
 }
 
-/// `['nx' => 'NX', ...][$value] ?? null`: the names are the upper-case
-/// values, and only the lower-case spelling is a key.
-fn enum_value(names: &[&str], value: &PhpString) -> Value {
-    names
-        .iter()
-        .find(|name| name.to_ascii_lowercase().as_bytes() == value.as_bytes())
-        .map_or(Value::Null, |name| Value::from(*name))
-}
-
 /// `in_array(strtoupper($value), ['NX', ...])`.
 pub(crate) fn in_enum(names: &[&str], value: &Value) -> Result<bool, Exception> {
     let value = strtoupper(value)?;
     Ok(names.iter().any(|name| name.as_bytes() == value.as_bytes()))
-}
-
-/// The enum value for the argument as spelled: `null` (PHP warns) for
-/// another spelling than lower case.
-pub(crate) fn as_spelled(names: &[&str], value: &Value) -> Value {
-    value
-        .to_php_string_or_stringable()
-        .map_or(Value::Null, |value| enum_value(names, &value))
 }
 
 /// `implode(', ', array_keys($enum))`.
@@ -166,19 +147,19 @@ fn enum_argument(
 ) -> Result<Value, Exception> {
     let value = at(arguments, index(offset));
     if matches!(value, Value::String(_)) && in_enum(names, &value)? {
-        Ok(as_spelled(names, &value))
+        Ok(Value::String(strtoupper(&value)?))
     } else {
         Err(unexpected(message()))
     }
 }
 
-/// `Aggregate`: `min`, `max` or `sum`.
+/// `Aggregate`: `min`, `max`, `sum` or `count`.
 ///
 /// # Errors
 ///
 /// An `UnexpectedValueException` for another value.
 pub fn aggregate(arguments: PhpArray, offset: usize) -> Arguments {
-    const VALUES: &[&str] = &["MIN", "MAX", "SUM"];
+    const VALUES: &[&str] = &["MIN", "MAX", "SUM", "COUNT"];
     if missing(&arguments, offset) {
         return Ok(arguments);
     }
@@ -203,7 +184,7 @@ pub fn bit_byte(mut arguments: PhpArray) -> Arguments {
         return Ok(arguments);
     }
     let value = if in_enum(VALUES, &value)? {
-        as_spelled(VALUES, &value)
+        Value::String(strtoupper(&value)?)
     } else {
         value
     };
@@ -282,7 +263,7 @@ pub fn by_argument(arguments: PhpArray, offset: usize) -> PhpArray {
 ///
 /// An `UnexpectedValueException` for another value.
 pub fn by_lex_by_score(arguments: PhpArray, offset: usize) -> Arguments {
-    if matches!(at(&arguments, index(offset)), Value::Bool(false)) {
+    if missing(&arguments, offset) || matches!(at(&arguments, index(offset)), Value::Bool(false)) {
         return Ok(arguments);
     }
     let value = enum_argument(&arguments, offset, &["BYLEX", "BYSCORE"], || {
@@ -498,13 +479,12 @@ pub fn min_max_modifier(mut arguments: PhpArray, offset: usize) -> Arguments {
         Value::from("MIN")
     } else {
         match at(&arguments, index(offset)) {
-            Value::String(value) => enum_value(&["MIN", "MAX"], &value),
-            _ => Value::Null,
+            value @ Value::String(_) if in_enum(&["MIN", "MAX"], &value)? => {
+                Value::String(strtoupper(&value)?)
+            }
+            _ => return Err(unexpected("Wrong type of modifier given")),
         }
     };
-    if modifier.is_null() {
-        return Err(unexpected("Wrong type of modifier given"));
-    }
     arguments.insert(index(offset), modifier);
     Ok(arguments)
 }
@@ -516,7 +496,18 @@ pub fn replace(arguments: PhpArray) -> PhpArray {
 
 /// `Rev`.
 pub fn rev(arguments: PhpArray, offset: usize) -> Arguments {
+    if missing(&arguments, offset) {
+        return Ok(arguments);
+    }
     flag(arguments, offset, "REV", "rev")
+}
+
+/// `Approx`.
+pub fn approx(arguments: PhpArray, offset: usize) -> Arguments {
+    if missing(&arguments, offset) {
+        return Ok(arguments);
+    }
+    flag(arguments, offset, "APPROX", "approx")
 }
 
 /// `Sorting`: `asc` or `desc`, `null` to leave it out (`false`).
@@ -542,7 +533,7 @@ pub fn sorting(arguments: PhpArray, offset: usize) -> Arguments {
     Ok(replace_at(
         &arguments,
         offset,
-        &php_array![as_spelled(VALUES, &value)],
+        &php_array![Value::String(strtoupper(&value)?)],
     ))
 }
 

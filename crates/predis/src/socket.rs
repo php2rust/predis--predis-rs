@@ -36,7 +36,7 @@ const CHUNK: usize = 8192;
 
 /// The ini setting `default_socket_timeout`, which a stream has until
 /// `stream_set_timeout()`.
-const DEFAULT_TIMEOUT: Duration = Duration::from_mins(1);
+pub const DEFAULT_TIMEOUT: Duration = Duration::from_mins(1);
 
 /// The shortest time that a socket can be told to wait.
 const SHORTEST: Duration = Duration::from_micros(1);
@@ -147,11 +147,28 @@ impl Link {
 
 /// An open stream, with what it has read and not given yet.
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "what stream_get_meta_data() tells"
+)]
 pub struct Socket {
     link: Link,
     buffer: Vec<u8>,
     /// Where the unread bytes of `buffer` start.
     start: usize,
+    /// Whether a read has found the end, or an error.
+    is_ended: bool,
+    /// Whether the last read waited for too long (`timed_out` of
+    /// `stream_get_meta_data()`).
+    is_timed_out: bool,
+}
+
+/// What is there without waiting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ready {
+    Data,
+    Nothing,
+    End,
 }
 
 impl Socket {
@@ -161,6 +178,8 @@ impl Socket {
             link: Link::Plain(socket),
             buffer: Vec::new(),
             start: 0,
+            is_ended: false,
+            is_timed_out: false,
         })
     }
 
@@ -175,6 +194,55 @@ impl Socket {
         &self.buffer[self.start..]
     }
 
+    /// The number of bytes that are read and not given yet
+    /// (`unread_bytes` of `stream_get_meta_data()`).
+    pub const fn unread_count(&self) -> usize {
+        self.buffer.len() - self.start
+    }
+
+    /// Whether the last read waited for too long.
+    pub const fn is_timed_out(&self) -> bool {
+        self.is_timed_out
+    }
+
+    /// Whether the stream is encrypted.
+    pub const fn is_encrypted(&self) -> bool {
+        matches!(self.link, Link::Tls(_))
+    }
+
+    /// Whether the address is that of a Unix socket.
+    pub fn is_unix(&self) -> bool {
+        let address = self.link.socket().local_addr();
+        address.is_ok_and(|address| address.is_unix())
+    }
+
+    /// `stream_socket_get_name($stream, true)`: the address of the other
+    /// side.
+    pub fn peer_name(&self) -> Option<String> {
+        let address = self.link.socket().peer_addr().ok()?;
+        if let Some(address) = address.as_socket() {
+            return Some(address.to_string());
+        }
+        let path = address.as_pathname()?;
+        Some(path.to_string_lossy().into_owned())
+    }
+
+    /// `feof($stream)`: whether a read found the end, or the other side has
+    /// closed the connection already.
+    pub fn is_at_end(&mut self) -> bool {
+        if self.unread_count() > 0 {
+            return false;
+        }
+        self.is_ended = self.is_ended || self.ready() == Ready::End;
+        self.is_ended
+    }
+
+    /// `stream_select()` of this stream to read, without waiting: the end
+    /// is something to read too.
+    pub fn has_data(&mut self) -> bool {
+        self.unread_count() > 0 || self.is_ended || self.ready() != Ready::Nothing
+    }
+
     /// Reads what there is, up to [`CHUNK`] bytes; `false` at the end, after
     /// the timeout or on an error.
     fn fill(&mut self) -> bool {
@@ -184,12 +252,18 @@ impl Socket {
         }
         let length = self.buffer.len();
         self.buffer.resize(length + CHUNK, 0);
-        let count = loop {
+        let result = loop {
             match self.link.read(&mut self.buffer[length..]) {
                 Err(error) if error.kind() == ErrorKind::Interrupted => {}
-                result => break result.unwrap_or(0),
+                result => break result,
             }
         };
+        self.is_timed_out = result.as_ref().is_err_and(|error| {
+            // Which one it is depends on the system.
+            matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+        });
+        let count = result.unwrap_or(0);
+        self.is_ended = count == 0 && !self.is_timed_out;
         self.buffer.truncate(length + count);
         count > 0
     }
@@ -231,28 +305,53 @@ impl Socket {
         Some(data)
     }
 
+    /// `fread($stream, $length)`: what there is, up to `length` bytes;
+    /// `None` without any byte.
+    pub fn some(&mut self, length: usize) -> Option<&[u8]> {
+        if self.unread_count() == 0 && !self.fill() {
+            return None;
+        }
+        let count = self.unread_count().min(length);
+        Some(self.take(count))
+    }
+
     /// `fwrite($stream, $data)` of all of `data`.
     pub fn write(&mut self, data: &[u8]) -> io::Result<()> {
         self.link.write_all(data)
     }
 
-    /// Whether the other side still has the connection open, as PHP asks
-    /// before it gives a persistent stream again.
-    fn is_alive(&self) -> bool {
-        if !self.unread().is_empty() {
-            return true;
+    /// What the system has for the stream, without waiting.
+    fn ready(&mut self) -> Ready {
+        if let Link::Tls(tls) = &mut self.link
+            && let Ok(state) = tls.conn.process_new_packets()
+            && state.plaintext_bytes_to_read() > 0
+        {
+            return Ready::Data;
         }
-        let socket = self.link.socket();
-        if socket.set_nonblocking(true).is_err() {
-            return false;
+        match peek(&self.link.socket()) {
+            Ok(0) => Ready::End,
+            Ok(_) => Ready::Data,
+            Err(error) if error.kind() == ErrorKind::WouldBlock => Ready::Nothing,
+            Err(_) => Ready::End,
         }
-        let mut byte = [MaybeUninit::uninit()];
-        let is_alive = match socket.peek(&mut byte) {
-            Ok(count) => count > 0,
-            Err(error) => error.kind() == ErrorKind::WouldBlock,
-        };
-        is_alive && socket.set_nonblocking(false).is_ok()
     }
+}
+
+/// Looks for a byte without waiting or taking it.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn peek(socket: &SockRef<'_>) -> io::Result<usize> {
+    const MSG_PEEK: i32 = 0x02;
+    const MSG_DONTWAIT: i32 = 0x40;
+    socket.recv_with_flags(&mut [MaybeUninit::uninit()], MSG_PEEK | MSG_DONTWAIT)
+}
+
+/// Looks for a byte without waiting or taking it.
+#[cfg(not(any(target_os = "linux", target_os = "android")))]
+fn peek(socket: &SockRef<'_>) -> io::Result<usize> {
+    socket.set_nonblocking(true)?;
+    let found = socket.peek(&mut [MaybeUninit::uninit()]);
+    socket.set_nonblocking(false)?;
+    found
 }
 
 /// A stream as the copies of a PHP resource share it.
@@ -352,22 +451,6 @@ impl Resource {
         self.0.nodelay
     }
 
-    /// `fread($stream, $length)`: up to `length` bytes, what there is;
-    /// empty at the end.
-    pub fn read(&self, length: usize) -> Vec<u8> {
-        let mut guard = self.lock();
-        let Some(socket) = guard.as_mut() else {
-            return Vec::new();
-        };
-        if socket.unread().is_empty() {
-            socket.fill();
-        }
-        let count = socket.unread().len().min(length);
-        let read = socket.take(count).to_vec();
-        drop(guard);
-        read
-    }
-
     /// `fclose($stream)`, for every copy; a persistent stream is not given
     /// again.
     pub fn close(&self) {
@@ -425,8 +508,8 @@ pub fn stream_socket_client(
         return Ok(Resource::new(socket, None, options.nodelay));
     }
     if let Some(stream) = known_stream(address) {
-        let is_alive = stream.lock().as_ref().is_some_and(Socket::is_alive);
-        if is_alive {
+        let is_at_end = stream.lock().as_mut().is_none_or(Socket::is_at_end);
+        if !is_at_end {
             return Ok(stream);
         }
         stream.close();

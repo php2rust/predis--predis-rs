@@ -15,12 +15,14 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use crate::command::container::Container;
 use crate::command::{self, Command};
 use crate::connection::{Node, Selection, SharedConnection};
+use crate::consumer::pub_sub::{Consumer as PubSubConsumer, Message};
+use crate::consumer::push::{Consumer as PushConsumer, PreLoopCallback};
 use crate::exception::{Exception, ExceptionClass};
 use crate::monitor::Consumer as MonitorConsumer;
-use crate::options::Options;
+use crate::observability::{self, MetricsCollector};
 use crate::options::option::Aggregate;
+use crate::options::{Options, SharedOptions};
 use crate::pipeline::Pipeline;
-use crate::pub_sub::{Consumer as PubSubConsumer, Message};
 use crate::response::{Error as ErrorResponse, Response};
 use crate::transaction::MultiExec;
 
@@ -105,10 +107,11 @@ impl ClientInterface for Client {
 }
 
 /// `Predis\Client`: sends commands to one server, a cluster or a replication.
-/// It connects with the first command. A clone uses the same connection.
+/// It connects with the first command. A clone uses the same connection
+/// and options.
 #[derive(Debug, Clone)]
 pub struct Client {
-    options: Options,
+    options: SharedOptions,
     connection: SharedConnection,
 }
 
@@ -206,15 +209,18 @@ impl Client {
 
     /// `new Client($connection, $options)`: a client over an existing
     /// connection.
-    pub const fn from_connection(connection: SharedConnection, options: Options) -> Self {
+    pub fn from_connection(
+        connection: SharedConnection,
+        options: impl Into<SharedOptions>,
+    ) -> Self {
         Self {
-            options,
+            options: options.into(),
             connection,
         }
     }
 
     /// `getOptions()`.
-    pub const fn options(&self) -> &Options {
+    pub fn options(&self) -> &Options {
         &self.options
     }
 
@@ -276,7 +282,7 @@ impl Client {
     ///
     /// The `ConnectionException` of a failed connection.
     pub fn connect(&self) -> Result<(), Exception> {
-        self.connection.connect()
+        observability::as_client(&self.options, |_| self.connection.connect())
     }
 
     /// `disconnect()`.
@@ -350,16 +356,55 @@ impl Client {
     ///
     /// As [`Self::call`].
     pub fn execute_command(&self, command: &Command) -> Result<Response, Exception> {
-        let response = self.connection.execute(command)?;
-        if let Response::Error(error) = response {
-            return self.on_error_response(command, error);
+        observability::as_client(&self.options, |collector| {
+            let Some(collector) = collector else {
+                return self.send_command(command);
+            };
+            let response = self.measured(collector, command, || self.send_command(command))?;
+            collector.record_command_response(command, &response);
+            Ok(response)
+        })
+    }
+
+    /// Runs the operation, in the metrics if they have it.
+    fn measured(
+        &self,
+        collector: &MetricsCollector,
+        command: &Command,
+        operation: impl FnOnce() -> Result<Response, Exception>,
+    ) -> Result<Response, Exception> {
+        let id = command.id();
+        if !collector.tracks_operation(id) {
+            return operation();
         }
-        if response.is_response() {
-            return Ok(response);
-        }
+        let error_of = |response: &Response| match response {
+            Response::Error(error) => Some(error.clone()),
+            _ => None,
+        };
+        collector.measure_operation(id, &self.connection, Some(command), operation, error_of)
+    }
+
+    /// `sendCommand($command)`: a command that a server could not answer is
+    /// sent again as often as the parameter `retry` says; an aggregate
+    /// connection does so itself.
+    fn send_command(&self, command: &Command) -> Result<Response, Exception> {
+        let connection = &self.connection;
+        let parameters = connection.connection_parameters().unwrap_or_default();
+        let response = if connection.as_aggregate().is_some() {
+            connection.execute(command)?
+        } else {
+            parameters.required_retry()?.call_with_retry(
+                || connection.execute(command),
+                |_| {
+                    connection.disconnect();
+                    Ok(())
+                },
+            )?
+        };
         match response {
-            Response::Value(value) => Ok(Response::Value(command.parse_response(value)?)),
-            response => Ok(response),
+            Response::Error(error) => self.on_error_response(command, error),
+            // A `protocol` that came as a string is not the number 2.
+            response => command.parse(response, parameters.is_resp2()),
         }
     }
 
@@ -402,7 +447,13 @@ impl Client {
             .to_string_lossy()
             .into_owned();
         let command = Command::raw(&id, rest.to_vec());
-        Ok(match self.connection.execute(&command)? {
+        let response = observability::as_client(&self.options, |collector| {
+            let operation = || self.connection.execute(&command);
+            collector.map_or_else(operation, |collector| {
+                self.measured(collector, &command, operation)
+            })
+        })?;
+        Ok(match response {
             Response::Value(v) => (v, false),
             Response::Status(s) => (Value::from(s.payload()), false),
             Response::Error(e) => (Value::from(e.message()), true),
@@ -525,6 +576,19 @@ impl Client {
             consumer.advance();
         }
         Ok(())
+    }
+
+    /// `push($preLoopCallback)`: a consumer of the notifications that a
+    /// server sends with the protocol 3; the callback is called first.
+    ///
+    /// # Errors
+    ///
+    /// What the callback throws.
+    pub fn push(
+        &self,
+        pre_loop_callback: Option<PreLoopCallback<'_, Self>>,
+    ) -> Result<PushConsumer<'_, Self>, Exception> {
+        PushConsumer::new(self, pre_loop_callback)
     }
 
     /// `monitor()`: a consumer of what the server is sent.

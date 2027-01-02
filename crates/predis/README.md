@@ -7,7 +7,7 @@ _php2rust is an independent project. It is not affiliated with, or endorsed by, 
 # php2rs-predis-predis
 
 An unofficial Rust port of [predis/predis](https://github.com/predis/predis)
-2.4.1: the PHP client of Redis, with clusters, replication, pipelines,
+3.9.0: the PHP client of Redis, with clusters, replication, pipelines,
 transactions and PUB/SUB.
 
 [Documentation](https://docs.rs/php2rs-predis-predis) ·

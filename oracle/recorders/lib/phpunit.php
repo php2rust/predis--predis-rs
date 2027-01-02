@@ -109,14 +109,38 @@ namespace PHPUnit\Framework {
             $this->expected['pattern'] = $pattern;
         }
 
+        /** A value in a message; an object can have itself in it. */
+        private static function text(mixed $value): string
+        {
+            return is_object($value) ? get_class($value) : var_export($value, true);
+        }
+
         public static function assertSame($expected, $actual, string $message = ''): void
         {
-            self::check($expected === $actual, $message . var_export($expected, true) . ' !== ' . var_export($actual, true));
+            self::check($expected === $actual, $message . self::text($expected) . ' !== ' . self::text($actual));
         }
 
         public static function assertEquals($expected, $actual, string $message = ''): void
         {
-            self::check($expected == $actual, $message . var_export($expected, true) . ' != ' . var_export($actual, true));
+            // PHPUnit takes INF and -INF for equal.
+            $finite = static function ($value) use (&$finite) {
+                return is_array($value)
+                    ? array_map($finite, $value)
+                    : (is_float($value) && is_infinite($value) ? INF : $value);
+            };
+            self::check($expected == $actual || $finite($expected) == $finite($actual), $message . var_export($expected, true) . ' != ' . var_export($actual, true));
+        }
+
+        public static function assertNotSame($expected, $actual, string $message = ''): void
+        {
+            self::check($expected !== $actual, $message . self::text($actual) . ' is the same');
+        }
+
+        public static function assertEqualsCanonicalizing($expected, $actual, string $message = ''): void
+        {
+            sort($expected);
+            sort($actual);
+            self::assertEquals($expected, $actual, $message);
         }
 
         public static function assertNull($actual, string $message = ''): void
@@ -171,6 +195,11 @@ namespace PHPUnit\Framework {
             }
         }
 
+        public static function assertStringStartsWith(string $prefix, $actual, string $message = ''): void
+        {
+            self::check(str_starts_with($actual, $prefix), $message . var_export($actual, true) . " does not start with $prefix");
+        }
+
         public static function assertNotEmpty($actual, string $message = ''): void
         {
             self::check(!empty($actual), $message . 'the value is empty');
@@ -199,6 +228,24 @@ namespace PHPUnit\Framework {
         public static function assertStringContainsString(string $needle, string $haystack, string $message = ''): void
         {
             self::check(str_contains($haystack, $needle), $message . "'$needle' is not contained");
+        }
+
+        public static function assertStringNotContainsString(string $needle, string $haystack, string $message = ''): void
+        {
+            self::check(!str_contains($haystack, $needle), $message . "'$needle' is contained");
+        }
+
+        public static function assertStringContainsStringIgnoringCase(
+            string $needle,
+            string $haystack,
+            string $message = ''
+        ): void {
+            self::check(stripos($haystack, $needle) !== false, $message . "'$needle' is not contained");
+        }
+
+        public static function assertIsFloat($actual, string $message = ''): void
+        {
+            self::check(is_float($actual), $message . get_debug_type($actual) . ' is not a float');
         }
 
         public static function assertGreaterThan($expected, $actual, string $message = ''): void

@@ -6,15 +6,18 @@
 //!
 //! Upstream: none
 
+use std::collections::VecDeque;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, Weak};
 
 use php2rs_compatibility_tools::value::Value;
+use php2rs_predis_predis::cluster::RedisStrategy;
 use php2rs_predis_predis::command::Command;
+use php2rs_predis_predis::connection::cluster::RedisCluster;
 use php2rs_predis_predis::connection::{
     AggregateConnection, ClusterConnection, Connection, NodeConnection, ReplicationConnection,
-    Resource, Selection, SharedConnection, SharedNode,
+    Selection, SharedConnection, SharedNode, SharedStream,
 };
 use php2rs_predis_predis::parameters::Parameters;
 use php2rs_predis_predis::{Exception, Response};
@@ -23,8 +26,10 @@ use crate::mock_connection::Shared;
 
 /// What a command method does.
 type CommandFn = Box<dyn FnMut(&Command) -> Result<Response, Exception> + Send>;
+/// What `write()` does.
+type SendFn = Box<dyn FnMut(&str) -> Result<(), Exception> + Send>;
 /// What `writeRequest()` does.
-type WriteFn = Box<dyn FnMut(&Command) -> Result<(), Exception> + Send>;
+type WriteFn = Box<dyn FnMut() -> Result<(), Exception> + Send>;
 /// What `read()` does.
 type ReadFn = Box<dyn FnMut() -> Result<Response, Exception> + Send>;
 
@@ -53,10 +58,16 @@ pub struct FakeNode {
     parameters: Parameters,
     calls: Mutex<Vec<Call>>,
     execute: Mutex<Option<CommandFn>>,
-    write: Mutex<Option<WriteFn>>,
     read_response: Mutex<Option<CommandFn>>,
     read: Mutex<Option<ReadFn>>,
     connected: AtomicBool,
+    tracks_connection: AtomicBool,
+    send: Mutex<Option<SendFn>>,
+    writes: Mutex<Vec<String>>,
+    disconnect: Mutex<Option<Box<dyn FnMut() + Send>>>,
+    peer_names: Mutex<VecDeque<Option<String>>>,
+    write_request: Mutex<Option<WriteFn>>,
+    is_silent: AtomicBool,
 }
 
 impl fmt::Debug for FakeNode {
@@ -80,10 +91,16 @@ impl FakeNode {
             parameters,
             calls: Mutex::default(),
             execute: Mutex::default(),
-            write: Mutex::default(),
             read_response: Mutex::default(),
             read: Mutex::default(),
             connected: AtomicBool::new(false),
+            tracks_connection: AtomicBool::new(false),
+            send: Mutex::default(),
+            writes: Mutex::default(),
+            disconnect: Mutex::default(),
+            peer_names: Mutex::default(),
+            write_request: Mutex::default(),
+            is_silent: AtomicBool::new(false),
         })
     }
 
@@ -106,13 +123,70 @@ impl FakeNode {
         })
     }
 
-    /// `->method('writeRequest')->willReturnCallback(...)`.
-    pub fn on_write(
-        &self,
-        f: impl FnMut(&Command) -> Result<(), Exception> + Send + 'static,
-    ) -> &Self {
-        *self.write.lock().unwrap() = Some(Box::new(f));
+    /// [`Self::on_execute_replies`] with exceptions among the replies.
+    pub fn on_execute_results(&self, results: Vec<Result<Response, Exception>>) -> &Self {
+        let mut results = results.into_iter();
+        self.on_execute(move |command| {
+            results
+                .next()
+                .unwrap_or_else(|| panic!("one executeCommand({}) too many", command.id()))
+        })
+    }
+
+    /// `->method('write')->willReturnCallback(...)`.
+    pub fn on_send(&self, f: impl FnMut(&str) -> Result<(), Exception> + Send + 'static) -> &Self {
+        *self.send.lock().unwrap() = Some(Box::new(f));
         self
+    }
+
+    /// `->method('write')` throws these first.
+    pub fn on_send_failures(&self, failures: Vec<Exception>) -> &Self {
+        let mut failures = failures.into_iter();
+        self.on_send(move |_| failures.next().map_or(Ok(()), Err))
+    }
+
+    /// `->method('disconnect')->willReturnCallback(...)`.
+    pub fn on_disconnect(&self, f: impl FnMut() + Send + 'static) -> &Self {
+        *self.disconnect.lock().unwrap() = Some(Box::new(f));
+        self
+    }
+
+    /// `->method('writeRequest')->willReturnCallback(...)`.
+    pub fn on_write_request(
+        &self,
+        f: impl FnMut() -> Result<(), Exception> + Send + 'static,
+    ) -> &Self {
+        *self.write_request.lock().unwrap() = Some(Box::new(f));
+        self
+    }
+
+    /// `->method('getPeerName')->willReturnOnConsecutiveCalls(...)`.
+    pub fn on_peer_names(&self, names: &[Option<&str>]) -> &Self {
+        let names = names.iter().map(|name| name.map(str::to_owned));
+        *self.peer_names.lock().unwrap() = names.collect();
+        self
+    }
+
+    /// `->method('isConnected')->willReturn(true)`.
+    pub fn set_connected(&self) {
+        self.connected.store(true, Ordering::SeqCst);
+    }
+
+    /// `->method('hasDataToRead')->willReturn(false)`.
+    pub fn set_silent(&self) {
+        self.is_silent.store(true, Ordering::SeqCst);
+    }
+
+    /// Each command opens the connection, and `disconnect()` closes it.
+    pub fn track_connection(&self) {
+        self.tracks_connection.store(true, Ordering::SeqCst);
+        self.set_connected();
+    }
+
+    fn track(&self, is_connected: bool) {
+        if self.tracks_connection.load(Ordering::SeqCst) {
+            self.connected.store(is_connected, Ordering::SeqCst);
+        }
     }
 
     /// `->method('readResponse')->willReturnCallback(...)`.
@@ -155,6 +229,11 @@ impl FakeNode {
         self.calls.lock().unwrap().clone()
     }
 
+    /// What each `write()` was given.
+    pub fn writes(&self) -> Vec<String> {
+        self.writes.lock().unwrap().clone()
+    }
+
     /// The calls of a method.
     pub fn calls_of(&self, method: &str) -> Vec<Call> {
         self.calls()
@@ -190,6 +269,10 @@ impl Connection for FakeNode {
 
     fn disconnect(&self) {
         self.called("disconnect", None);
+        self.track(false);
+        if let Some(disconnect) = self.disconnect.lock().unwrap().as_mut() {
+            disconnect();
+        }
     }
 
     fn is_connected(&self) -> bool {
@@ -199,11 +282,8 @@ impl Connection for FakeNode {
 
     fn write_request(&self, command: &Command) -> Result<(), Exception> {
         self.called("writeRequest", Some(command));
-        self.write
-            .lock()
-            .unwrap()
-            .as_mut()
-            .map_or(Ok(()), |write| write(command))
+        let mut write = self.write_request.lock().unwrap();
+        write.as_mut().map_or(Ok(()), |write| write())
     }
 
     fn read_response(&self, command: &Command) -> Result<Response, Exception> {
@@ -215,10 +295,30 @@ impl Connection for FakeNode {
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
         self.called("executeCommand", Some(command));
+        self.track(true);
         let mut execute = self.execute.lock().unwrap();
         execute
             .as_mut()
             .map_or(Ok(Response::Value(Value::Null)), |execute| execute(command))
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        self.called("write", None);
+        let buffer = String::from_utf8_lossy(buffer).into_owned();
+        self.writes.lock().unwrap().push(buffer.clone());
+        let mut send = self.send.lock().unwrap();
+        send.as_mut().map_or(Ok(()), |send| send(&buffer))
+    }
+
+    fn read(&self) -> Result<Response, Exception> {
+        self.called("read", None);
+        let mut read = self.read.lock().unwrap();
+        read.as_mut()
+            .map_or(Ok(Response::Value(Value::Null)), |read| read())
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.parameters.clone())
     }
 
     fn as_node(&self) -> Option<&dyn NodeConnection> {
@@ -239,14 +339,16 @@ impl NodeConnection for FakeNode {
         self.called("addConnectCommand", Some(&command));
     }
 
-    fn read(&self) -> Result<Response, Exception> {
-        self.called("read", None);
-        let mut read = self.read.lock().unwrap();
-        read.as_mut()
-            .map_or(Ok(Response::Value(Value::Null)), |read| read())
+    fn has_data_to_read(&self) -> bool {
+        self.called("hasDataToRead", None);
+        !self.is_silent.load(Ordering::SeqCst)
     }
 
-    fn resource(&self) -> Result<Option<Resource>, Exception> {
+    fn peer_name(&self) -> Option<String> {
+        self.peer_names.lock().unwrap().pop_front().flatten()
+    }
+
+    fn resource(&self) -> Result<Option<SharedStream>, Exception> {
         Ok(None)
     }
 }
@@ -262,6 +364,62 @@ pub enum Kind {
     Replication,
 }
 
+/// The `getClusterStrategy()` of a [`FakeAggregate`].
+#[derive(Debug)]
+pub enum Slots {
+    /// `new RedisStrategy()`.
+    Redis(RedisStrategy),
+    /// A mock of `StrategyInterface`.
+    Mock {
+        /// What `getSlot()` gives one time each, and then again and again.
+        commands: Mutex<(VecDeque<Option<u32>>, Option<u32>)>,
+        /// `getSlotByKey()`.
+        key: u32,
+        /// `checkSameSlotForKeys()`.
+        is_same: bool,
+    },
+}
+
+impl Slots {
+    /// A mock whose methods give this slot.
+    pub const fn fixed(slot: u32) -> Self {
+        Self::Mock {
+            commands: Mutex::new((VecDeque::new(), Some(slot))),
+            key: slot,
+            is_same: true,
+        }
+    }
+
+    /// A mock that knows no slot of a command.
+    pub const fn unknown() -> Self {
+        Self::Mock {
+            commands: Mutex::new((VecDeque::new(), None)),
+            key: 0,
+            is_same: true,
+        }
+    }
+
+    /// A mock whose `getSlot()` gives these.
+    pub fn of_commands(slots: &[Option<u32>]) -> Self {
+        Self::Mock {
+            commands: Mutex::new((slots.iter().copied().collect(), None)),
+            key: 1,
+            is_same: true,
+        }
+    }
+
+    /// A mock of a strategy that finds keys of several slots.
+    pub const fn different() -> Self {
+        Self::Mock {
+            commands: Mutex::new((VecDeque::new(), None)),
+            key: 0,
+            is_same: false,
+        }
+    }
+}
+
+/// What `getConnectionByCommand()` gives.
+type RouteFn = Box<dyn FnMut(&Command) -> Result<SharedNode, Exception> + Send>;
 /// What `getConnectionBy$selector()` gives.
 type ByFn = Box<dyn Fn(&str, &Selection<'_>) -> Option<SharedConnection> + Send + Sync>;
 
@@ -275,6 +433,17 @@ pub struct FakeAggregate {
     by: Option<ByFn>,
     selections: Mutex<Vec<(String, String)>>,
     switches: AtomicUsize,
+    parameters: Parameters,
+    route: Mutex<Option<RouteFn>>,
+    routes: AtomicUsize,
+    removals: AtomicUsize,
+    redis_cluster: Option<Shared<RedisCluster>>,
+    slots: Slots,
+    /// `getCurrent()` of a replication.
+    current: Option<SharedNode>,
+    executed: Mutex<Vec<String>>,
+    /// `getIterator()` of a cluster.
+    nodes: Vec<SharedNode>,
 }
 
 impl fmt::Debug for FakeAggregate {
@@ -288,14 +457,72 @@ impl fmt::Debug for FakeAggregate {
 impl FakeAggregate {
     /// An aggregate of this kind.
     pub fn new(kind: Kind) -> Shared<Self> {
+        Shared::new(Self::build(kind, Parameters::default()))
+    }
+
+    /// An aggregate with these `getParameters()`, whose
+    /// `getConnectionByCommand()` gives what `route` gives.
+    pub fn routing(
+        kind: Kind,
+        parameters: Parameters,
+        route: impl FnMut(&Command) -> Result<SharedNode, Exception> + Send + 'static,
+    ) -> Shared<Self> {
         Shared::new(Self {
+            route: Mutex::new(Some(Box::new(route))),
+            ..Self::build(kind, parameters)
+        })
+    }
+
+    /// [`Self::routing`] of a `RedisCluster`; its slots are asked of `slots`.
+    pub fn redis_cluster(
+        parameters: Parameters,
+        slots: Shared<RedisCluster>,
+        route: impl FnMut(&Command) -> Result<SharedNode, Exception> + Send + 'static,
+    ) -> Shared<Self> {
+        Shared::new(Self {
+            route: Mutex::new(Some(Box::new(route))),
+            redis_cluster: Some(slots),
+            ..Self::build(Kind::Cluster, parameters)
+        })
+    }
+
+    /// An aggregate with the parameters of `node`, which is the node of all
+    /// commands and has the slots of `slots`.
+    pub fn holding(kind: Kind, node: &Shared<FakeNode>, slots: Slots) -> Shared<Self> {
+        Shared::new(Self {
+            node: Shared::clone(node),
+            current: node.shared(),
+            slots,
+            ..Self::build(kind, node.parameters.clone())
+        })
+    }
+
+    /// A cluster whose `getIterator()` gives these nodes.
+    pub fn of_nodes(nodes: &[Shared<FakeNode>]) -> Shared<Self> {
+        Shared::new(Self {
+            nodes: nodes.iter().filter_map(|node| node.shared()).collect(),
+            ..Self::build(Kind::Cluster, Parameters::default())
+        })
+    }
+
+    fn build(kind: Kind, parameters: Parameters) -> Self {
+        Self {
             kind,
-            node: FakeNode::new(),
+            node: FakeNode::with_parameters(parameters.clone()),
             selectors: vec!["id", "command"],
             by: None,
             selections: Mutex::default(),
             switches: AtomicUsize::new(0),
-        })
+            parameters,
+            route: Mutex::default(),
+            routes: AtomicUsize::new(0),
+            removals: AtomicUsize::new(0),
+            redis_cluster: None,
+            slots: Slots::unknown(),
+            current: None,
+            executed: Mutex::default(),
+            nodes: Vec::new(),
+        }
     }
 
     /// An aggregate with these `getConnectionBy*()` methods (`addMethods`),
@@ -305,12 +532,8 @@ impl FakeAggregate {
         by: impl Fn(&str, &Selection<'_>) -> Option<SharedConnection> + Send + Sync + 'static,
     ) -> Shared<Self> {
         let mut aggregate = Self {
-            kind: Kind::Aggregate,
-            node: FakeNode::new(),
-            selectors: vec!["id", "command"],
             by: Some(Box::new(by)),
-            selections: Mutex::default(),
-            switches: AtomicUsize::new(0),
+            ..Self::build(Kind::Aggregate, Parameters::default())
         };
         aggregate.selectors.extend(selectors);
         Shared::new(aggregate)
@@ -329,6 +552,21 @@ impl FakeAggregate {
     /// How many times `switchToMaster()` was called.
     pub fn switches(&self) -> usize {
         self.switches.load(Ordering::SeqCst)
+    }
+
+    /// How many times `getConnectionByCommand()` was called.
+    pub fn routes(&self) -> usize {
+        self.routes.load(Ordering::SeqCst)
+    }
+
+    /// The ids of the commands that `executeCommand()` was given.
+    pub fn executed(&self) -> Vec<String> {
+        self.executed.lock().unwrap().clone()
+    }
+
+    /// How many times `remove()` was called.
+    pub fn removals(&self) -> usize {
+        self.removals.load(Ordering::SeqCst)
     }
 
     /// The selections, as `(selector, value)`.
@@ -359,7 +597,20 @@ impl Connection for FakeAggregate {
     }
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
+        self.executed.lock().unwrap().push(command.id().to_owned());
         self.node.execute(command)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        self.node.write(buffer)
+    }
+
+    fn read(&self) -> Result<Response, Exception> {
+        self.node.read()
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.parameters.clone())
     }
 
     fn as_aggregate(&self) -> Option<&dyn AggregateConnection> {
@@ -368,6 +619,10 @@ impl Connection for FakeAggregate {
 
     fn as_cluster(&self) -> Option<&dyn ClusterConnection> {
         (self.kind == Kind::Cluster).then_some(self)
+    }
+
+    fn as_redis_cluster(&self) -> Option<&RedisCluster> {
+        self.redis_cluster.as_deref()
     }
 
     fn as_replication(&self) -> Option<&dyn ReplicationConnection> {
@@ -395,11 +650,16 @@ impl AggregateConnection for FakeAggregate {
     fn add(&self, _connection: SharedNode) {}
 
     fn remove(&self, _connection: &dyn NodeConnection) -> bool {
+        self.removals.fetch_add(1, Ordering::SeqCst);
         false
     }
 
-    fn connection_by_command(&self, _command: &Command) -> Result<SharedNode, Exception> {
-        Ok(self.node.shared().unwrap())
+    fn connection_by_command(&self, command: &Command) -> Result<SharedNode, Exception> {
+        self.routes.fetch_add(1, Ordering::SeqCst);
+        let mut route = self.route.lock().unwrap();
+        route
+            .as_mut()
+            .map_or_else(|| Ok(self.node.shared().unwrap()), |route| route(command))
     }
 
     fn connection_by_id(&self, _id: &str) -> Option<SharedNode> {
@@ -409,7 +669,36 @@ impl AggregateConnection for FakeAggregate {
 
 impl ClusterConnection for FakeAggregate {
     fn nodes(&self) -> Result<Vec<SharedNode>, Exception> {
-        Ok(Vec::new())
+        Ok(self.nodes.clone())
+    }
+
+    fn execute_on_each_node(&self, command: &Command) -> Result<Vec<Response>, Exception> {
+        self.node.execute(command).map(|response| vec![response])
+    }
+
+    fn command_slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
+        match &self.slots {
+            Slots::Redis(strategy) => Ok(strategy.slot(command).map(u32::from)),
+            Slots::Mock { commands, .. } => {
+                let mut commands = commands.lock().unwrap();
+                let next = commands.0.pop_front();
+                Ok(next.unwrap_or(commands.1))
+            }
+        }
+    }
+
+    fn key_slot(&self, key: &[u8]) -> Result<u32, Exception> {
+        match &self.slots {
+            Slots::Redis(strategy) => Ok(strategy.slot_by_key(key).into()),
+            Slots::Mock { key, .. } => Ok(*key),
+        }
+    }
+
+    fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool {
+        match &self.slots {
+            Slots::Redis(strategy) => strategy.has_same_slot(keys),
+            Slots::Mock { is_same, .. } => *is_same,
+        }
     }
 }
 
@@ -428,7 +717,7 @@ impl ReplicationConnection for FakeAggregate {
     }
 
     fn current(&self) -> Option<SharedNode> {
-        None
+        self.current.clone()
     }
 
     fn master(&self) -> Result<Option<SharedNode>, Exception> {

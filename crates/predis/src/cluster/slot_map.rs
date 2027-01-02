@@ -244,10 +244,6 @@ impl SlotMap {
 
     /// `offsetUnset($slot)`.
     ///
-    /// As upstream, a range that does not have the slot gets a second one
-    /// beside it, up to the slot: it may give a node slots that nobody
-    /// assigned.
-    ///
     /// # Errors
     ///
     /// As [`Self::set`].
@@ -259,6 +255,7 @@ impl SlotMap {
         for range in &self.ranges {
             if !range.has_slot(slot) {
                 ranges.push(range.clone());
+                continue;
             }
             let before = SlotRange::new(range.start, slot - 1, range.connection());
             let after = SlotRange::new(slot + 1, range.end, range.connection());

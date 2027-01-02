@@ -20,6 +20,8 @@ use crate::cluster::SharedHashGenerator;
 use crate::command::{Definition, factory as command};
 use crate::connection::{Initializer, SharedFactory};
 use crate::exception::{Exception, ExceptionClass};
+use crate::himport::SharedHimportOptions;
+use crate::observability::SharedOTelConfig;
 use crate::processor::{KeyPrefixProcessor, SharedProcessor};
 
 /// A callable option value: it is given the options, once, and its result
@@ -55,6 +57,10 @@ pub enum OptionValue {
     Processor(SharedProcessor),
     /// A hash generator, for `crc16`.
     HashGenerator(SharedHashGenerator),
+    /// The fieldsets that `HIMPORT` prepares, for `himport`.
+    Himport(SharedHimportOptions),
+    /// The configuration of the metrics, for `otel_config`.
+    OTelConfig(SharedOTelConfig),
 }
 
 impl From<Value> for OptionValue {
@@ -116,6 +122,8 @@ impl OptionValue {
             Self::Schemes(_) | Self::Definitions(_) => "array",
             Self::Processor(_) => "Predis\\Command\\Processor\\ProcessorInterface",
             Self::HashGenerator(_) => "Predis\\Cluster\\Hash\\HashGeneratorInterface",
+            Self::Himport(_) => "Predis\\Himport\\HimportOptions",
+            Self::OTelConfig(_) => "Predis\\Observability\\OTelConfig",
         }
     }
 
@@ -134,6 +142,13 @@ struct Entry {
     /// What it was made into, or the default.
     value: OnceLock<OptionValue>,
 }
+
+/// The options of a client and its clones.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the clones of a client have one options object, as in PHP"
+)]
+pub type SharedOptions = sync::Arc<Options>;
 
 /// `Predis\Configuration\Options`. A clone has the objects that were made
 /// already, and makes the others itself.
@@ -175,6 +190,16 @@ impl Options {
         };
         self.entries.insert(name.to_owned(), entry);
         self
+    }
+
+    /// `$options->$option = $value`: a value that is not checked.
+    pub fn set(&mut self, name: &str, value: impl Into<OptionValue>) {
+        let value = value.into();
+        let entry = Entry {
+            input: None,
+            value: OnceLock::from(value),
+        };
+        self.entries.insert(name.to_owned(), entry);
     }
 
     /// A copy with `exceptions` set (what symfony/cache does by binding a
@@ -302,6 +327,31 @@ impl Options {
             OptionValue::HashGenerator(generator) => Ok(generator),
             other => Err(unexpected("crc16", other)),
         }
+    }
+
+    /// `$options->himport`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::get`].
+    pub fn himport(&self) -> Result<&SharedHimportOptions, Exception> {
+        match self.get("himport")? {
+            OptionValue::Himport(options) => Ok(options),
+            other => Err(unexpected("himport", other)),
+        }
+    }
+
+    /// `OTelConfig::clientAttributes($options)`: what the metrics of a
+    /// client with these options have too.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::get`].
+    pub fn metric_attributes(&self) -> Result<PhpArray, Exception> {
+        Ok(match self.get("otel_config")? {
+            OptionValue::OTelConfig(config) => config.metrics().custom_attributes().clone(),
+            _ => PhpArray::new(),
+        })
     }
 
     /// `$options->aggregate`, `$options->cluster`, `$options->replication`:

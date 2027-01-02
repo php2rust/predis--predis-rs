@@ -8,15 +8,15 @@ use std::sync::{Mutex, MutexGuard};
 
 use php2rs_compatibility_tools::value::{Value, ops};
 
-use crate::cluster::{Distributor, HashRing, PredisStrategy};
+use crate::cluster::{Distributor, HashRing, PredisStrategy, Strategy};
 use crate::command::Command;
 use crate::connection::pool::Pool;
 use crate::connection::{
     AggregateConnection, ClusterConnection, Connection, NodeConnection, Selection,
-    SharedConnection, SharedNode, found,
+    SharedConnection, SharedNode, aggregate, found,
 };
 use crate::exception::{Exception, ExceptionClass, same_node};
-use crate::parameters::string_of;
+use crate::parameters::{Parameters, string_of};
 use crate::php::lock;
 use crate::response::Response;
 
@@ -41,6 +41,7 @@ impl fmt::Display for RingNode {
 pub struct PredisCluster<D = HashRing<RingNode>> {
     nodes: Mutex<Nodes>,
     strategy: Mutex<PredisStrategy<D>>,
+    parameters: Parameters,
 }
 
 #[derive(Debug, Default)]
@@ -49,19 +50,14 @@ struct Nodes {
     aliases: Pool,
 }
 
-impl Default for PredisCluster {
-    fn default() -> Self {
-        Self::new(PredisStrategy::default())
-    }
-}
-
 impl<D: Distributor<Node = RingNode>> PredisCluster<D> {
-    /// `new PredisCluster($strategy)`; upstream's default is a new
-    /// [`PredisStrategy`] over a [`HashRing`].
-    pub fn new(strategy: PredisStrategy<D>) -> Self {
+    /// `new PredisCluster($parameters, $strategy)`; upstream's default is a
+    /// new [`PredisStrategy`] over a [`HashRing`].
+    pub fn new(parameters: Parameters, strategy: PredisStrategy<D>) -> Self {
         Self {
             nodes: Mutex::default(),
             strategy: Mutex::new(strategy),
+            parameters,
         }
     }
 
@@ -145,6 +141,14 @@ impl<D: Distributor<Node = RingNode>> Connection for PredisCluster<D> {
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
         self.connection_by_command(command)?.execute(command)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        aggregate::write(self, buffer)
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.parameters.clone())
     }
 
     fn class(&self) -> &'static str {
@@ -252,5 +256,22 @@ impl<D: Distributor<Node = RingNode>> AggregateConnection for PredisCluster<D> {
 impl<D: Distributor<Node = RingNode>> ClusterConnection for PredisCluster<D> {
     fn nodes(&self) -> Result<Vec<SharedNode>, Exception> {
         Ok(self.all())
+    }
+
+    fn execute_on_each_node(&self, command: &Command) -> Result<Vec<Response>, Exception> {
+        let nodes = self.all().into_iter();
+        nodes.map(|node| node.execute(command)).collect()
+    }
+
+    fn command_slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
+        self.strategy().slot(command)
+    }
+
+    fn key_slot(&self, key: &[u8]) -> Result<u32, Exception> {
+        self.strategy().slot_by_key(key)
+    }
+
+    fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool {
+        Strategy::has_same_slot(&*self.strategy(), keys)
     }
 }

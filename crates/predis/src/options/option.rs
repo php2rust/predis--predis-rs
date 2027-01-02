@@ -1,14 +1,14 @@
 //! Port of Predis\Configuration\Option: what each option accepts, and its
 //! default.
 //!
-//! Upstream: predis/predis src/Configuration/OptionInterface.php src/Configuration/Option/CRC16.php src/Configuration/Option/Commands.php src/Configuration/Option/Connections.php src/Configuration/Option/Exceptions.php src/Configuration/Option/Prefix.php
+//! Upstream: predis/predis src/Configuration/OptionInterface.php src/Configuration/Option/CRC16.php src/Configuration/Option/Commands.php src/Configuration/Option/Connections.php src/Configuration/Option/Exceptions.php src/Configuration/Option/Himport.php src/Configuration/Option/OTelConfig.php src/Configuration/Option/Prefix.php src/Configuration/Option/UpstreamDriver.php
 
 mod aggregate;
 
 use std::sync;
 
 use php2rs_compatibility_tools::value::filter::{FILTER_VALIDATE_BOOLEAN, filter_var};
-use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops};
 
 pub use self::aggregate::{Aggregate, AggregateInitializer, SharedAggregateCallable};
 use super::{OptionValue, Options};
@@ -17,6 +17,8 @@ use crate::command::Definition;
 use crate::command::factory::{RawFactory, RedisFactory};
 use crate::connection::{Factory, FactoryInterface as _, Initializer};
 use crate::exception::{Exception, ExceptionClass};
+use crate::himport::{FieldsetRegistry, HimportOptions};
+use crate::parameters::string_of;
 use crate::processor::KeyPrefixProcessor;
 
 #[expect(
@@ -26,7 +28,7 @@ use crate::processor::KeyPrefixProcessor;
 type Shared<T> = sync::Arc<T>;
 
 /// `Options::$handlers`: the options that Predis knows.
-pub(super) const NAMES: [&str; 8] = [
+pub(super) const NAMES: [&str; 11] = [
     "aggregate",
     "cluster",
     "replication",
@@ -35,6 +37,9 @@ pub(super) const NAMES: [&str; 8] = [
     "exceptions",
     "prefix",
     "crc16",
+    "upstream_driver",
+    "himport",
+    "otel_config",
 ];
 
 fn invalid(message: impl Into<String>) -> Exception {
@@ -64,6 +69,14 @@ pub(super) fn filter(
         "commands" => commands(options, value),
         "prefix" => prefix(value),
         "crc16" => crc16(value),
+        "upstream_driver" => upstream_driver(&value),
+        "himport" => himport(value),
+        "otel_config" => match value {
+            OptionValue::OTelConfig(_) | OptionValue::Value(Value::Null) => Ok(value),
+            _ => Err(invalid(
+                "Invalid value for the otel_config option: expected a Predis\\Observability\\OTelConfig instance.",
+            )),
+        },
         _ => Ok(value),
     }
 }
@@ -78,6 +91,11 @@ pub(super) fn default_of(name: &str, options: &Options) -> Result<OptionValue, E
         "commands" => OptionValue::Commands(Shared::new(default_commands(options)?)),
         "exceptions" => true.into(),
         "crc16" => OptionValue::HashGenerator(Shared::new(Crc16)),
+        "upstream_driver" => "".into(),
+        "himport" => {
+            let options = HimportOptions::new(FieldsetRegistry::new(), true);
+            OptionValue::Himport(Shared::new(options))
+        }
         _ => super::NULL,
     })
 }
@@ -107,15 +125,70 @@ fn crc16(value: OptionValue) -> Result<OptionValue, Exception> {
         OptionValue::HashGenerator(_) => Ok(value),
         OptionValue::Value(Value::String(name)) => match name.as_bytes() {
             b"predis" => Ok(OptionValue::HashGenerator(Shared::new(Crc16))),
-            b"phpiredis" => Err(needs_extension("phpiredis")),
             _ => Err(invalid(
-                "String value for the crc16 option must be either `predis` or `phpiredis`",
+                "String value for the crc16 option must be either `predis`",
             )),
         },
         _ => Err(invalid(
             "Predis\\Configuration\\Option\\CRC16 expects a valid hash generator",
         )),
     }
+}
+
+/// `UpstreamDriver::filter()`: the names of the drivers over this one.
+fn upstream_driver(value: &OptionValue) -> Result<OptionValue, Exception> {
+    let names = match value {
+        OptionValue::Value(value @ Value::String(_)) => value.clone(),
+        OptionValue::Value(Value::Array(names)) => {
+            let names = names.values().map(ops::to_string);
+            let names = names.collect::<Result<Vec<_>, _>>()?;
+            let names: Vec<&[u8]> = names.iter().map(PhpString::as_bytes).collect();
+            Value::String(PhpString::from(names.join(&b';')))
+        }
+        _ => {
+            return Err(invalid(
+                "UpstreamDriver option expects a string or an array of strings",
+            ));
+        }
+    };
+    Ok(names.into())
+}
+
+/// `Himport::filter()`.
+fn himport(value: OptionValue) -> Result<OptionValue, Exception> {
+    let options = match value {
+        OptionValue::Himport(_) => return Ok(value),
+        OptionValue::Value(Value::Array(options)) => options,
+        _ => {
+            return Err(invalid(
+                "Invalid value for the himport option: expected an array or a Predis\\Himport\\HimportOptions instance.",
+            ));
+        }
+    };
+    let registry = FieldsetRegistry::new();
+    if let Some(fieldsets) = options.get(&Key::from("fieldsets")) {
+        let Value::Array(fieldsets) = fieldsets else {
+            return Err(invalid(
+                "The \"fieldsets\" himport option must be a map of fieldset name => list of field names.",
+            ));
+        };
+        for (name, fields) in fieldsets.iter() {
+            let name = name.bytes();
+            match fields {
+                Value::Array(fields) if !fields.is_empty() => registry.set(&name, fields),
+                _ => {
+                    return Err(invalid(format!(
+                        "Fieldset \"{}\" must be a non-empty list of field names.",
+                        String::from_utf8_lossy(&name)
+                    )));
+                }
+            }
+        }
+    }
+    let auto_prepare = options.get(&Key::from("auto_prepare"));
+    let is_auto_prepare_enabled = auto_prepare.is_none_or(Value::is_truthy);
+    let options = HimportOptions::new(registry, is_auto_prepare_enabled);
+    Ok(OptionValue::Himport(Shared::new(options)))
 }
 
 fn needs_extension(name: &str) -> Exception {
@@ -153,6 +226,11 @@ fn default_connections(options: &Options) -> Result<Factory, Exception> {
             }
         }
     }
+    if options.defined("upstream_driver")
+        && let OptionValue::Value(driver) = options.get("upstream_driver")?
+    {
+        factory.set_upstream_driver(string_of(driver));
+    }
     Ok(factory)
 }
 
@@ -176,9 +254,6 @@ fn connections(options: &Options, value: OptionValue) -> Result<OptionValue, Exc
             let name = name.to_string_lossy();
             match &*name.to_ascii_lowercase() {
                 "default" => Vec::new(),
-                "phpiredis" | "phpiredis-stream" | "phpiredis-socket" => {
-                    return Err(needs_extension("phpiredis"));
-                }
                 "relay" => return Err(needs_extension("relay")),
                 _ => return Err(not_recognized("Connections", &name)),
             }

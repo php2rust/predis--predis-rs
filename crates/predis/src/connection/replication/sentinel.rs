@@ -6,24 +6,24 @@
 //!
 //! Upstream: predis/predis src/Connection/Replication/SentinelReplication.php
 
+use std::iter;
 use std::sync::{Mutex, MutexGuard};
-use std::time::Duration;
-use std::{iter, thread};
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 
 use super::{address, is_same, take};
 use crate::command::Command;
 use crate::connection::pool::{Picker, Pool};
 use crate::connection::{
-    AggregateConnection, Connection, Method, NO_REPLY, Node, NodeConnection, ReplicationConnection,
-    Selection, SharedConnection, SharedFactory, SharedNode, found, not_found,
+    AggregateConnection, Connection, Method, Node, NodeConnection, ReplicationConnection,
+    Selection, SharedConnection, SharedFactory, SharedNode, aggregate, found, not_found,
 };
 use crate::exception::{Exception, ExceptionClass, same_node};
-use crate::parameters::{Parameters, string_of};
-use crate::php::{is, item, lock};
+use crate::parameters::{Parameters, string_of, union};
+use crate::php::{is, item, lock, named};
 use crate::replication::ReplicationStrategy;
 use crate::response::{Error, Response};
+use crate::retry::{ExponentialBackoff, Retry};
 
 /// `Predis\Connection\Replication\SentinelReplication`.
 #[derive(Debug)]
@@ -72,9 +72,29 @@ fn sentinel_error(sentinel: &SharedNode, error: &Error) -> Exception {
     Exception::new(ExceptionClass::Server, message)
 }
 
+/// `$slave[$name]` of a map, or of a list of names and values.
+fn field(slave: &Value, name: &str) -> Value {
+    let Some(slave) = slave.as_array() else {
+        return Value::Null;
+    };
+    if !matches!(slave.keys().next(), Some(Key::Int(_))) {
+        return named(slave, name);
+    }
+    let mut values = slave.values();
+    let mut found = Value::Null;
+    while let (Some(key), Some(value)) = (values.next(), values.next()) {
+        if is(key, name) {
+            found = value.clone();
+        }
+    }
+    found
+}
+
 /// `assertConnectionRole($connection, $role)`.
 fn assert_role(connection: &SharedNode, role: &str) -> Result<(), Exception> {
-    let response = connection.execute(&Command::raw("ROLE", Vec::new()))?;
+    let retry = connection.parameters().required_retry()?;
+    let command = Command::raw("ROLE", Vec::new());
+    let response = retry.call_with_retry(|| connection.execute(&command), |_| Ok(()))?;
     let (class, message) = match response {
         Response::Error(error) => (ExceptionClass::Connection, error.message().to_owned()),
         response => {
@@ -136,7 +156,8 @@ impl SentinelReplication {
         lock(&self.settings).retry_limit = retry;
     }
 
-    /// `setRetryWait($milliseconds)`: the time before each retry (1000).
+    /// `setRetryWait($milliseconds)`: the time before the first retry (1000);
+    /// it doubles with each.
     pub fn set_retry_wait(&self, milliseconds: f64) {
         lock(&self.settings).retry_wait = milliseconds;
     }
@@ -170,9 +191,9 @@ impl SentinelReplication {
         *self.nodes() = Nodes::default();
     }
 
-    /// `createSentinelConnection($parameters)`. A Sentinel has no database
-    /// and no user, so it does not get those of the default parameters, nor
-    /// their password.
+    /// `createSentinelConnection($parameters)`. A Sentinel has no database,
+    /// so it does not get the one of the default parameters, nor their
+    /// password.
     fn create_sentinel(&self, sentinel: Node) -> Result<SharedNode, Exception> {
         let mut parameters = match sentinel {
             Node::Description(Value::String(uri)) => Parameters::parse(uri.as_bytes())?,
@@ -180,7 +201,6 @@ impl SentinelReplication {
             sentinel => return sentinel.connection(&*self.factory),
         };
         parameters.insert("database", Value::Null);
-        parameters.insert("username", Value::Null);
         let is_set = |name| {
             let value = parameters.get(&Key::from(name));
             value.is_some_and(|value| !value.is_null())
@@ -226,7 +246,10 @@ impl SentinelReplication {
         loop {
             let sentinel = self.sentinel_connection()?;
             match ask(&sentinel) {
-                Err(exception) if exception.class == ExceptionClass::Connection => {
+                Err(Exception {
+                    class: ExceptionClass::Connection | ExceptionClass::StreamInit,
+                    ..
+                }) => {
                     lock(&self.sentinels).connection = None;
                 }
                 answer => return answer,
@@ -250,8 +273,12 @@ impl SentinelReplication {
             let payload = self.ask(sentinel, "sentinels")?.into_value();
             // A Sentinel does not name itself.
             let own = sentinel.parameters().to_array().clone();
+            let inherited = aggregate::inherited(sentinel.parameters(), &["role"]);
             let others = payload.as_array().into_iter().flat_map(PhpArray::values);
-            let others = others.map(|other| address(item(other, 3), item(other, 5), "sentinel"));
+            let others = others.map(|other| {
+                let other = address(item(other, 3), item(other, 5), "sentinel");
+                union(&other, &inherited)
+            });
             let all = iter::once(own).chain(others).map(Value::Array);
             let all = all.map(Node::Description).collect();
             let mut sentinels = lock(&self.sentinels);
@@ -292,20 +319,27 @@ impl SentinelReplication {
     /// `querySentinelForSlaves($sentinel, $service)`: the replicas that are
     /// up.
     fn query_slaves(&self, sentinel: &SharedNode) -> Result<Vec<PhpArray>, Exception> {
-        let payload = match self.ask(sentinel, "slaves")? {
+        let mut payload = self.ask(sentinel, "replicas")?;
+        if let Response::Error(error) = &payload {
+            let message = error.message().to_ascii_lowercase();
+            if message.contains("unknown sentinel subcommand") {
+                payload = self.ask(sentinel, "slaves")?;
+            }
+        }
+        let payload = match payload {
             Response::Error(error) => return Err(sentinel_error(sentinel, &error)),
             payload => payload.into_value(),
         };
         let is_up = |slave: &&Value| {
-            let flags = string_of(&item(slave, 9));
+            let flags = string_of(&field(slave, "flags"));
             let mut flags = flags.split(',');
             !flags.any(|flag| ["s_down", "o_down", "disconnected"].contains(&flag))
-                && !is(&item(slave, 31), "err")
+                && !is(&field(slave, "master-link-status"), "err")
         };
         let slaves = payload.as_array().into_iter().flat_map(PhpArray::values);
         let slaves = slaves.filter(is_up);
         Ok(slaves
-            .map(|slave| address(item(slave, 3), item(slave, 5), "slave"))
+            .map(|slave| address(field(slave, "ip"), field(slave, "port"), "slave"))
             .collect())
     }
 
@@ -377,25 +411,41 @@ impl SentinelReplication {
 
     /// `retryCommandOnFailure($command, $method)`.
     fn retry(&self, command: &Command, method: Method) -> Result<Response, Exception> {
-        let settings = self.settings();
-        for retries in 0..=settings.retry_limit {
-            let connection = self.connection_by_command(command);
-            let response = connection.and_then(|connection| method.call(&*connection, command));
-            let exception = match response {
-                Err(exception) if exception.is_communication() => exception,
-                response => return response,
-            };
-            self.wipe();
-            if let Some(connection) = &exception.connection {
-                connection.disconnect();
-            }
-            if retries == settings.retry_limit {
-                return Err(exception);
-            }
-            let wait = Duration::try_from_secs_f64(settings.retry_wait / 1000.0);
-            thread::sleep(wait.unwrap_or_default());
-        }
-        Ok(NO_REPLY)
+        let parameters = aggregate::required(self.connection_parameters())?;
+        let own;
+        let retry = if parameters.is_retry_disabled() {
+            let settings = self.settings();
+            let base = ops::to_int(&Value::Float(settings.retry_wait * 1000.0));
+            own = Retry::new(
+                ExponentialBackoff::new(base, -1, false),
+                settings.retry_limit,
+            );
+            &own
+        } else {
+            parameters.required_retry()?
+        };
+        retry.update_catchable_exceptions(&["Predis\\CommunicationException"]);
+        retry.call_with_retry(
+            || {
+                let connection = self.connection_by_command(command)?;
+                let response = method.call(&*connection, command)?;
+                match &response {
+                    Response::Error(error) if error.error_type() == "LOADING" => {
+                        let class = ExceptionClass::Connection;
+                        let message = error.message();
+                        Err(Exception::communication(class, &*connection, message, 0))
+                    }
+                    _ => Ok(response),
+                }
+            },
+            |exception| {
+                self.wipe();
+                if let Some(connection) = &exception.connection {
+                    connection.disconnect();
+                }
+                Ok(())
+            },
+        )
     }
 }
 
@@ -434,6 +484,24 @@ impl Connection for SentinelReplication {
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
         self.retry(command, Method::ExecuteCommand)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        aggregate::write(self, buffer)
+    }
+
+    /// Those of the master, of a replica without one, or of a Sentinel.
+    fn connection_parameters(&self) -> Option<Parameters> {
+        let nodes = self.nodes();
+        let server = nodes.master.as_ref().or_else(|| nodes.slaves.first());
+        let parameters = server.map(|server| server.parameters().clone());
+        drop(nodes);
+        parameters.or_else(|| match lock(&self.sentinels).all.first()? {
+            // A URI that is not one fails when the Sentinel is asked.
+            Node::Description(value) => Parameters::create(value).ok(),
+            Node::Parameters(parameters) => Some(parameters.clone()),
+            Node::Connection(connection) => Some(connection.parameters().clone()),
+        })
     }
 
     fn class(&self) -> &'static str {
@@ -517,7 +585,13 @@ impl AggregateConnection for SentinelReplication {
             // Without replicas, the master reads too.
             let is_read = self.strategy().is_read_operation(command)?;
             let is_slave = is_read && !self.nodes().slaves.is_empty();
-            assert_role(&connection, if is_slave { "slave" } else { "master" })?;
+            let role = if is_slave { "slave" } else { "master" };
+            assert_role(&connection, role).inspect_err(|exception| {
+                if exception.class == ExceptionClass::Role {
+                    connection.disconnect();
+                    self.wipe();
+                }
+            })?;
         }
         Ok(connection)
     }

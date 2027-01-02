@@ -4,13 +4,15 @@
 //!
 //! Upstream: none
 
+use std::collections::VecDeque;
+
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Value, ops};
 use php2rs_predis_predis::Exception;
 use php2rs_predis_predis::argument::builder::{Arguments, Kind};
 use php2rs_predis_predis::argument::schema_fields::{
     GeoField, GeoShapeField, NumericField, Sortable, TagField, TextField, VectorField,
 };
-use php2rs_predis_predis::argument::{search, time_series};
+use php2rs_predis_predis::argument::{search, stream, time_series};
 
 /// The arguments of a call.
 pub struct Given<'a>(pub &'a [Value]);
@@ -91,6 +93,7 @@ pub fn builder(class: &str) -> Option<Box<dyn Builder>> {
     Some(match class {
         "Search\\AggregateArguments" => Box::new(search::AggregateArguments::new()),
         "Search\\AlterArguments" => Box::new(search::AlterArguments::new()),
+        "Search\\CollectArguments" => Box::new(search::CollectArguments::new()),
         "Search\\CommonArguments" => Box::new(search::CommonArguments::new()),
         "Search\\CreateArguments" => Box::new(search::CreateArguments::new()),
         "Search\\CursorArguments" => Box::new(search::CursorArguments::new()),
@@ -112,6 +115,9 @@ pub fn builder(class: &str) -> Option<Box<dyn Builder>> {
         "TimeSeries\\InfoArguments" => Box::new(time_series::InfoArguments::new()),
         "TimeSeries\\MGetArguments" => Box::new(time_series::MGetArguments::new()),
         "TimeSeries\\MRangeArguments" => Box::new(time_series::MRangeArguments::new()),
+        "TimeSeries\\NRangeArguments" => Box::new(time_series::NRangeArguments::new()),
+        "TimeSeries\\ReadArguments" => Box::new(time_series::ReadArguments::new()),
+        "Stream\\XInfoStreamOptions" => Box::new(stream::XInfoStreamOptions::new()),
         "TimeSeries\\RangeArguments" => Box::new(time_series::RangeArguments::new()),
         _ => return None,
     })
@@ -120,6 +126,46 @@ pub fn builder(class: &str) -> Option<Box<dyn Builder>> {
 #[track_caller]
 fn unknown(method: &str) -> ! {
     panic!("an unknown method {method}")
+}
+
+/// The `COLLECT` options whose `toArray()` gives `tokens`.
+fn collected(tokens: &Value) -> search::CollectArguments {
+    let tokens = tokens.as_array().unwrap();
+    let mut tokens = tokens.values().cloned().collect::<VecDeque<_>>();
+    let mut options = search::CollectArguments::new();
+    while let Some(option) = tokens.pop_front() {
+        let text = |value: Value| value.to_php_string().unwrap();
+        let mut list = |count: &Value| -> Vec<Value> {
+            let count = usize::try_from(ops::to_int(count)).unwrap();
+            tokens.drain(..count).collect()
+        };
+        options = match text(option).to_string_lossy().as_ref() {
+            "DISTINCT" => options.distinct(),
+            "FIELDS" => {
+                let count = list(&Value::from(1)).remove(0);
+                if text(count.clone()).as_bytes() == b"*" {
+                    options.all_fields()
+                } else {
+                    options.fields(list(&count).into_iter().map(text))
+                }
+            }
+            "SORTBY" => {
+                let count = list(&Value::from(1)).remove(0);
+                let fields = list(&count);
+                options.sort_by(
+                    fields
+                        .chunks(2)
+                        .map(|pair| (text(pair[0].clone()), pair[1].clone())),
+                )
+            }
+            "LIMIT" => {
+                let limit = list(&Value::from(2));
+                options.limit(ops::to_int(&limit[0]), ops::to_int(&limit[1]))
+            }
+            other => panic!("an unknown option {other}"),
+        };
+    }
+    options
 }
 
 /// The methods of Search's `CommonArguments`.
@@ -170,10 +216,45 @@ impl Methods for search::AggregateArguments {
             "load" => self.load(given.rest(0)),
             "groupBy" => self.group_by(given.rest(0)),
             "reduce" => self.reduce(given.string(0, ""), given.rest(1)),
+            "reduceCollect" => {
+                let tokens = given.0[0].as_object().unwrap().call_method("toArray", &[]);
+                let tokens = tokens.unwrap().unwrap();
+                let alias = given.0.get(1).filter(|alias| !alias.is_null());
+                let alias = alias.map(|alias| alias.to_php_string().unwrap());
+                let alias = alias.as_ref().map(PhpString::to_string_lossy);
+                self.reduce_collect(&collected(&tokens), alias.as_deref())
+            }
             "sortBy" => self.sort_by(given.int(0, 0), given.rest(1)),
             "apply" => self.apply(given.string(0, ""), given.string(1, "")),
             "withCursor" => self.with_cursor(given.int(0, 0), given.int(1, 0)),
             _ => search_common(self, method, given),
+        })
+    }
+}
+
+impl Methods for search::CollectArguments {
+    fn apply(self, method: &str, given: &Given) -> Result<Self, Exception> {
+        Ok(match method {
+            "allFields" => self.all_fields(),
+            "fields" => self.fields(given.0.iter().map(|field| field.to_php_string().unwrap())),
+            "distinct" => self.distinct(),
+            "sortBy" => {
+                let fields = given.0[0].as_array().unwrap();
+                self.sort_by(fields.iter().map(|(field, direction)| {
+                    (field.to_value().to_php_string().unwrap(), direction.clone())
+                }))
+            }
+            "limit" => self.limit(given.int(0, 0), given.int(1, 0)),
+            _ => unknown(method),
+        })
+    }
+}
+
+impl Methods for stream::XInfoStreamOptions {
+    fn apply(self, method: &str, given: &Given) -> Result<Self, Exception> {
+        Ok(match method {
+            "full" => self.full(given.0.first().filter(|n| !n.is_null()).map(ops::to_int)),
+            _ => unknown(method),
         })
     }
 }
@@ -332,15 +413,29 @@ fn range<K: time_series::RangeKind>(
         "filterByTs" => builder.filter_by_ts(given.0.iter().map(ops::to_int)),
         "filterByValue" => builder.filter_by_value(given.int(0, 0), given.int(1, 0)),
         "count" => builder.count(given.int(0, 0)),
-        "aggregation" => builder.aggregation(
-            given.string(0, ""),
-            given.int(1, 0),
-            given.int(2, 0),
-            given.int(3, 0),
-            given.flag(4),
-        ),
         _ => return time_series_common(builder, method, given),
     })
+}
+
+/// `aggregation()`, whose result is not the same for each class.
+macro_rules! aggregation {
+    ($builder:expr, $given:expr) => {
+        $builder.aggregation(
+            match &$given.0[0] {
+                Value::Array(names) => time_series::Aggregators::from(
+                    names
+                        .values()
+                        .map(|name| name.to_php_string().unwrap())
+                        .collect::<Vec<_>>(),
+                ),
+                names => time_series::Aggregators::from(names.to_php_string().unwrap()),
+            },
+            $given.int(1, 0),
+            $given.int(2, 0),
+            $given.int(3, 0),
+            $given.flag(4),
+        )
+    };
 }
 
 impl Methods for time_series::AddArguments {
@@ -377,7 +472,9 @@ impl Methods for time_series::MRangeArguments {
     fn apply(self, method: &str, given: &Given) -> Result<Self, Exception> {
         match method {
             "filter" => Ok(self.filter(given.rest(0))),
-            "groupBy" => Ok(self.group_by(given.string(0, ""), given.string(1, ""))),
+            "groupBy" => self.group_by(given.string(0, ""), given.string(1, "")),
+            "excludeEmpty" => self.exclude_empty(),
+            "aggregation" => aggregation!(self, given),
             _ => range(self, method, given),
         }
     }
@@ -385,7 +482,29 @@ impl Methods for time_series::MRangeArguments {
 
 impl Methods for time_series::RangeArguments {
     fn apply(self, method: &str, given: &Given) -> Result<Self, Exception> {
-        range(self, method, given)
+        match method {
+            "aggregation" => Ok(aggregation!(self, given)),
+            _ => range(self, method, given),
+        }
+    }
+}
+
+impl Methods for time_series::NRangeArguments {
+    fn apply(self, method: &str, given: &Given) -> Result<Self, Exception> {
+        match method {
+            "aggregation" => Ok(aggregation!(self, given)),
+            _ => range(self, method, given),
+        }
+    }
+}
+
+impl Methods for time_series::ReadArguments {
+    fn apply(self, method: &str, given: &Given) -> Result<Self, Exception> {
+        Ok(match method {
+            "block" => self.block(given.int(0, 0), given.int(1, 0)),
+            "maxCount" => self.max_count(given.int(0, 0)),
+            _ => unknown(method),
+        })
     }
 }
 

@@ -1,9 +1,10 @@
 //! The connected test of `UNSUBSCRIBE` whose replies come in any order.
 //!
-//! Upstream: predis/predis tests/Predis/Command/Redis/UNSUBSCRIBE_Test.php
+//! Upstream: predis/predis tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php tests/Predis/Command/Redis/UNSUBSCRIBE_Test.php
 
 use php2rs_compatibility_tools::value::{Key, Value};
 use php2rs_predis_predis::{Exception, Response};
+use rstest::rstest;
 
 use crate::support::{assert_same, list, redis_8, reply, vals};
 
@@ -15,17 +16,19 @@ fn channel(response: Result<Response, Exception>) -> String {
     channel.to_string_lossy().into_owned()
 }
 
-#[test]
-fn testUnsubscribesFromAllSubscribedChannels() {
+#[rstest]
+#[case::unsubscribe("subscribe", "unsubscribe")]
+#[case::sunsubscribe("ssubscribe", "sunsubscribe")]
+fn testUnsubscribesFromAllSubscribedChannels(#[case] subscribe: &str, #[case] unsubscribe: &str) {
     let Some((_lock, redis)) = redis_8() else {
         return;
     };
     for (count, name) in [(1, "channel:foo"), (2, "channel:bar")] {
-        let expected = list(vals!["subscribe", name, count]);
-        assert_same(&expected, &reply(redis.call("subscribe", vals![name])));
+        let expected = list(vals![subscribe, name, count]);
+        assert_same(&expected, &reply(redis.call(subscribe, vals![name])));
     }
 
-    let first = channel(redis.call("unsubscribe", Vec::new()));
+    let first = channel(redis.call(unsubscribe, Vec::new()));
     let second = channel(redis.connection().as_node().expect("one server").read());
     let mut channels = [first, second];
     channels.sort();

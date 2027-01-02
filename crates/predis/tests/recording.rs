@@ -9,11 +9,14 @@ use std::path::PathBuf;
 
 use php2rs_compatibility_tools::value;
 use php2rs_compatibility_tools::value::json::decode_assoc;
+use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 use php2rs_predis_predis::argument::{
     ByBox, ByRadius, FromLonLat, FromMember, LimitOffsetCount, To,
 };
+use php2rs_predis_predis::consumer::push::PushResponse;
 use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::retry::{NoBackoff, Retry};
 use php2rs_predis_predis::{Exception, Status};
 
 use crate::recorded_builders::{Given, builder, field};
@@ -75,6 +78,13 @@ pub fn decoded(value: &Value) -> Value {
         let calls = member(json, "then").map(array);
         return object(&text(json, "new"), &arguments, calls);
     }
+    if member(json, "float").is_some() {
+        // "INF", "-INF" and "NAN" are names of Rust too.
+        return Value::Float(text(json, "float").parse().unwrap());
+    }
+    if member(json, "varies").is_some() {
+        return Value::from(format!("{VARIES}{}", text(json, "varies")));
+    }
     if member(json, "hex").is_some() {
         let bytes: Vec<u8> = text(json, "hex")
             .as_bytes()
@@ -89,6 +99,9 @@ pub fn decoded(value: &Value) -> Value {
 /// `new $class(...$arguments)`, and the calls `[$method, $arguments]` on a
 /// builder.
 fn object(class: &str, arguments: &[Value], calls: Option<&PhpArray>) -> Value {
+    if class == "stdClass" {
+        return Value::new_object(StdClass::from_array(PhpArray::new()));
+    }
     if let Some(class) = class.strip_prefix("Predis\\Command\\Argument\\") {
         if let Some(mut builder) = builder(class) {
             for call in calls.into_iter().flat_map(PhpArray::values) {
@@ -130,14 +143,40 @@ fn object(class: &str, arguments: &[Value], calls: Option<&PhpArray>) -> Value {
             let is_force = arguments.get(2).is_some_and(Value::is_truthy);
             Value::new_object(To::new(name(0), int(1), is_force))
         }
+        "Consumer\\Push\\PushResponse" => {
+            Value::new_object(PushResponse::new(array(&arguments[0]).clone()))
+        }
+        // The tests have retries without a time between them only.
+        "Retry\\Retry" => Value::new_object(Retry::new(NoBackoff, int(1))),
+        "Retry\\Strategy\\NoBackoff" => Value::Null,
+        // A session command: its class is compared only.
+        "Command\\Redis\\HIMPORT" => Value::from("Predis\\Command\\Redis\\HIMPORT"),
         "Response\\Status" => Value::new_object(Status::new(unit(0))),
         "Response\\Error" => Value::new_object(Error::new(unit(0))),
         other => panic!("no Rust class for {other}"),
     }
 }
 
+/// What starts the value of a reply that was another one in each
+/// recording; the name of its type follows.
+const VARIES: &str = "\0varies:";
+
+/// The type of a value that varies.
+fn varying_type(value: &Value) -> Option<String> {
+    let text = value.as_string()?.to_string_lossy().into_owned();
+    text.strip_prefix(VARIES).map(str::to_owned)
+}
+
 /// `$expected === $actual`, objects by their class and what they hold.
 fn same(expected: &Value, actual: &Value) -> bool {
+    if let Some(kind) = varying_type(expected) {
+        return match actual {
+            Value::Int(_) => kind == "integer",
+            Value::Float(_) => kind == "double",
+            Value::String(_) => kind == "string",
+            _ => false,
+        };
+    }
     match (expected, actual) {
         (Value::Array(expected), Value::Array(actual)) => {
             expected.len() == actual.len()
@@ -157,7 +196,19 @@ fn same(expected: &Value, actual: &Value) -> bool {
                 (None, None) => true,
                 _ => false,
             };
-            expected.class() == actual.class()
+            let push = |object: &value::Object| {
+                let response = object.downcast_ref::<PushResponse>()?;
+                Some((response.data_type().unwrap(), response.payload()))
+            };
+            let is_same_push = match (push(expected), push(actual)) {
+                (Some((kind, payload)), Some((actual, actual_payload))) => {
+                    kind == actual && same(&payload.into(), &actual_payload.into())
+                }
+                (None, None) => true,
+                _ => false,
+            };
+            is_same_push
+                && expected.class() == actual.class()
                 && expected.to_php_string() == actual.to_php_string()
                 && is_same_array
         }
@@ -177,14 +228,21 @@ fn name(case: &PhpArray) -> String {
 }
 
 /// As [`same`], for lists that have their elements in any order, also
-/// inside of one another (a reply with the members of a set).
+/// inside of one another (a reply with the members of a set) or of an array
+/// with names.
 fn same_in_any_order(expected: &Value, actual: &Value) -> bool {
     let (Some(expected), Some(actual)) = (expected.as_array(), actual.as_array()) else {
         return same(expected, actual);
     };
+    if !expected.is_list() {
+        let has_same = |(key, value)| {
+            let other = actual.get(key);
+            other.is_some_and(|other| same_in_any_order(value, other))
+        };
+        return expected.len() == actual.len() && expected.iter().all(has_same);
+    }
     let mut left: Vec<&Value> = actual.values().collect();
-    expected.is_list()
-        && actual.is_list()
+    actual.is_list()
         && expected.len() == actual.len()
         && expected.values().all(|value| {
             let found = left

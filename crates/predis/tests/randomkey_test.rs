@@ -3,12 +3,15 @@
 //! Upstream: predis/predis tests/Predis/Command/Redis/RANDOMKEY_Test.php
 
 use php2rs_compatibility_tools::value::Value;
+use rstest::rstest;
 
-use crate::support::{assoc, redis_8, reply};
+use crate::support::{assoc, redis_8_with, reply};
 
-#[test]
-fn testReturnsZeroOnNonExpiringKeys() {
-    let Some((_lock, redis)) = redis_8() else {
+#[rstest]
+#[case::testReturnsZeroOnNonExpiringKeys(2)]
+#[case::testReturnsZeroOnNonExpiringKeysResp3(3)]
+fn testReturnsZeroOnNonExpiringKeys(#[case] protocol: i64) {
+    let Some((_lock, redis)) = redis_8_with(protocol) else {
         return;
     };
     let keys = [("key:1", 1), ("key:2", 2), ("key:3", 3)];

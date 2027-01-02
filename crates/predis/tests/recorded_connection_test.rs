@@ -6,6 +6,7 @@
 //! Upstream: predis/predis tests/Predis/Connection/Cluster/PredisClusterTest.php tests/Predis/Connection/Cluster/RedisClusterTest.php tests/Predis/Connection/Replication/MasterSlaveReplicationTest.php tests/Predis/Connection/Replication/SentinelReplicationTest.php
 
 use std::any::Any;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
@@ -15,16 +16,22 @@ use php2rs_predis_predis::command::factory::{Factory as _, RedisFactory};
 use php2rs_predis_predis::connection::cluster::{PredisCluster, RedisCluster, RingNode};
 use php2rs_predis_predis::connection::replication::{MasterSlaveReplication, SentinelReplication};
 use php2rs_predis_predis::connection::{
-    AggregateConnection, Connection as _, Factory, Node, Picker, SharedFactory, SharedNode,
+    AggregateConnection, Connection as _, Factory, FactoryInterface, Initializer, Node,
+    NodeConnection as _, Picker, ReplicationConnection as _, SharedFactory, SharedNode,
 };
 use php2rs_predis_predis::parameters::Parameters;
 use php2rs_predis_predis::replication::{ReadOnly, ReplicationStrategy};
-use php2rs_predis_predis::{Exception, Response};
+use php2rs_predis_predis::retry::{ExponentialBackoff, Retry};
+use php2rs_predis_predis::{Exception, ExceptionClass, Response};
+use rstest::rstest;
 
+use crate::fake_connection::FakeNode;
 use crate::mock_connection::{
-    MockFactory, Shared, SharedScript, described, index, json, next, nodes, plain,
+    MockFactory, Shared, SharedScript, describe_parameters, described, index, is_identical, json,
+    next, nodes, plain,
 };
 use crate::recording::{array, decoded, ledger_names, member, recording, replay_all, text};
+use crate::support::{assert_same, assoc, list, vals};
 
 /// The ledger's name of the replay.
 const REPLAY: &str = "crates/predis/tests/recorded_connection_test.rs::replays_upstreams_calls";
@@ -51,6 +58,9 @@ impl Arguments<'_> {
 
     fn command(&self) -> Command {
         let given = array(self.values[0]);
+        if member(given, "command").unwrap().is_null() {
+            return Command::raw("", Vec::new());
+        }
         let arguments = decoded(member(given, "arguments").unwrap());
         let arguments = array(&arguments).values().cloned().collect();
         let id = text(given, "command");
@@ -71,6 +81,13 @@ impl Arguments<'_> {
 
     fn is_true(&self, at: usize) -> bool {
         self.values[at].is_truthy()
+    }
+
+    /// The `ParametersInterface` of an argument.
+    fn parameters(&self, at: usize) -> Parameters {
+        let parameters = plain(self.values[at]);
+        let parameters = member(array(&parameters), "parameters").unwrap().clone();
+        Parameters::new(array(&parameters))
     }
 
     fn factory(&self) -> SharedFactory {
@@ -165,9 +182,13 @@ fn sentinel_replication(arguments: &Arguments<'_>) -> SentinelReplication {
 impl Aggregate {
     fn new(test: &str, arguments: &Arguments<'_>) -> Self {
         match test {
-            "PredisClusterTest" => Self::Predis(PredisCluster::default()),
+            "PredisClusterTest" => {
+                let strategy = cluster::PredisStrategy::default();
+                Self::Predis(PredisCluster::new(arguments.parameters(0), strategy))
+            }
             "RedisClusterTest" => {
-                let mut cluster = RedisCluster::new(arguments.factory(), None);
+                let mut cluster =
+                    RedisCluster::new(arguments.factory(), arguments.parameters(1), None, None);
                 cluster.set_picker(arguments.picker());
                 Self::Redis(cluster)
             }
@@ -196,6 +217,18 @@ impl Aggregate {
         match method {
             "connect" => aggregate.connect()?,
             "disconnect" => aggregate.disconnect(),
+            "write" => aggregate.write(arguments.values[0].as_string().unwrap().as_bytes())?,
+            "read" => return aggregate.read().map(describe_reply),
+            "getParameters" => {
+                let parameters = aggregate.connection_parameters();
+                return Ok(parameters.as_ref().map_or(Value::Null, describe_parameters));
+            }
+            "executeCommandOnEachNode" => {
+                let cluster = aggregate.as_cluster().unwrap();
+                let replies = cluster.execute_on_each_node(&arguments.command())?;
+                let replies = replies.into_iter().map(describe_reply);
+                return Ok(Value::Array(PhpArray::list(replies)));
+            }
             "writeRequest" => aggregate.write_request(&arguments.command())?,
             "add" => aggregate.add(arguments.node(0)),
             "isConnected" => return Ok(aggregate.is_connected().into()),
@@ -295,6 +328,13 @@ fn redis_cluster(
         "setRetryInterval" => {
             cluster.set_retry_interval(u64::try_from(arguments.int(0)).unwrap());
         }
+        "executeCommandOnSlotOwner" => {
+            let reply = cluster.execute_on_slot_owner(&arguments.command())?;
+            return Ok(describe_reply(reply));
+        }
+        "applyMovedResponse" => cluster.apply_moved_response(&arguments.string(0))?,
+        "applyReadOnlyResponse" => cluster.apply_read_only_response(&*arguments.node(0))?,
+        "applyNodeFailure" => cluster.apply_node_failure(&*arguments.node(0))?,
         "askSlotMap" => cluster.ask_slot_map(None)?,
         "buildSlotMap" => cluster.build_slot_map()?,
         _ => no_method(method),
@@ -349,6 +389,7 @@ fn sentinel(
     arguments: &Arguments<'_>,
 ) -> Result<Value, Exception> {
     match method {
+        "setRetryLimit" => replication.set_retry_limit(arguments.int(0)),
         "setRetryWait" => replication.set_retry_wait(ops::to_float(arguments.values[0])),
         "updateSentinels" => replication.update_sentinels()?,
         "querySentinel" => replication.query_sentinel()?,
@@ -363,9 +404,7 @@ fn sentinel(
             let sentinels = replication.sentinels().into_iter();
             let sentinels = sentinels.map(|sentinel| match sentinel {
                 Node::Description(value) => value,
-                Node::Parameters(parameters) => {
-                    described("parameters", Value::Array(parameters.to_array().clone()))
-                }
+                Node::Parameters(parameters) => describe_parameters(&parameters),
                 Node::Connection(connection) => arguments.describe(&connection),
             });
             return Ok(Value::Array(PhpArray::list(sentinels)));
@@ -412,7 +451,7 @@ fn is_outcome(
     let is_same = match (actual, member(call, "throws").map(array)) {
         (Ok(actual), None) => {
             let expected = member(call, "returns").unwrap();
-            plain(expected).identical(actual)
+            is_identical(&plain(expected), actual)
         }
         (Err(e), Some(thrown)) => {
             let nodes = script.lock().unwrap().nodes.clone();
@@ -441,6 +480,10 @@ fn replay_call(
     aggregates: &mut Vec<Aggregate>,
 ) -> Result<(), String> {
     let method = text(call, "call");
+    if method == "__construct" && member(call, "part").is_some() {
+        // The strategy of the next aggregate: it is a new one.
+        return Ok(());
+    }
     let returns = member(call, "returns").and_then(Value::as_array);
     if returns.is_some_and(|value| member(value, "object").is_some()) {
         // getSlotMap() and getReplicationStrategy(): the next calls are on
@@ -512,7 +555,8 @@ fn factory() -> SharedFactory {
 /// `PredisClusterTest`.
 #[test]
 fn testExposesCommandHashStrategy() {
-    let cluster = PredisCluster::default();
+    let strategy = cluster::PredisStrategy::default();
+    let cluster = PredisCluster::new(Parameters::default(), strategy);
     let strategy = cluster.strategy();
     let is_hash_strategy = {
         let strategy: &dyn Any = &*strategy;
@@ -526,13 +570,18 @@ fn testExposesCommandHashStrategy() {
 #[test]
 fn testAcceptsCustomConnectionFactory() {
     let factory = factory();
-    let cluster = RedisCluster::new(SharedFactory::clone(&factory), None);
+    let cluster = RedisCluster::new(
+        SharedFactory::clone(&factory),
+        Parameters::default(),
+        None,
+        None,
+    );
     assert!(SharedFactory::ptr_eq(&factory, cluster.factory()));
 }
 
 #[test]
 fn testUsesRedisClusterStrategyByDefault() {
-    let cluster = RedisCluster::new(factory(), None);
+    let cluster = RedisCluster::new(factory(), Parameters::default(), None, None);
     let strategy: &dyn Any = cluster.strategy();
     assert!(strategy.is::<RedisStrategy>());
 }
@@ -548,13 +597,40 @@ impl cluster::Strategy for OneSlot {
     fn slot_by_key(&self, _key: &[u8]) -> Result<u32, Exception> {
         Ok(1)
     }
+
+    fn has_same_slot(&self, _keys: &[Vec<u8>]) -> bool {
+        true
+    }
 }
 
 #[test]
 fn testAcceptsCustomClusterStrategy() {
-    let cluster = RedisCluster::new(factory(), Some(Box::new(OneSlot)));
+    let cluster = RedisCluster::new(
+        factory(),
+        Parameters::default(),
+        Some(Box::new(OneSlot)),
+        None,
+    );
     let strategy: &dyn Any = cluster.strategy();
     assert!(strategy.is::<OneSlot>());
+}
+
+#[test]
+fn testReadThrowsTimeoutExceptionWhenNoConnectionHasDataToRead() {
+    let cluster = RedisCluster::new(factory(), Parameters::default(), None, None);
+    let servers = [6379, 6380].map(|port| {
+        let parameters = [("port", port.into()), ("read_write_timeout", "0.01".into())];
+        let node = FakeNode::with_parameters(Parameters::new(&assoc(&parameters)));
+        node.set_silent();
+        cluster.add(node.shared().unwrap());
+        node
+    });
+    let exception = cluster.read().unwrap_err();
+    assert_eq!(ExceptionClass::Timeout, exception.class);
+    for node in servers {
+        assert_ne!(0, node.count("hasDataToRead"));
+        assert_eq!(0, node.count("read"));
+    }
 }
 
 /// A strategy that differs from the default one.
@@ -587,15 +663,168 @@ fn testMethodGetReplicationStrategyReturnsInstance() {
     assert!(is_given(&replication.strategy()));
 }
 
+/// A factory whose connections all fail, and what it was given.
+#[derive(Debug, Default)]
+struct Failing(Mutex<Vec<Value>>);
+
+impl FactoryInterface for Failing {
+    fn define(&mut self, _scheme: &str, _initializer: Initializer) {}
+
+    fn undefine(&mut self, _scheme: &str) {}
+
+    fn create(&self, parameters: &Value) -> Result<SharedNode, Exception> {
+        self.0.lock().unwrap().push(parameters.clone());
+        let node = FakeNode::new();
+        node.on_execute(|_| Err(Exception::new(ExceptionClass::StreamInit, "refused")));
+        Ok(node)
+    }
+
+    fn create_with(&self, _parameters: Parameters) -> Result<SharedNode, Exception> {
+        unreachable!("the Sentinels are arrays")
+    }
+}
+
+/// The answer to `SENTINEL sentinels` with one more Sentinel.
+fn one_peer() -> Response {
+    let peer = vals![
+        "name",
+        "127.0.0.1:5382",
+        "ip",
+        "127.0.0.1",
+        "port",
+        "5382",
+        "runid",
+        "a113aa7a0d4870a85bb22b4b605fd26eb93ed40e",
+        "flags",
+        "sentinel",
+    ];
+    Response::Value(list(vec![list(peer)]))
+}
+
+fn retry() -> Value {
+    let strategy = ExponentialBackoff::new(1000, 10_000, false);
+    Value::new_object(Retry::new(strategy, 2))
+}
+
+/// The node of `getMockSentinelConnection($parameters)` with these answers.
+fn mock_sentinel(parameters: &PhpArray, answers: Vec<Result<Response, Exception>>) -> Node {
+    let node = FakeNode::with_parameters(Parameters::new(parameters));
+    node.on_execute_results(answers);
+    Node::from(node as SharedNode)
+}
+
+/// Upstream changes the private properties so that the second Sentinel is
+/// next; here the first one fails.
+#[rstest]
+#[case::tls_credentials_timeout_and_explicit_retry(
+    &[
+        ("scheme", "tls".into()),
+        ("host", "127.0.0.1".into()),
+        ("port", 5381_i64.into()),
+        ("role", "sentinel".into()),
+        ("alias", "sentinel1".into()),
+        ("username", "sentinel-user".into()),
+        ("password", "sentinel-secret".into()),
+        ("timeout", 0.5.into()),
+        ("ssl", assoc(&[("verify_peer", false.into())]).into()),
+        ("retry", retry()),
+    ],
+    &[
+        ("scheme", "tls".into()),
+        ("protocol", 2_i64.into()),
+        ("username", "sentinel-user".into()),
+        ("password", "sentinel-secret".into()),
+        ("timeout", 0.5.into()),
+        ("ssl", assoc(&[("verify_peer", false.into())]).into()),
+    ]
+)]
+#[case::unix_socket_strips_scheme_path_alias_and_default_retry(
+    &[
+        ("scheme", "unix".into()),
+        ("path", "/tmp/sentinel.sock".into()),
+        ("role", "sentinel".into()),
+        ("alias", "sentinel1".into()),
+    ],
+    &[
+        ("protocol", 2_i64.into()),
+        ("password", Value::Null),
+        ("timeout", 0.1.into()),
+    ]
+)]
+fn testUpdateSentinelsInheritsParametersFromQueriedSentinel(
+    #[case] source: &[(&str, Value)],
+    #[case] inherited: &[(&str, Value)],
+) {
+    let failure = Exception::new(ExceptionClass::StreamInit, "refused");
+    let sentinel = mock_sentinel(&assoc(source), vec![Ok(one_peer()), Err(failure)]);
+    let factory = Shared::new(Failing::default());
+    let replication = SentinelReplication::new(
+        "svc",
+        vec![sentinel],
+        Shared::clone(&factory) as SharedFactory,
+        ReplicationStrategy::new(),
+    );
+    replication.update_sentinels().unwrap();
+    replication.update_sentinels().unwrap_err();
+    let mut made = factory.0.lock().unwrap().clone();
+    assert_eq!(2, made.len());
+    let Some(Value::Array(mut actual)) = made.pop() else {
+        panic!("not an array");
+    };
+    let retry = actual.remove(&"retry".into());
+    let has_retry = source.iter().any(|(name, _)| *name == "retry");
+    assert_eq!(has_retry, retry.is_some());
+    let mut expected = assoc(&[
+        ("host", "127.0.0.1".into()),
+        ("port", "5382".into()),
+        ("role", "sentinel".into()),
+        ("database", Value::Null),
+    ]);
+    for (name, value) in inherited {
+        expected.insert(*name, value.clone());
+    }
+    assert_eq!(expected.len(), actual.len(), "{actual:?}");
+    for (name, value) in &expected {
+        assert_same(value, actual.get(name).unwrap());
+    }
+}
+
+#[test]
+fn testGetParametersReturnsParametersFromArrayAfterQuerySentinel() {
+    let parameters = assoc(&[("port", 5381_i64.into()), ("role", "sentinel".into())]);
+    let master = Response::Value(list(vals!["127.0.0.1", "6381"]));
+    let replicas = Response::Value(list(Vec::new()));
+    let sentinel = mock_sentinel(&parameters, vec![Ok(one_peer()), Ok(master), Ok(replicas)]);
+    let replication =
+        SentinelReplication::new("srv", vec![sentinel], factory(), ReplicationStrategy::new());
+    replication.query_sentinel().unwrap();
+    // Upstream sets the private property to null.
+    let master = replication.master().unwrap().unwrap();
+    assert!(replication.remove(&*master));
+    let parameters = replication.connection_parameters().unwrap();
+    assert_eq!("127.0.0.1", parameters.string("host").unwrap());
+    assert_eq!("5381", parameters.string("port").unwrap());
+}
+
+#[test]
+fn testGetParametersReturnsNullWhenNoConnectionsAvailable() {
+    let replication =
+        SentinelReplication::new("srv", Vec::new(), factory(), ReplicationStrategy::new());
+    assert!(replication.connection_parameters().is_none());
+}
+
 /// The time of `setRetryInterval()` is in milliseconds, and doubles.
 #[test]
 fn waits_longer_before_each_retry() {
-    let cluster = RedisCluster::new(factory(), None);
+    let cluster = RedisCluster::new(factory(), Parameters::default(), None, None);
+    // No server has this port.
+    let node = Factory::new().create(&"tcp://127.0.0.1:1".into());
+    cluster.add(node.unwrap());
+    cluster.use_cluster_slots(false);
     cluster.set_retry_interval(20);
     cluster.set_retry_limit(2);
     let start = Instant::now();
-    let error = cluster.execute(&Command::raw("GET", vec!["key".into()]));
-    let message = error.unwrap_err().message;
-    assert_eq!("No connections available in the pool", message);
-    assert!(start.elapsed() >= Duration::from_millis(20 + 40 + 80));
+    let failed = cluster.execute(&Command::raw("GET", vec!["key".into()]));
+    assert_eq!(ExceptionClass::StreamInit, failed.unwrap_err().class);
+    assert!(start.elapsed() >= Duration::from_millis(20 + 40));
 }

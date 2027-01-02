@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::{env, fmt, thread};
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_predis_predis::options::OptionValue;
 use php2rs_predis_predis::{Client, Exception, ExceptionClass, Options, Parameters, Response};
 
@@ -51,11 +51,6 @@ pub fn keyed(entries: Vec<(Key, Value)>) -> Value {
 /// A PHP list.
 pub fn list(values: Vec<Value>) -> Value {
     Value::Array(PhpArray::list(values))
-}
-
-/// A binary string.
-pub fn bytes(value: &[u8]) -> Value {
-    Value::String(PhpString::from(value.to_vec()))
 }
 
 /// `assertSame($expected, $actual)`.
@@ -121,6 +116,18 @@ pub fn callable(value: impl Into<OptionValue>) -> (OptionValue, Counter) {
 #[track_caller]
 pub fn reply(response: Result<Response, Exception>) -> Value {
     response.expect("the command failed").to_value()
+}
+
+/// `@requiresRedisVersion >= $version`.
+pub fn has_version(client: &Client, version: &[u32]) -> bool {
+    let info = client.execute_raw(&vals!["INFO", "server"]).unwrap().0;
+    let info = info.to_php_string().unwrap().to_string_lossy().into_owned();
+    let found = info
+        .lines()
+        .find_map(|line| line.strip_prefix("redis_version:"))
+        .expect("the version of the server");
+    let found: Vec<u32> = found.split('.').map(|part| part.parse().unwrap()).collect();
+    found.as_slice() >= version
 }
 
 /// The variable with the address of a server that a connected test needs.
@@ -230,6 +237,16 @@ pub enum Server {
 impl Server {
     /// A client for each master of the cluster; none for another server.
     pub fn masters(&self) -> Vec<Client> {
+        self.nodes(1)
+    }
+
+    /// As [`Self::masters`], with the replicas.
+    pub fn masters_and_replicas(&self) -> Vec<Client> {
+        self.nodes(usize::MAX)
+    }
+
+    /// A client for the first nodes, `count` at most, of each slot range.
+    fn nodes(&self, count: usize) -> Vec<Client> {
         let Self::Cluster(nodes) = self else {
             return Vec::new();
         };
@@ -237,23 +254,30 @@ impl Server {
         let slots = client(nodes[0].clone()).execute_raw(&["CLUSTER".into(), "SLOTS".into()]);
         let (slots, _) = slots.expect("the command failed");
         // [first slot, last slot, [host, port, ...] of the master, ...]
-        let masters: BTreeSet<String> = array(&slots)
-            .values()
-            .map(|range| {
-                let master = array(array(range).get(&Key::Int(2)).expect("a master"));
+        let ranges = array(&slots).values().map(array);
+        let nodes = ranges.flat_map(|range| range.values().skip(2).take(count));
+        let addresses: BTreeSet<String> = nodes
+            .map(|node| {
                 let part = |index| {
-                    let part = master.get(&Key::Int(index)).and_then(Value::to_php_string);
+                    let part = array(node).get(&Key::Int(index));
+                    let part = part.and_then(Value::to_php_string);
                     part.expect("host and port").to_string_lossy().into_owned()
                 };
                 format!("{}:{}", part(0), part(1))
             })
             .collect();
-        masters.into_iter().map(client).collect()
+        addresses.into_iter().map(client).collect()
     }
 
     /// `createClient($parameters)` without its `FLUSHDB`: a connected
     /// client of the server, with these parameters besides its address.
     pub fn client(&self, parameters: &PhpArray) -> Client {
+        self.client_with(parameters, &PhpArray::new())
+    }
+
+    /// `createClient($parameters, $options)`.
+    pub fn client_with(&self, parameters: &PhpArray, options: &PhpArray) -> Client {
+        let mut options = options.clone();
         let client = match self {
             Self::One(address) => {
                 let (host, port) = address.rsplit_once(':').expect("host:port");
@@ -265,13 +289,14 @@ impl Server {
                 for (key, value) in parameters {
                     all.insert(key.clone(), value.clone());
                 }
-                Client::new(&Value::Array(all), &Value::Null)
+                Client::new(&Value::Array(all), &Value::Array(options))
             }
             Self::Cluster(nodes) => {
                 let nodes = nodes
                     .iter()
                     .map(|address| Value::from(format!("tcp://{address}")));
-                let options = assoc(&[("cluster", Value::from("redis"))]);
+                options.insert("cluster", "redis".into());
+                options.insert("parameters", Value::Array(parameters.clone()));
                 Client::new(&list(nodes.collect()), &Value::Array(options))
             }
         };
@@ -298,10 +323,28 @@ pub fn server(name: &str) -> Option<(MutexGuard<'static, ()>, Server)> {
     Some((lock(), server))
 }
 
+/// `getClient()` of a connected test on a redis-cluster, with its masters
+/// flushed, and the cluster itself for other clients.
+pub fn cluster_client(
+    parameters: &[(&str, Value)],
+) -> Option<(MutexGuard<'static, ()>, Client, Server)> {
+    let (guard, server) = server("cluster")?;
+    for master in server.masters() {
+        reply(master.call("FLUSHDB", Vec::new()));
+    }
+    let client = server.client(&assoc(parameters));
+    Some((guard, client, server))
+}
+
 /// `getClient()` of a connected test on the server `redis_8`.
 pub fn redis_8() -> Option<(MutexGuard<'static, ()>, Client)> {
+    redis_8_with(2)
+}
+
+/// As [`redis_8`]; with protocol 3 it is `getResp3Client()`.
+pub fn redis_8_with(protocol: i64) -> Option<(MutexGuard<'static, ()>, Client)> {
     let (guard, server) = server("redis_8")?;
-    let client = server.client(&PhpArray::new());
+    let client = server.client(&assoc(&[("protocol", protocol.into())]));
     reply(client.call("FLUSHDB", Vec::new()));
     Some((guard, client))
 }

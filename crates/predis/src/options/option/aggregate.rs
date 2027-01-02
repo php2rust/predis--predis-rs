@@ -5,17 +5,36 @@
 
 use std::{fmt, sync};
 
-use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
 
 use super::{Shared, invalid};
-use crate::cluster::RedisStrategy;
+use crate::cluster::{PredisStrategy, RedisStrategy};
 use crate::connection::cluster::{PredisCluster, RedisCluster};
 use crate::connection::replication::{MasterSlaveReplication, SentinelReplication};
 use crate::connection::{AggregateConnection, Node, SharedConnection};
 use crate::exception::Exception;
 use crate::options::{OptionValue, Options};
-use crate::parameters::string_of;
+use crate::parameters::{Parameters, string_of};
 use crate::replication::ReplicationStrategy;
+
+/// `new Parameters($options->parameters ?? [])`.
+fn default_parameters(options: &Options) -> Result<Parameters, Exception> {
+    let parameters = match options.get("parameters")? {
+        OptionValue::Value(Value::Array(parameters)) => parameters.clone(),
+        _ => PhpArray::new(),
+    };
+    Ok(Parameters::new(&parameters))
+}
+
+/// `$options->readTimeout`.
+fn read_timeout(options: &Options) -> Result<Option<u64>, Exception> {
+    Ok(match options.get("readTimeout")? {
+        OptionValue::Value(value) if !value.is_null() => {
+            Some(u64::try_from(ops::to_int(value)).unwrap_or(0))
+        }
+        _ => None,
+    })
+}
 
 /// The option that makes the connection.
 #[expect(
@@ -100,9 +119,11 @@ impl Aggregate {
     pub(super) fn default_initializer(self) -> Option<AggregateInitializer> {
         match self {
             Self::Aggregate => None,
-            Self::Cluster => {
-                Some(self.initializer(|_, _, _| Ok(Shared::new(PredisCluster::default()))))
-            }
+            Self::Cluster => Some(self.initializer(|_, options, _| {
+                let strategy = PredisStrategy::default();
+                let cluster = PredisCluster::new(default_parameters(options)?, strategy);
+                Ok(Shared::new(cluster))
+            })),
             Self::Replication => Some(self.initializer(|_, options, _| {
                 let connection = MasterSlaveReplication::default();
                 let OptionValue::Value(autodiscovery) = options.get("autodiscovery")? else {
@@ -129,7 +150,12 @@ impl Aggregate {
                 return Ok(self.initializer(|_, options, _| {
                     let connections = options.connections()?.clone();
                     let strategy = RedisStrategy::with_hash_generator(options.crc16()?.clone());
-                    let cluster = RedisCluster::new(connections, Some(Box::new(strategy)));
+                    let cluster = RedisCluster::new(
+                        connections,
+                        default_parameters(options)?,
+                        Some(Box::new(strategy)),
+                        read_timeout(options)?,
+                    );
                     Ok(Shared::new(cluster))
                 }));
             }

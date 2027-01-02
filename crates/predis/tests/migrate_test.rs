@@ -7,7 +7,7 @@ use php2rs_predis_predis::ExceptionClass;
 use crate::support::{assert_throws, redis_8, reply, vals};
 
 #[test]
-fn testReturnsErrorOnUnreacheableDestination() {
+fn testReturnsErrorOnUnreachableDestination() {
     let Some((_lock, redis)) = redis_8() else {
         return;
     };

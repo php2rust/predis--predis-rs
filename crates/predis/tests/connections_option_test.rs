@@ -134,3 +134,12 @@ fn testThrowsExceptionOnInvalidArguments() {
         "Predis\\Configuration\\Option\\Connections expects a valid connection factory",
     );
 }
+
+#[test]
+fn testDoesNotCallStringNamingFunction() {
+    assert_throws(
+        with("time").connections(),
+        ExceptionClass::InvalidArgument,
+        "Predis\\Configuration\\Option\\Connections does not recognize `time` as a supported configuration string",
+    );
+}

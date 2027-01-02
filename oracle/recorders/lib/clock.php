@@ -47,7 +47,7 @@ final class Clock
         \usleep((int) $microseconds);
     }
 
-    public static function sleep(int $seconds): void
+    public static function sleep(int|float $seconds): void
     {
         self::usleep($seconds * 1_000_000);
     }

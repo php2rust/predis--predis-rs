@@ -12,6 +12,7 @@ pub mod hash;
 pub mod slot_map;
 
 use std::any::Any;
+use std::collections::HashMap;
 use std::fmt;
 
 use php2rs_compatibility_tools::value::{Value, ops};
@@ -50,6 +51,30 @@ pub enum Handler {
     ZsetAggregationCommands,
     /// `getKeyFromScriptingCommands`: the `numkeys` keys after the script.
     ScriptingCommands,
+    /// `getKeyFromObjectCommand`: the key after the subcommand.
+    ObjectCommand,
+    /// `getKeyFromFirstTwoKeys`: the first two arguments, in one slot.
+    FirstTwoKeys,
+    /// `getKeyFromNumkeysCommands`: the `numkeys` keys after their number,
+    /// which a blocking command has after the timeout.
+    NumkeysCommands,
+    /// `getKeyFromMsetexCommand`: the keys of the `numkeys` pairs.
+    MsetexCommand,
+    /// `getKeyFromTripletArguments`: each third argument, in one slot.
+    TripletArguments,
+    /// `getKeyFromJsonMgetCommand`: all but the path, in one slot.
+    JsonMgetCommand,
+    /// `getKeyFromBlessCommands`: the key of `GET`, `SET` and `CLEAR`.
+    BlessCommands,
+    /// `getKeyFromHimportCommands`: the key of `SET`.
+    HimportCommands,
+    /// `getKeyFromSUnsubscribeCommand`: every channel, in one slot; without
+    /// a channel the command runs on any node.
+    SUnsubscribeCommand,
+    /// `getKeyFromStreamGroupCommands`: the key after the subcommand.
+    StreamGroupCommands,
+    /// `getKeyFromStreamReadCommands`: the keys after `STREAMS`.
+    StreamReadCommands,
     /// `getFakeKey`: the command runs on any node.
     FakeKey,
     /// A handler of the user (`setCommandHandler()` with a callable): it
@@ -60,14 +85,19 @@ pub enum Handler {
 /// `ClusterStrategy::getDefaultCommands()`.
 const COMMANDS: &[(&str, Handler)] = {
     use Handler::{
-        AllArguments as All, BitOp, BlockingListCommands as Blocking, FakeKey as Fake,
-        FirstArgument as First, GeoradiusCommands as Geo, InterleavedArguments as Interleaved,
-        ScriptingCommands as Script, SortCommand as Sort, ZsetAggregationCommands as Zset,
+        AllArguments as All, BitOp, BlessCommands as Bless, BlockingListCommands as Blocking,
+        FakeKey as Fake, FirstArgument as First, FirstTwoKeys as Two, GeoradiusCommands as Geo,
+        HimportCommands as Himport, InterleavedArguments as Interleaved,
+        JsonMgetCommand as JsonMget, MsetexCommand as Msetex, NumkeysCommands as Numkeys,
+        ObjectCommand as Object, SUnsubscribeCommand as SUnsubscribe, ScriptingCommands as Script,
+        SortCommand as Sort, StreamGroupCommands as StreamGroup, StreamReadCommands as StreamRead,
+        TripletArguments as Triplet, ZsetAggregationCommands as Zset,
     };
     &[
         // commands operating on the key space
         ("EXISTS", All),
         ("DEL", All),
+        ("UNLINK", All),
         ("TYPE", First),
         ("EXPIRE", First),
         ("EXPIREAT", First),
@@ -76,15 +106,25 @@ const COMMANDS: &[(&str, Handler)] = {
         ("PEXPIREAT", First),
         ("TTL", First),
         ("PTTL", First),
+        ("EXPIRETIME", First),
+        ("PEXPIRETIME", First),
+        ("TOUCH", All),
+        ("COPY", Two),
+        ("RENAME", Two),
+        ("RENAMENX", Two),
         ("SORT", Sort),
+        ("SORT_RO", First),
         ("DUMP", First),
         ("RESTORE", First),
+        ("OBJECT", Object),
         ("FLUSHDB", Fake),
         // commands operating on string values
         ("APPEND", First),
         ("DECR", First),
         ("DECRBY", First),
         ("GET", First),
+        ("GETDEL", First),
+        ("GETEX", First),
         ("GETBIT", First),
         ("MGET", All),
         ("SET", First),
@@ -93,24 +133,39 @@ const COMMANDS: &[(&str, Handler)] = {
         ("INCR", First),
         ("INCRBY", First),
         ("INCRBYFLOAT", First),
+        ("INCREX", First),
         ("SETBIT", First),
         ("SETEX", First),
+        ("PSETEX", First),
         ("MSET", Interleaved),
         ("MSETNX", Interleaved),
+        ("MSETEX", Msetex),
         ("SETNX", First),
         ("SETRANGE", First),
         ("STRLEN", First),
+        ("LCS", Two),
+        ("DELEX", First),
+        ("DIGEST", First),
         ("SUBSTR", First),
         ("BITOP", BitOp),
         ("BITCOUNT", First),
         ("BITFIELD", First),
+        ("BITFIELD_RO", First),
+        ("BITPOS", First),
+        ("BITRANGEINTARRAY", First),
         // commands operating on lists
         ("LINSERT", First),
         ("LINDEX", First),
         ("LLEN", First),
+        ("LMOVE", Two),
+        ("LMOVEM", Two),
+        ("LMPOP", Numkeys),
         ("LPOP", First),
         ("RPOP", First),
         ("RPOPLPUSH", All),
+        ("BLMOVE", Two),
+        ("BLMOVEM", Two),
+        ("BLMPOP", Numkeys),
         ("BLPOP", Blocking),
         ("BRPOP", Blocking),
         ("BRPOPLPUSH", Blocking),
@@ -122,28 +177,74 @@ const COMMANDS: &[(&str, Handler)] = {
         ("LREM", First),
         ("LSET", First),
         ("LTRIM", First),
+        // commands operating on arrays
+        ("ARCOUNT", First),
+        ("ARDEL", First),
+        ("ARDELRANGE", First),
+        ("ARGET", First),
+        ("ARGETRANGE", First),
+        ("ARGREP", First),
+        ("ARINFO", First),
+        ("ARINSERT", First),
+        ("ARLASTITEMS", First),
+        ("ARLEN", First),
+        ("ARMGET", First),
+        ("ARMSET", First),
+        ("ARNEXT", First),
+        ("AROP", First),
+        ("ARRING", First),
+        ("ARSCAN", First),
+        ("ARSEEK", First),
+        ("ARSET", First),
         // commands operating on sets
         ("SADD", First),
         ("SCARD", First),
         ("SDIFF", All),
         ("SDIFFSTORE", All),
+        ("SDIFFCARD", Numkeys),
         ("SINTER", All),
         ("SINTERSTORE", All),
+        ("SINTERCARD", Numkeys),
         ("SUNION", All),
         ("SUNIONSTORE", All),
+        ("SUNIONCARD", Numkeys),
         ("SISMEMBER", First),
+        ("SMISMEMBER", First),
         ("SMEMBERS", First),
+        ("SMOVE", Two),
         ("SSCAN", First),
         ("SPOP", First),
         ("SRANDMEMBER", First),
         ("SREM", First),
+        ("SADDEX", First),
+        ("SEXPIRE", First),
+        ("SEXPIREAT", First),
+        ("SPEXPIRE", First),
+        ("SPEXPIREAT", First),
+        ("STTL", First),
+        ("SPTTL", First),
+        ("SEXPIRETIME", First),
+        ("SPEXPIRETIME", First),
+        ("SPERSIST", First),
         // commands operating on sorted sets
         ("ZADD", First),
         ("ZCARD", First),
         ("ZCOUNT", First),
+        ("ZDIFF", Numkeys),
+        ("ZDIFFSTORE", Zset),
         ("ZINCRBY", First),
+        ("ZINTER", Numkeys),
+        ("ZINTERCARD", Numkeys),
         ("ZINTERSTORE", Zset),
+        ("ZMPOP", Numkeys),
+        ("BZMPOP", Numkeys),
+        ("ZPOPMAX", First),
+        ("ZPOPMIN", First),
+        ("BZPOPMAX", Blocking),
+        ("BZPOPMIN", Blocking),
+        ("ZRANDMEMBER", First),
         ("ZRANGE", First),
+        ("ZRANGESTORE", Two),
         ("ZRANGEBYSCORE", First),
         ("ZRANK", First),
         ("ZREM", First),
@@ -153,6 +254,11 @@ const COMMANDS: &[(&str, Handler)] = {
         ("ZREVRANGEBYSCORE", First),
         ("ZREVRANK", First),
         ("ZSCORE", First),
+        ("ZMSCORE", First),
+        ("ZMOVE", Two),
+        ("BZMOVE", Two),
+        ("ZMOVEMEMBER", Two),
+        ("ZUNION", Numkeys),
         ("ZUNIONSTORE", Zset),
         ("ZSCAN", First),
         ("ZLEXCOUNT", First),
@@ -166,15 +272,162 @@ const COMMANDS: &[(&str, Handler)] = {
         ("HGETALL", First),
         ("HMGET", First),
         ("HMSET", First),
+        ("HRANDFIELD", First),
         ("HINCRBY", First),
         ("HINCRBYFLOAT", First),
         ("HKEYS", First),
         ("HLEN", First),
         ("HSET", First),
         ("HSETNX", First),
+        ("HSETEX", First),
         ("HVALS", First),
         ("HSCAN", First),
         ("HSTRLEN", First),
+        ("HIMPORT", Himport),
+        ("HEXPIRE", First),
+        ("HEXPIREAT", First),
+        ("HPERSIST", First),
+        ("HPEXPIRE", First),
+        ("HPEXPIREAT", First),
+        ("HTTL", First),
+        ("HPTTL", First),
+        ("HEXPIRETIME", First),
+        ("HPEXPIRETIME", First),
+        ("HGETEX", First),
+        ("HGETDEL", First),
+        // commands operating on streams
+        ("XACK", First),
+        ("XACKDEL", First),
+        ("XADD", First),
+        ("XAUTOCLAIM", First),
+        ("XCFGSET", First),
+        ("XCLAIM", First),
+        ("XDEL", First),
+        ("XDELEX", First),
+        ("XGROUP", StreamGroup),
+        ("XINFO", StreamGroup),
+        ("XLEN", First),
+        ("XNACK", First),
+        ("XPENDING", First),
+        ("XRANGE", First),
+        ("XREAD", StreamRead),
+        ("XREADGROUP", StreamRead),
+        ("XREVRANGE", First),
+        ("XSETID", First),
+        ("XTRIM", First),
+        // commands operating on blessings
+        ("BLESS", Bless),
+        // commands operating on vector sets
+        ("VADD", First),
+        ("VCARD", First),
+        ("VDIM", First),
+        ("VEMB", First),
+        ("VGETATTR", First),
+        ("VINFO", First),
+        ("VLINKS", First),
+        ("VRANDMEMBER", First),
+        ("VRANGE", First),
+        ("VREM", First),
+        ("VSETATTR", First),
+        ("VSIM", First),
+        // commands operating on time series
+        ("TS.ADD", First),
+        ("TS.ALTER", First),
+        ("TS.CREATE", First),
+        ("TS.CREATERULE", Two),
+        ("TS.DECRBY", First),
+        ("TS.DEL", First),
+        ("TS.DELETERULE", Two),
+        ("TS.GET", First),
+        ("TS.INCRBY", First),
+        ("TS.INFO", First),
+        ("TS.MADD", Triplet),
+        ("TS.NRANGE", Numkeys),
+        ("TS.NREVRANGE", Numkeys),
+        ("TS.RANGE", First),
+        ("TS.READ", First),
+        ("TS.REVRANGE", First),
+        // commands operating on JSON documents
+        ("JSON.ARRAPPEND", First),
+        ("JSON.ARRINDEX", First),
+        ("JSON.ARRINSERT", First),
+        ("JSON.ARRLEN", First),
+        ("JSON.ARRPOP", First),
+        ("JSON.ARRTRIM", First),
+        ("JSON.CLEAR", First),
+        ("JSON.DEBUG", Object),
+        ("JSON.DEL", First),
+        ("JSON.FORGET", First),
+        ("JSON.GET", First),
+        ("JSON.MERGE", First),
+        ("JSON.MGET", JsonMget),
+        ("JSON.MSET", Triplet),
+        ("JSON.NUMINCRBY", First),
+        ("JSON.OBJKEYS", First),
+        ("JSON.OBJLEN", First),
+        ("JSON.RESP", First),
+        ("JSON.SET", First),
+        ("JSON.STRAPPEND", First),
+        ("JSON.STRLEN", First),
+        ("JSON.TOGGLE", First),
+        ("JSON.TYPE", First),
+        // commands operating on Bloom filters
+        ("BF.ADD", First),
+        ("BF.EXISTS", First),
+        ("BF.INFO", First),
+        ("BF.INSERT", First),
+        ("BF.LOADCHUNK", First),
+        ("BF.MADD", First),
+        ("BF.MEXISTS", First),
+        ("BF.RESERVE", First),
+        ("BF.SCANDUMP", First),
+        // commands operating on Cuckoo filters
+        ("CF.ADD", First),
+        ("CF.ADDNX", First),
+        ("CF.COUNT", First),
+        ("CF.DEL", First),
+        ("CF.EXISTS", First),
+        ("CF.INFO", First),
+        ("CF.INSERT", First),
+        ("CF.INSERTNX", First),
+        ("CF.LOADCHUNK", First),
+        ("CF.MEXISTS", First),
+        ("CF.RESERVE", First),
+        ("CF.SCANDUMP", First),
+        // commands operating on Count-Min sketches
+        ("CMS.INCRBY", First),
+        ("CMS.INFO", First),
+        ("CMS.INITBYDIM", First),
+        ("CMS.INITBYPROB", First),
+        ("CMS.MERGE", Zset),
+        ("CMS.QUERY", First),
+        // commands operating on t-digest sketches
+        ("TDIGEST.ADD", First),
+        ("TDIGEST.BYRANK", First),
+        ("TDIGEST.BYREVRANK", First),
+        ("TDIGEST.CDF", First),
+        ("TDIGEST.CREATE", First),
+        ("TDIGEST.INFO", First),
+        ("TDIGEST.MAX", First),
+        ("TDIGEST.MERGE", Zset),
+        ("TDIGEST.MIN", First),
+        ("TDIGEST.QUANTILE", First),
+        ("TDIGEST.RANK", First),
+        ("TDIGEST.RESET", First),
+        ("TDIGEST.REVRANK", First),
+        ("TDIGEST.TRIMMED_MEAN", First),
+        // commands operating on Top-K sketches
+        ("TOPK.ADD", First),
+        ("TOPK.INCRBY", First),
+        ("TOPK.INFO", First),
+        ("TOPK.LIST", First),
+        ("TOPK.QUERY", First),
+        ("TOPK.RESERVE", First),
+        // commands operating on search suggestion dictionaries
+        ("FT.SUGADD", First),
+        ("FT.SUGDEL", First),
+        ("FT.SUGGET", First),
+        ("FT.SUGLEN", First),
         // commands operating on HyperLogLog
         ("PFADD", First),
         ("PFCOUNT", All),
@@ -184,6 +437,8 @@ const COMMANDS: &[(&str, Handler)] = {
         ("EVALSHA", Script),
         ("EVAL_RO", Script),
         ("EVALSHA_RO", Script),
+        ("FCALL", Script),
+        ("FCALL_RO", Script),
         // server
         ("INFO", Fake),
         // commands performing geospatial operations
@@ -191,10 +446,18 @@ const COMMANDS: &[(&str, Handler)] = {
         ("GEOHASH", First),
         ("GEOPOS", First),
         ("GEODIST", First),
+        ("GEOSEARCH", First),
+        ("GEOSEARCHSTORE", Two),
         ("GEORADIUS", Geo),
         ("GEORADIUSBYMEMBER", Geo),
+        // sharded pubsub
+        ("SSUBSCRIBE", All),
+        ("SUNSUBSCRIBE", SUnsubscribe),
+        ("SPUBLISH", First),
         // cluster
         ("CLUSTER", Fake),
+        // control
+        ("ACL", Fake),
     ]
 };
 
@@ -205,38 +468,63 @@ fn bytes(value: &Value) -> Vec<u8> {
         .map_or_default(|s| s.as_bytes().to_vec())
 }
 
-/// The handlers of a strategy's commands (`ClusterStrategy::$commands`).
+/// The handlers of a strategy's commands (`ClusterStrategy::$commands`),
+/// with the ids in their order.
 #[derive(Debug, Clone)]
-struct Handlers(Vec<(String, Handler)>);
+struct Handlers {
+    ids: Vec<String>,
+    handlers: HashMap<String, Handler>,
+}
 
 impl Handlers {
     fn new() -> Self {
         let commands = COMMANDS.iter();
-        Self(commands.map(|&(id, h)| (id.to_owned(), h)).collect())
+        Self {
+            ids: commands.clone().map(|&(id, _)| id.to_owned()).collect(),
+            handlers: commands.map(|&(id, h)| (id.to_owned(), h)).collect(),
+        }
     }
 
     /// `getSupportedCommands()`.
     fn ids(&self) -> Vec<&str> {
-        self.0.iter().map(|(id, _)| id.as_str()).collect()
+        self.ids.iter().map(String::as_str).collect()
     }
 
     /// `setCommandHandler($commandID, $callback)`.
     fn set(&mut self, command_id: &str, handler: Option<Handler>) {
         let id = command_id.to_ascii_uppercase();
-        match handler {
-            None => self.0.retain(|(c, _)| *c != id),
-            Some(handler) => match self.0.iter_mut().find(|(c, _)| *c == id) {
-                Some((_, h)) => *h = handler,
-                None => self.0.push((id, handler)),
-            },
+        let Some(handler) = handler else {
+            self.ids.retain(|known| *known != id);
+            self.handlers.remove(&id);
+            return;
+        };
+        if self.handlers.insert(id.clone(), handler).is_none() {
+            self.ids.push(id);
         }
     }
 
     /// The key that the handler of a command gives.
     fn key(&self, command: &Command, same_slot: impl Fn(&[Vec<u8>]) -> bool) -> Option<Vec<u8>> {
-        let (_, handler) = self.0.iter().find(|(id, _)| id == command.id())?;
-        key_of(*handler, command, same_slot)
+        key_of(*self.handlers.get(command.id())?, command, same_slot)
     }
+}
+
+/// The argument that says how many keys there are.
+fn number(command: &Command, index: usize) -> usize {
+    let number = command.argument(index).map_or(0, ops::to_int);
+    usize::try_from(number).unwrap_or(0)
+}
+
+/// The first argument, and each one after one of `names` from `start` on.
+fn with_destinations(arguments: &[Vec<u8>], start: usize, names: &[&[u8]]) -> Option<Vec<Vec<u8>>> {
+    let mut keys = vec![arguments.first()?.clone()];
+    let mut rest = arguments.iter().skip(start);
+    while let Some(argument) = rest.next() {
+        if names.iter().any(|name| argument.eq_ignore_ascii_case(name)) {
+            keys.push(rest.next().cloned().unwrap_or_default());
+        }
+    }
+    Some(keys)
 }
 
 /// The key a handler gives for a command, whose keys must be in one slot.
@@ -250,61 +538,85 @@ fn key_of(
         |keys: &[Vec<u8>], key: Option<&Vec<u8>>| same_slot(keys).then(|| key.cloned()).flatten();
     match handler {
         Handler::FirstArgument => args.first().cloned(),
-        Handler::AllArguments => same(&args, args.first()),
         Handler::InterleavedArguments => {
             let keys: Vec<Vec<u8>> = args.iter().step_by(2).cloned().collect();
             same(&keys, args.first())
         }
         Handler::SortCommand => {
-            let first = args.first()?;
-            let mut keys = vec![first.clone()];
-            let mut i = 1;
-            while i < args.len() {
-                if args[i].eq_ignore_ascii_case(b"STORE") {
-                    i += 1;
-                    keys.push(args.get(i).cloned().unwrap_or_default());
-                }
-                i += 1;
-            }
-            same(&keys, Some(first))
+            let keys = with_destinations(&args, 1, &[b"STORE"])?;
+            same(&keys, args.first())
         }
-        Handler::BlockingListCommands => {
+        Handler::ObjectCommand | Handler::StreamGroupCommands => {
+            command.argument(1).filter(|key| !key.is_null()).map(bytes)
+        }
+        Handler::FirstTwoKeys if args.len() < 2 => args.first().cloned(),
+        Handler::FirstTwoKeys => same(&args[..2], args.first()),
+        Handler::NumkeysCommands => {
+            let is_after_timeout = ["BLMPOP", "BZMPOP"].contains(&command.id());
+            let position = usize::from(is_after_timeout);
+            let keys = args.get(position + 1..).unwrap_or_default();
+            let keys = &keys[..number(command, position).min(keys.len())];
+            same(keys, keys.first())
+        }
+        Handler::MsetexCommand => {
+            let count = number(command, 0);
+            let pairs = args.iter().skip(1).step_by(2);
+            let keys: Vec<Vec<u8>> = pairs.take(count).cloned().collect();
+            same(&keys, keys.first())
+        }
+        Handler::TripletArguments => {
+            let keys: Vec<Vec<u8>> = args.iter().step_by(3).cloned().collect();
+            same(&keys, keys.first())
+        }
+        Handler::BlessCommands | Handler::HimportCommands => {
+            let with_key: &[&[u8]] = match handler {
+                Handler::BlessCommands => &[b"GET", b"SET", b"CLEAR"],
+                _ => &[b"SET"],
+            };
+            let subcommand = args.first()?;
+            with_key
+                .iter()
+                .any(|name| subcommand.eq_ignore_ascii_case(name))
+                .then(|| args.get(1).cloned())?
+        }
+        Handler::SUnsubscribeCommand if args.is_empty() => Some(b"fake".to_vec()),
+        Handler::AllArguments | Handler::SUnsubscribeCommand => same(&args, args.first()),
+        Handler::StreamReadCommands => {
+            let start = if command.id() == "XREADGROUP" { 3 } else { 0 };
+            let after = args.get(start..)?;
+            let position = after
+                .iter()
+                .position(|argument| argument.eq_ignore_ascii_case(b"STREAMS"))?;
+            let keys_and_ids = &after[position + 1..];
+            if keys_and_ids.len() % 2 != 0 {
+                return None;
+            }
+            let keys = &keys_and_ids[..keys_and_ids.len() / 2];
+            same(keys, keys.first())
+        }
+        Handler::BlockingListCommands | Handler::JsonMgetCommand => {
             let keys = &args[..args.len().saturating_sub(1)];
             same(keys, args.first())
         }
         Handler::BitOp => same(args.get(1..).unwrap_or_default(), args.get(1)),
         Handler::GeoradiusCommands => {
-            let first = args.first()?;
             let start = if command.id() == "GEORADIUS" { 5 } else { 4 };
+            let keys = with_destinations(&args, start, &[b"STORE", b"STOREDIST"])?;
             if args.len() > start {
-                let mut keys = vec![first.clone()];
-                let mut i = start;
-                while i < args.len() {
-                    if args[i].eq_ignore_ascii_case(b"STORE")
-                        || args[i].eq_ignore_ascii_case(b"STOREDIST")
-                    {
-                        i += 1;
-                        keys.push(args.get(i).cloned().unwrap_or_default());
-                    }
-                    i += 1;
-                }
-                if !same_slot(&keys) {
-                    return None;
-                }
+                same(&keys, args.first())
+            } else {
+                args.first().cloned()
             }
-            Some(first.clone())
         }
         Handler::ZsetAggregationCommands => {
             let first = args.first()?;
-            let n = command.argument(1).map_or(0, ops::to_int);
-            let n = usize::try_from(n).unwrap_or(0);
+            let n = number(command, 1);
             let mut keys = vec![first.clone()];
             keys.extend(args.iter().skip(2).take(n).cloned());
             same(&keys, Some(first))
         }
         Handler::ScriptingCommands => {
-            let n = command.argument(1).map_or(0, ops::to_int);
-            let n = usize::try_from(n).unwrap_or(0);
+            let n = number(command, 1);
             let keys: Vec<Vec<u8>> = args.iter().skip(2).take(n).cloned().collect();
             same(&keys, keys.first())
         }
@@ -340,6 +652,10 @@ pub trait Strategy: Any + fmt::Debug + Send + Sync {
     ///
     /// As [`Self::slot`].
     fn slot_by_key(&self, key: &[u8]) -> Result<u32, Exception>;
+
+    /// `checkSameSlotForKeys($keys)`: whether the keys, one at least, are in
+    /// one slot.
+    fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool;
 }
 
 /// `Predis\Cluster\RedisStrategy`: the slots of redis-cluster.
@@ -381,6 +697,14 @@ impl RedisStrategy {
         self.commands.ids()
     }
 
+    /// How the keys of the command are found; `None` for a command that
+    /// redis-cluster does not route. Upstream's `$commands` is protected.
+    #[must_use]
+    pub fn command_handler(&self, command_id: &str) -> Option<Handler> {
+        let id = command_id.to_ascii_uppercase();
+        self.commands.handlers.get(&id).copied()
+    }
+
     /// `setCommandHandler($commandID, $callback)`: `None` removes the
     /// command's handler.
     pub fn set_command_handler(&mut self, command_id: &str, handler: Option<Handler>) {
@@ -412,7 +736,8 @@ impl RedisStrategy {
     }
 
     /// `checkSameSlotForKeys($keys)`.
-    fn same_slot(&self, keys: &[Vec<u8>]) -> bool {
+    #[must_use]
+    pub fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool {
         let Some((first, rest)) = keys.split_first() else {
             return false;
         };
@@ -420,11 +745,18 @@ impl RedisStrategy {
         rest.iter().all(|key| self.slot_by_key(key) == slot)
     }
 
-    /// `getSlot($command)`: the slot of the command's keys, `None` for a
-    /// command it has no handler for or whose keys are in several slots.
+    /// `getSlot($command)`: the slot that the command was given, or that of
+    /// its keys; `None` for a command it has no handler for or whose keys
+    /// are in several slots.
     #[must_use]
     pub fn slot(&self, command: &Command) -> Option<u16> {
-        let key = self.commands.key(command, |keys| self.same_slot(keys))?;
+        if let Some(slot) = command.slot() {
+            // The largest number is not a slot either.
+            return Some(u16::try_from(slot).unwrap_or(u16::MAX));
+        }
+        let key = self
+            .commands
+            .key(command, |keys| self.has_same_slot(keys))?;
         Some(self.slot_by_key(&key))
     }
 }
@@ -436,6 +768,10 @@ impl Strategy for RedisStrategy {
 
     fn slot_by_key(&self, key: &[u8]) -> Result<u32, Exception> {
         Ok(Self::slot_by_key(self, key).into())
+    }
+
+    fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool {
+        Self::has_same_slot(self, keys)
     }
 }
 
@@ -496,13 +832,18 @@ impl<D: Distributor> PredisStrategy<D> {
         self.distributor.slot(hash)
     }
 
-    /// `getSlot($command)`: the slot of the command's keys, `None` for a
-    /// command it has no handler for or whose keys have several tags.
+    /// `getSlot($command)`: the slot that the command was given, or that of
+    /// its keys; `None` for a command it has no handler for or whose keys
+    /// have several tags.
     ///
     /// # Errors
     ///
     /// As [`Self::slot_by_key`].
     pub fn slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
+        if let Some(slot) = command.slot() {
+            // The largest number is not a slot either.
+            return Ok(Some(u32::try_from(slot).unwrap_or(u32::MAX)));
+        }
         let key = self.commands.key(command, same_tag);
         key.map(|key| self.slot_by_key(&key)).transpose()
     }
@@ -515,6 +856,10 @@ impl<D: Distributor> Strategy for PredisStrategy<D> {
 
     fn slot_by_key(&self, key: &[u8]) -> Result<u32, Exception> {
         Self::slot_by_key(self, key)
+    }
+
+    fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool {
+        same_tag(keys)
     }
 }
 

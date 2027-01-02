@@ -10,11 +10,13 @@
 //!
 //! Upstream: predis/predis src/Connection/ConnectionInterface.php src/Connection/NodeConnectionInterface.php src/Connection/AggregateConnectionInterface.php src/Connection/CompositeConnectionInterface.php src/Connection/Cluster/ClusterInterface.php src/Connection/Replication/ReplicationInterface.php
 
+pub(crate) mod aggregate;
 pub mod cluster;
 mod composite;
 mod factory;
 mod pool;
 pub mod replication;
+mod resource;
 mod stream;
 mod turns;
 
@@ -23,10 +25,15 @@ use std::{fmt, sync};
 
 use php2rs_compatibility_tools::value::{Value, ops};
 
+use self::cluster::RedisCluster;
 pub use self::composite::CompositeStreamConnection;
 pub use self::factory::{Factory, FactoryInterface, Initializer, SharedFactory};
 pub use self::pool::Picker;
 use self::replication::SentinelReplication;
+pub use self::resource::{
+    Handle, SharedStream, SharedStreamFactory, Stream, StreamFactory, StreamFactoryInterface,
+    StreamInterface,
+};
 pub use self::stream::StreamConnection;
 pub use self::turns::Turns;
 use crate::command::Command;
@@ -34,7 +41,8 @@ use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::{Parameters, string_of};
 use crate::protocol::ProtocolProcessor;
 use crate::response::Response;
-pub use crate::socket::Resource;
+#[doc(inline)]
+pub use crate::socket::Resource as SocketResource;
 
 /// A connection shared by the clients made from one another (upstream
 /// objects are shared by handle), and by an aggregate connection and the
@@ -143,18 +151,33 @@ pub trait Connection: Any + fmt::Debug + Send + Sync {
     /// As [`Self::write_request`] and [`Self::read_response`].
     fn execute(&self, command: &Command) -> Result<Response, Exception>;
 
-    /// The replies of `commands`: a node gets them together, an aggregate
-    /// one after the other.
+    /// `write($buffer)`: serialized commands; an aggregate gives each one to
+    /// its node.
     ///
     /// # Errors
     ///
-    /// As [`Self::execute`].
-    fn execute_all(&self, commands: &[Command]) -> Result<Vec<Response>, Exception> {
-        commands
-            .iter()
-            .map(|command| self.execute(command))
-            .collect()
+    /// As [`Self::write_request`].
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception>;
+
+    /// `read()`: the next reply of the server that no command has read yet,
+    /// such as the second one of an `UNSUBSCRIBE` from two channels.
+    ///
+    /// # Errors
+    ///
+    /// A `ConnectionException` when the connection fails, a
+    /// `ProtocolException` for a reply that is not one, or an `Error` for an
+    /// aggregate without this method.
+    fn read(&self) -> Result<Response, Exception> {
+        let class = self.class();
+        Err(Exception::new(
+            ExceptionClass::Error,
+            format!("Call to undefined method {class}::read()"),
+        ))
     }
+
+    /// `getParameters()`: those of a node, or the ones that an aggregate
+    /// takes for its own, if it has any.
+    fn connection_parameters(&self) -> Option<Parameters>;
 
     /// `get_class($this)`: the class of Predis, or the name of the Rust
     /// type.
@@ -179,6 +202,11 @@ pub trait Connection: Any + fmt::Debug + Send + Sync {
 
     /// `$this instanceof ReplicationInterface`.
     fn as_replication(&self) -> Option<&dyn ReplicationConnection> {
+        None
+    }
+
+    /// `$this instanceof RedisCluster`.
+    fn as_redis_cluster(&self) -> Option<&RedisCluster> {
         None
     }
 
@@ -319,6 +347,11 @@ pub trait NodeConnection: Connection {
     /// `getParameters()`.
     fn parameters(&self) -> &Parameters;
 
+    /// `getClientId()`: the id that the server gave to the connection.
+    fn client_id(&self) -> Option<i64> {
+        None
+    }
+
     /// `addConnectCommand($command)`: a command that is sent first on each
     /// new connection.
     fn add_connect_command(&self, command: Command);
@@ -328,14 +361,30 @@ pub trait NodeConnection: Connection {
         Vec::new()
     }
 
-    /// `read()`: the next reply of the server that no command has read yet,
-    /// such as the second one of an `UNSUBSCRIBE` from two channels.
-    ///
-    /// # Errors
-    ///
-    /// A `ConnectionException` when the connection fails, or a
-    /// `ProtocolException` for a reply that is not one.
-    fn read(&self) -> Result<Response, Exception>;
+    /// `addSessionCommand($key, $command)`: a command that is sent again on
+    /// each new connection, until it is removed.
+    fn add_session_command(&self, _key: &str, _command: Command) {}
+
+    /// `removeSessionCommand($key)`.
+    fn remove_session_command(&self, _key: &str) {}
+
+    /// `removeSessionCommandsByPrefix($prefix)`.
+    fn remove_session_commands_by_prefix(&self, _prefix: &str) {}
+
+    /// `getSessionCommands()`: with their keys.
+    fn session_commands(&self) -> Vec<(String, Command)> {
+        Vec::new()
+    }
+
+    /// `hasDataToRead()`: whether a read would not wait.
+    fn has_data_to_read(&self) -> bool {
+        true
+    }
+
+    /// `getPeerName()`: the address of the server.
+    fn peer_name(&self) -> Option<String> {
+        None
+    }
 
     /// `getResource()`: the stream, after `connect()`; `None` for a
     /// connection without one.
@@ -343,7 +392,7 @@ pub trait NodeConnection: Connection {
     /// # Errors
     ///
     /// As [`Connection::connect`].
-    fn resource(&self) -> Result<Option<Resource>, Exception>;
+    fn resource(&self) -> Result<Option<SharedStream>, Exception>;
 
     /// `(string) $connection`: `host:port`, or the path of a Unix socket.
     fn id(&self) -> String {
@@ -400,8 +449,34 @@ pub trait AggregateConnection: Connection {
     fn connection_by_id(&self, id: &str) -> Option<SharedNode>;
 }
 
-/// `Predis\Connection\Cluster\ClusterInterface`.
+/// `Predis\Connection\Cluster\ClusterInterface`. The methods of its
+/// `getClusterStrategy()` are methods of the cluster.
 pub trait ClusterConnection: AggregateConnection {
+    /// `executeCommandOnEachNode($command)`: the reply of each node, of the
+    /// replicas too.
+    ///
+    /// # Errors
+    ///
+    /// What a node throws.
+    fn execute_on_each_node(&self, command: &Command) -> Result<Vec<Response>, Exception>;
+
+    /// `getClusterStrategy()->getSlot($command)`.
+    ///
+    /// # Errors
+    ///
+    /// The `EmptyRingException` of a cluster without nodes.
+    fn command_slot(&self, command: &Command) -> Result<Option<u32>, Exception>;
+
+    /// `getClusterStrategy()->getSlotByKey($key)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::command_slot`].
+    fn key_slot(&self, key: &[u8]) -> Result<u32, Exception>;
+
+    /// `getClusterStrategy()->checkSameSlotForKeys($keys)`.
+    fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool;
+
     /// `getIterator()`: the nodes.
     ///
     /// # Errors
@@ -456,7 +531,7 @@ pub trait ReplicationConnection: AggregateConnection {
 const NO_REPLY: Response = Response::Value(Value::Null);
 
 /// The way that a command goes to a node.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Method {
     WriteRequest,
     ReadResponse,

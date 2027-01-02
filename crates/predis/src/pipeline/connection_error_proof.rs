@@ -12,6 +12,7 @@ use crate::client::ClientInterface;
 use crate::command::Command;
 use crate::connection::{ClusterConnection, NodeConnection, SharedConnection, SharedNode, Turns};
 use crate::exception::{Exception, ExceptionClass};
+use crate::observability;
 use crate::response::Response;
 
 /// A reply as the server gave it, or the exception of its connection.
@@ -91,34 +92,66 @@ impl<'c, C: ClientInterface + ?Sized> ConnectionErrorProof<'c, C> {
     }
 
     /// `flushPipeline($send)`: the queued commands are sent and their
-    /// replies kept, or with `false` dropped. After a failure, the commands
-    /// that were not sent, or whose replies were not read, stay queued.
+    /// replies kept, or with `false` dropped. As upstream, the commands that
+    /// were written to a server that failed stay queued.
     ///
     /// # Errors
     ///
     /// A `NotSupportedException` for a replication, or an exception that is
     /// not one of a connection.
     pub fn flush_pipeline(&mut self, send: bool) -> Result<&mut Self, Exception> {
+        let result = self.flush(send);
+        if result.is_err() {
+            self.queue.clear();
+        }
+        result.map(|()| self)
+    }
+
+    fn flush(&mut self, send: bool) -> Result<(), Exception> {
         if send && !self.queue.is_empty() {
             let connection = SharedConnection::clone(self.client.connection());
-            let responses = if let Some(node) = connection.as_node() {
-                let _turns = Turns::of_pipeline(&connection, &self.queue)?;
-                self.execute_single_node(node)?
-            } else if let Some(cluster) = connection.as_cluster() {
-                let _turns = Turns::of_pipeline(&connection, &self.queue)?;
-                self.execute_cluster(cluster)?
-            } else {
-                let class = connection.class();
-                return Err(Exception::new(
-                    ExceptionClass::NotSupported,
-                    format!("The connection class '{class}' is not supported."),
-                ));
-            };
+            let responses = self.measured(&connection);
+            let responses = responses.inspect_err(|_| {
+                if connection.is_connected() {
+                    connection.disconnect();
+                }
+            })?;
             self.responses.extend(responses);
         } else {
             self.queue.clear();
         }
-        Ok(self)
+        Ok(())
+    }
+
+    /// Executes the pipeline, in the metrics if they have it.
+    fn measured(&mut self, connection: &SharedConnection) -> Result<Vec<Reply>, Exception> {
+        observability::as_client(self.client.options(), |collector| match collector {
+            Some(collector) if collector.tracks_operation("PIPELINE") => collector
+                .measure_operation(
+                    "PIPELINE",
+                    connection,
+                    None,
+                    || self.execute_pipeline(connection),
+                    |_| None,
+                ),
+            _ => self.execute_pipeline(connection),
+        })
+    }
+
+    /// `executePipeline($connection, $commands)`.
+    fn execute_pipeline(&mut self, connection: &SharedConnection) -> Result<Vec<Reply>, Exception> {
+        let _turns = Turns::of_pipeline(connection, &self.queue)?;
+        if let Some(node) = connection.as_node() {
+            return self.execute_single_node(node);
+        }
+        if let Some(cluster) = connection.as_cluster() {
+            return self.execute_cluster(cluster);
+        }
+        let class = connection.class();
+        Err(Exception::new(
+            ExceptionClass::NotSupported,
+            format!("The connection class '{class}' is not supported."),
+        ))
     }
 
     /// `execute()`: the queued commands are sent; the replies of all that
@@ -151,21 +184,20 @@ impl<'c, C: ClientInterface + ?Sized> ConnectionErrorProof<'c, C> {
         self.running = true;
         let result = block(self).and_then(|()| self.flush_pipeline(true).map(|_| ()));
         self.running = false;
+        if result.is_err() {
+            self.queue.clear();
+        }
         result?;
         Ok(self.responses.clone())
     }
 
     /// `executeSingleNode($connection, $commands)`.
-    ///
-    /// Upstream gives fewer exceptions than there are commands without a
-    /// reply, or a `ValueError`; here each such command has one.
     fn execute_single_node(&mut self, node: &dyn NodeConnection) -> Result<Vec<Reply>, Exception> {
         let size = self.queue.len();
-        for command in &self.queue {
-            if let Err(exception) = node.write_request(command) {
-                let exception = caught(exception)?;
-                return Ok(iter::repeat_n(Err(exception), size).collect());
-            }
+        let buffer = self.queue.iter().flat_map(Command::serialize_command);
+        if let Err(exception) = node.write(&buffer.collect::<Vec<u8>>()) {
+            let exception = caught(exception)?;
+            return Ok(iter::repeat_n(Err(exception), size).collect());
         }
         let mut responses = Vec::new();
         while let Some(command) = self.queue.pop_front() {
@@ -182,6 +214,7 @@ impl<'c, C: ClientInterface + ?Sized> ConnectionErrorProof<'c, C> {
 
     /// `executeCluster($connection, $commands)`: a node that failed is not
     /// used again, and its exception is the reply of each of its commands.
+    /// The exception of a command that cannot be written is thrown.
     fn execute_cluster(
         &mut self,
         cluster: &dyn ClusterConnection,
@@ -189,12 +222,7 @@ impl<'c, C: ClientInterface + ?Sized> ConnectionErrorProof<'c, C> {
         let mut failed = Vec::<(SharedNode, Exception)>::new();
         for command in &self.queue {
             let node = cluster.connection_by_command(command)?;
-            if failure_of(&failed, &node).is_some() {
-                continue;
-            }
-            if let Err(exception) = node.write_request(command) {
-                failed.push((node, caught(exception)?));
-            }
+            node.write(&command.serialize_command())?;
         }
         let mut responses = Vec::new();
         while let Some(command) = self.queue.pop_front() {

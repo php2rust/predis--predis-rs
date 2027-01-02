@@ -1,5 +1,5 @@
 //! An unofficial Rust port of [predis/predis](https://github.com/predis/predis)
-//! 2.4.1: the PHP client of Redis, with clusters, replication, pipelines,
+//! 3.9.0: the PHP client of Redis, with clusters, replication, pipelines,
 //! transactions and PUB/SUB.
 //!
 //! ```no_run
@@ -35,17 +35,20 @@ pub mod cluster;
 pub mod collection;
 pub mod command;
 pub mod connection;
+pub mod consumer;
 pub mod exception;
+pub mod himport;
 pub mod monitor;
+pub mod observability;
 pub mod options;
 pub mod parameters;
 mod php;
 pub mod pipeline;
 pub mod processor;
 pub mod protocol;
-pub mod pub_sub;
 pub mod replication;
 pub mod response;
+pub mod retry;
 pub mod session;
 mod socket;
 pub mod transaction;
@@ -60,4 +63,4 @@ pub use processor::KeyPrefixProcessor;
 pub use response::{Error, Response, Status};
 
 /// `Client::VERSION`.
-pub const VERSION: &str = "2.4.1";
+pub const VERSION: &str = "3.9.0";

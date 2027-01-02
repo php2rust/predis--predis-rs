@@ -1,19 +1,48 @@
-//! Port of tests/Predis/PubSub/DispatcherLoopTest.php. Upstream skips both
+//! Port of tests/Predis/Consumer/PubSub/DispatcherLoopTest.php. Upstream skips both
 //! tests on CI only (`markTestSkippedOnCIEnvironment`); they run here
 //! against the test server.
 //!
-//! Upstream: predis/predis tests/Predis/PubSub/DispatcherLoopTest.php
+//! Upstream: predis/predis tests/Predis/Consumer/PubSub/DispatcherLoopTest.php
 
 use std::cell::RefCell;
 use std::ptr;
 
 use php2rs_compatibility_tools::value::Value;
-use php2rs_predis_predis::Client;
-use php2rs_predis_predis::pub_sub::{Consumer, DispatcherLoop};
+use php2rs_predis_predis::consumer::pub_sub::{Consumer, DispatcherLoop};
+use php2rs_predis_predis::{Client, Options, Response};
 
-use crate::support::{another_client, client_with, reply, vals};
+use crate::fake_connection::{FakeAggregate, FakeNode, Kind, Slots};
+use crate::support::{another_client, client_with, list, reply, vals};
 
 const PARAMETERS: [(&str, Value); 1] = [("read_write_timeout", Value::Int(2))];
+
+#[test]
+fn testDispatchesShardedMessageToChannelCallback() {
+    let node = FakeNode::new();
+    let replies = [
+        vals!["ssubscribe", "channel:foo", 1],
+        vals!["smessage", "channel:foo", "hello"],
+        vals!["sunsubscribe", "channel:foo", 0],
+    ];
+    node.on_read_replies(replies.map(|reply| Response::Value(list(reply))).to_vec());
+    let cluster = FakeAggregate::holding(Kind::Cluster, &node, Slots::unknown());
+    let client = Client::from_connection(cluster.connection(), Options::default());
+    let messages = RefCell::new(Vec::new());
+    let mut dispatcher = DispatcherLoop::new(Consumer::new(&client, None).unwrap());
+    dispatcher
+        .attach_callback(
+            "channel:foo",
+            Box::new(|payload, _| {
+                messages.borrow_mut().push(payload);
+                Ok(())
+            }),
+        )
+        .unwrap();
+    dispatcher.run().unwrap();
+    drop(dispatcher);
+    assert_eq!(vals!["hello"], messages.into_inner());
+    assert_eq!(3, node.count("read"));
+}
 
 #[test]
 fn testDispatcherLoopAgainstRedisServer() {

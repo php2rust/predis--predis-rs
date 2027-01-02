@@ -9,6 +9,7 @@ use std::any::Any;
 use std::sync::Mutex;
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::cluster::PredisStrategy;
 use php2rs_predis_predis::command::factory::{Factory, RedisFactory};
 use php2rs_predis_predis::command::{Command, Definition};
 use php2rs_predis_predis::connection::cluster::PredisCluster;
@@ -202,7 +203,10 @@ fn testConstructorWithConnectionArgument() {
 
 #[test]
 fn testConstructorWithClusterArgument() {
-    let cluster = Shared::new(PredisCluster::default());
+    let cluster = Shared::new(PredisCluster::new(
+        Parameters::default(),
+        PredisStrategy::default(),
+    ));
     let factory = Options::default().connections().unwrap().clone();
     cluster.add(
         factory
@@ -458,6 +462,23 @@ fn testExecuteCommandReturnsParsedResponses() {
         client.execute_command(&hgetall).unwrap()
     );
     assert_eq!(vec!["PING", "HGETALL"], node.commands("executeCommand"));
+}
+
+#[test]
+fn testExecuteCommandReturnsResp3ParsedResponses() {
+    let node = FakeNode::with_parameters(Parameters::new(&assoc(&[("protocol", 3.into())])));
+    node.on_execute_replies(vec![
+        Response::Status(Status::new("PONG")),
+        Response::Value(list(Vec::new())),
+    ]);
+    let client = client_of(&node, &[]);
+    let execute = |id: &str| {
+        let command = RedisFactory::new().create(id, Vec::new()).unwrap();
+        client.execute_command(&command).unwrap().to_value()
+    };
+    assert_eq!(Value::from("PONG"), execute("ping"));
+    assert_eq!(list(Vec::new()), execute("get"));
+    assert_eq!(2, node.count("executeCommand"));
 }
 
 const WRONG_KIND: &str = "ERR Operation against a key holding the wrong kind of value";
@@ -918,7 +939,10 @@ fn testGetIteratorWithTraversableConnections() {
         mock_connection("tcp://127.0.0.1:6382"),
         mock_connection("tcp://127.0.0.1:6383"),
     ];
-    let aggregate = Shared::new(PredisCluster::default());
+    let aggregate = Shared::new(PredisCluster::new(
+        Parameters::default(),
+        PredisStrategy::default(),
+    ));
     for node in &nodes {
         aggregate.add(node.clone());
     }
@@ -970,17 +994,8 @@ fn client_list_field(client: &Client, field: &str) -> Value {
 }
 
 #[test]
-fn testDoNoSetClientInfoOnConnection() {
+fn testSetClientInfoOnConnection() {
     let Some((_lock, client)) = client_with(&[], &[]) else {
-        return;
-    };
-    assert!(!client_list_field(&client, "lib-name").is_truthy());
-    assert!(!client_list_field(&client, "lib-ver").is_truthy());
-}
-
-#[test]
-fn testSetClientInfoOnConnectionWhenEnabled() {
-    let Some((_lock, client)) = client_with(&[("client_info", Value::Bool(true))], &[]) else {
         return;
     };
     assert_eq!(
