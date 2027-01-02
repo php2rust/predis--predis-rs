@@ -136,12 +136,7 @@ impl<'a, C: ClientInterface + ?Sized> Himport<'a, C> {
     ///
     /// An `InvalidArgumentException` without values, a
     /// `FieldsetNotPreparedException`, or what the command throws.
-    pub fn set(
-        &self,
-        key: &str,
-        fieldset: &str,
-        values: &PhpArray,
-    ) -> Result<Response, Exception> {
+    pub fn set(&self, key: &str, fieldset: &str, values: &PhpArray) -> Result<Response, Exception> {
         if values.is_empty() {
             return Err(Exception::new(
                 ExceptionClass::InvalidArgument,
@@ -155,7 +150,9 @@ impl<'a, C: ClientInterface + ?Sized> Himport<'a, C> {
             Value::Array(values.clone()),
         ])?;
         let parameters = self.client.connection().connection_parameters();
-        let retry = parameters.as_ref().and_then(|parameters| parameters.retry());
+        let retry = parameters
+            .as_ref()
+            .and_then(|parameters| parameters.retry());
         let result = match retry {
             None => self.execute_set(&command, fieldset),
             Some(retry) => {
@@ -193,7 +190,11 @@ impl<'a, C: ClientInterface + ?Sized> Himport<'a, C> {
         let key = session_key(fieldset);
         self.discard_with(
             &command,
-            |options| options.himport().map(|options| options.registry().remove(fieldset.as_bytes())),
+            |options| {
+                options
+                    .himport()
+                    .map(|options| options.registry().remove(fieldset.as_bytes()))
+            },
             |node| node.remove_session_command(&key),
         )
     }
@@ -260,7 +261,11 @@ impl<'a, C: ClientInterface + ?Sized> Himport<'a, C> {
 
     /// `reprepare($setCommand, $fieldset)`.
     fn reprepare(&self, set_command: &Command, fieldset: &str) -> Result<(), Exception> {
-        let fields = self.options().himport()?.registry().get(fieldset.as_bytes());
+        let fields = self
+            .options()
+            .himport()?
+            .registry()
+            .get(fieldset.as_bytes());
         let prepare = self.prepare_command(fieldset, &fields.unwrap_or_default())?;
         self.with_node(set_command, |node| {
             if let Response::Error(error) = node.execute(&prepare)? {
@@ -330,7 +335,12 @@ impl<'a, C: ClientInterface + ?Sized> Himport<'a, C> {
 }
 
 /// The error of PHP for an argument that is missing or of another type.
-fn wrong_argument(method: &str, position: usize, expected: &str, given: Option<&Value>) -> Exception {
+fn wrong_argument(
+    method: &str,
+    position: usize,
+    expected: &str,
+    given: Option<&Value>,
+) -> Exception {
     let number = position + 1;
     let class = "Predis\\Command\\Container\\HIMPORT";
     let name = method.to_ascii_lowercase();
@@ -338,7 +348,9 @@ fn wrong_argument(method: &str, position: usize, expected: &str, given: Option<&
         || format!("Too few arguments to function {class}::{name}(), {position} passed"),
         |given| {
             let given = given.value_name();
-            format!("{class}::{name}(): Argument #{number} must be of type {expected}, {given} given")
+            format!(
+                "{class}::{name}(): Argument #{number} must be of type {expected}, {given} given"
+            )
         },
     );
     Exception::new(ExceptionClass::TypeError, message)

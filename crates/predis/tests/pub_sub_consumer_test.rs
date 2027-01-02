@@ -10,8 +10,8 @@ use std::{ptr, thread};
 
 use php2rs_compatibility_tools::value::Value;
 use php2rs_predis_predis::command::factory::SharedFactory;
+use php2rs_predis_predis::consumer::pub_sub::Consumer;
 use php2rs_predis_predis::options::OptionValue;
-use php2rs_predis_predis::pub_sub::Consumer;
 use php2rs_predis_predis::{Client, ExceptionClass, Options, Response};
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
@@ -134,7 +134,8 @@ fn testIsNotValidWhenNotSubscribed() {
     let client = client_of(&node);
     let mut pubsub = Consumer::new(&client, None).unwrap();
     assert!(!pubsub.valid());
-    assert_eq!(None, pubsub.advance());
+    pubsub.advance();
+    assert!(!pubsub.valid());
 }
 
 #[test]

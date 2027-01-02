@@ -11,6 +11,7 @@ use std::sync::Mutex;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_predis_predis::command::factory::{Factory, RedisFactory};
 use php2rs_predis_predis::command::{Command, Definition};
+use php2rs_predis_predis::cluster::PredisStrategy;
 use php2rs_predis_predis::connection::cluster::PredisCluster;
 use php2rs_predis_predis::connection::replication::MasterSlaveReplication;
 use php2rs_predis_predis::connection::{
@@ -202,7 +203,10 @@ fn testConstructorWithConnectionArgument() {
 
 #[test]
 fn testConstructorWithClusterArgument() {
-    let cluster = Shared::new(PredisCluster::default());
+    let cluster = Shared::new(PredisCluster::new(
+        Parameters::default(),
+        PredisStrategy::default(),
+    ));
     let factory = Options::default().connections().unwrap().clone();
     cluster.add(
         factory
@@ -918,7 +922,10 @@ fn testGetIteratorWithTraversableConnections() {
         mock_connection("tcp://127.0.0.1:6382"),
         mock_connection("tcp://127.0.0.1:6383"),
     ];
-    let aggregate = Shared::new(PredisCluster::default());
+    let aggregate = Shared::new(PredisCluster::new(
+        Parameters::default(),
+        PredisStrategy::default(),
+    ));
     for node in &nodes {
         aggregate.add(node.clone());
     }

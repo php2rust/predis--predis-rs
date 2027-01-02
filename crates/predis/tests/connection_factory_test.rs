@@ -210,7 +210,7 @@ fn adds_the_connect_commands(#[case] given: &[(&str, &str)], #[case] expected: &
         .iter()
         .map(|(name, value)| (*name, Value::from(*value)));
     let connection = mock(parameters(&given.collect::<Vec<_>>()));
-    Factory::prepare_connection(&*connection);
+    Factory::new().prepare_connection(&*connection);
     let expected = expected
         .iter()
         .map(|call| format!("addConnectCommand {call}"));
@@ -223,7 +223,7 @@ fn testCreateConnectionWithEmptyParametersDoesNotAddInitializationCommands(
     #[values(Value::from(""), Value::Null)] value: Value,
 ) {
     let connection = mock(parameters(&[(parameter, value)]));
-    Factory::prepare_connection(&*connection);
+    Factory::new().prepare_connection(&*connection);
     assert_eq!(Vec::<String>::new(), connection.calls());
 }
 

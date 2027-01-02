@@ -5,14 +5,13 @@
 
 mod himport;
 
+pub use himport::Himport;
 use php2rs_compatibility_tools::value::Value;
 
 use super::modules;
 use crate::client::ClientInterface;
 use crate::exception::{Exception, ExceptionClass};
 use crate::response::Response;
-
-pub use himport::Himport;
 
 /// The container classes, below `Predis\Command\Container`: the name that
 /// the factory has for each, the class and `getContainerCommandId()`.

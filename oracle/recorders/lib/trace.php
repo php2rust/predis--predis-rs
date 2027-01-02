@@ -13,6 +13,7 @@ namespace Recorder {
     use Predis\Connection\ParametersInterface;
     use Predis\Response\ErrorInterface;
     use Predis\Response\Status;
+    use Predis\Retry\Retry;
 
     final class Trace
     {
@@ -38,7 +39,7 @@ namespace Recorder {
         public static function nodes(): array
         {
             return array_map(
-                static fn ($node) => self::value($node->getParameters()?->toArray()),
+                static fn ($node) => $node->getParameters() === null ? null : self::parameters($node->getParameters()),
                 self::$nodes
             );
         }
@@ -134,6 +135,32 @@ namespace Recorder {
             return $runs;
         }
 
+        /** The parameters, without the `retry` that was not given. */
+        private static function parameters(ParametersInterface $parameters): array
+        {
+            $all = $parameters->toArray();
+            if ($parameters->isDisabledRetry()) {
+                unset($all['retry']);
+            }
+
+            return self::value($all);
+        }
+
+        private static function retry(Retry $retry): array
+        {
+            $strategy = new \ReflectionObject($retry->getStrategy());
+            $arguments = array_map(
+                static fn ($property) => $property->getValue($retry->getStrategy()),
+                $strategy->getProperties()
+            );
+
+            return [
+                'retry' => $retry->getRetries(),
+                'strategy' => $strategy->getShortName(),
+                'arguments' => $arguments,
+            ];
+        }
+
         private static function value(mixed $value): mixed
         {
             if ($value instanceof \Iterator) {
@@ -166,7 +193,8 @@ namespace Recorder {
                     'command' => $value->getId(),
                     'arguments' => encode($value->getArguments()),
                 ] + ($value instanceof RawCommand ? ['raw' => true] : []),
-                $value instanceof ParametersInterface => ['parameters' => self::value($value->toArray())],
+                $value instanceof ParametersInterface => ['parameters' => self::parameters($value)],
+                $value instanceof Retry => self::retry($value),
                 $value instanceof FactoryInterface => ['factory' => true],
                 $value instanceof \Closure => ['closure' => true],
                 $value instanceof ErrorInterface => ['error' => $value->getMessage()],
@@ -225,6 +253,9 @@ namespace Recorder {
                 return parent::getRandomConnection();
             }
             $connection = $this->mocked('getRandomConnection', []);
+            if ($connection === null && $this->pool === []) {
+                return null;
+            }
             $index = array_search($connection, array_values($this->pool), true);
             if ($index === false) {
                 throw new \LogicException('the chosen connection is not in the pool');

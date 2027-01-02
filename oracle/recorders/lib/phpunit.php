@@ -109,9 +109,15 @@ namespace PHPUnit\Framework {
             $this->expected['pattern'] = $pattern;
         }
 
+        /** A value in a message; an object can have itself in it. */
+        private static function text(mixed $value): string
+        {
+            return is_object($value) ? get_class($value) : var_export($value, true);
+        }
+
         public static function assertSame($expected, $actual, string $message = ''): void
         {
-            self::check($expected === $actual, $message . var_export($expected, true) . ' !== ' . var_export($actual, true));
+            self::check($expected === $actual, $message . self::text($expected) . ' !== ' . self::text($actual));
         }
 
         public static function assertEquals($expected, $actual, string $message = ''): void
@@ -169,6 +175,11 @@ namespace PHPUnit\Framework {
             foreach ($haystack as $value) {
                 self::assertInstanceOf($class, $value, $message);
             }
+        }
+
+        public static function assertStringStartsWith(string $prefix, $actual, string $message = ''): void
+        {
+            self::check(str_starts_with($actual, $prefix), $message . var_export($actual, true) . " does not start with $prefix");
         }
 
         public static function assertNotEmpty($actual, string $message = ''): void

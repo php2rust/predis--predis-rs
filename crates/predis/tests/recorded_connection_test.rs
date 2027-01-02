@@ -22,7 +22,8 @@ use php2rs_predis_predis::replication::{ReadOnly, ReplicationStrategy};
 use php2rs_predis_predis::{Exception, Response};
 
 use crate::mock_connection::{
-    MockFactory, Shared, SharedScript, described, index, json, next, nodes, plain,
+    MockFactory, Shared, SharedScript, describe_parameters, described, index, is_identical, json,
+    next, nodes, plain,
 };
 use crate::recording::{array, decoded, ledger_names, member, recording, replay_all, text};
 
@@ -51,6 +52,9 @@ impl Arguments<'_> {
 
     fn command(&self) -> Command {
         let given = array(self.values[0]);
+        if member(given, "command").unwrap().is_null() {
+            return Command::raw("", Vec::new());
+        }
         let arguments = decoded(member(given, "arguments").unwrap());
         let arguments = array(&arguments).values().cloned().collect();
         let id = text(given, "command");
@@ -71,6 +75,13 @@ impl Arguments<'_> {
 
     fn is_true(&self, at: usize) -> bool {
         self.values[at].is_truthy()
+    }
+
+    /// The `ParametersInterface` of an argument.
+    fn parameters(&self, at: usize) -> Parameters {
+        let parameters = plain(self.values[at]);
+        let parameters = member(array(&parameters), "parameters").unwrap().clone();
+        Parameters::new(array(&parameters))
     }
 
     fn factory(&self) -> SharedFactory {
@@ -165,9 +176,13 @@ fn sentinel_replication(arguments: &Arguments<'_>) -> SentinelReplication {
 impl Aggregate {
     fn new(test: &str, arguments: &Arguments<'_>) -> Self {
         match test {
-            "PredisClusterTest" => Self::Predis(PredisCluster::default()),
+            "PredisClusterTest" => {
+                let strategy = cluster::PredisStrategy::default();
+                Self::Predis(PredisCluster::new(arguments.parameters(0), strategy))
+            }
             "RedisClusterTest" => {
-                let mut cluster = RedisCluster::new(arguments.factory(), None);
+                let mut cluster =
+                    RedisCluster::new(arguments.factory(), arguments.parameters(1), None, None);
                 cluster.set_picker(arguments.picker());
                 Self::Redis(cluster)
             }
@@ -196,6 +211,18 @@ impl Aggregate {
         match method {
             "connect" => aggregate.connect()?,
             "disconnect" => aggregate.disconnect(),
+            "write" => aggregate.write(arguments.values[0].as_string().unwrap().as_bytes())?,
+            "read" => return aggregate.read().map(describe_reply),
+            "getParameters" => {
+                let parameters = aggregate.connection_parameters();
+                return Ok(parameters.as_ref().map_or(Value::Null, describe_parameters));
+            }
+            "executeCommandOnEachNode" => {
+                let cluster = aggregate.as_cluster().unwrap();
+                let replies = cluster.execute_on_each_node(&arguments.command())?;
+                let replies = replies.into_iter().map(describe_reply);
+                return Ok(Value::Array(PhpArray::list(replies)));
+            }
             "writeRequest" => aggregate.write_request(&arguments.command())?,
             "add" => aggregate.add(arguments.node(0)),
             "isConnected" => return Ok(aggregate.is_connected().into()),
@@ -295,6 +322,13 @@ fn redis_cluster(
         "setRetryInterval" => {
             cluster.set_retry_interval(u64::try_from(arguments.int(0)).unwrap());
         }
+        "executeCommandOnSlotOwner" => {
+            let reply = cluster.execute_on_slot_owner(&arguments.command())?;
+            return Ok(describe_reply(reply));
+        }
+        "applyMovedResponse" => cluster.apply_moved_response(&arguments.string(0))?,
+        "applyReadOnlyResponse" => cluster.apply_read_only_response(&*arguments.node(0))?,
+        "applyNodeFailure" => cluster.apply_node_failure(&*arguments.node(0))?,
         "askSlotMap" => cluster.ask_slot_map(None)?,
         "buildSlotMap" => cluster.build_slot_map()?,
         _ => no_method(method),
@@ -349,6 +383,7 @@ fn sentinel(
     arguments: &Arguments<'_>,
 ) -> Result<Value, Exception> {
     match method {
+        "setRetryLimit" => replication.set_retry_limit(arguments.int(0)),
         "setRetryWait" => replication.set_retry_wait(ops::to_float(arguments.values[0])),
         "updateSentinels" => replication.update_sentinels()?,
         "querySentinel" => replication.query_sentinel()?,
@@ -363,9 +398,7 @@ fn sentinel(
             let sentinels = replication.sentinels().into_iter();
             let sentinels = sentinels.map(|sentinel| match sentinel {
                 Node::Description(value) => value,
-                Node::Parameters(parameters) => {
-                    described("parameters", Value::Array(parameters.to_array().clone()))
-                }
+                Node::Parameters(parameters) => describe_parameters(&parameters),
                 Node::Connection(connection) => arguments.describe(&connection),
             });
             return Ok(Value::Array(PhpArray::list(sentinels)));
@@ -412,7 +445,7 @@ fn is_outcome(
     let is_same = match (actual, member(call, "throws").map(array)) {
         (Ok(actual), None) => {
             let expected = member(call, "returns").unwrap();
-            plain(expected).identical(actual)
+            is_identical(&plain(expected), actual)
         }
         (Err(e), Some(thrown)) => {
             let nodes = script.lock().unwrap().nodes.clone();
@@ -512,7 +545,8 @@ fn factory() -> SharedFactory {
 /// `PredisClusterTest`.
 #[test]
 fn testExposesCommandHashStrategy() {
-    let cluster = PredisCluster::default();
+    let strategy = cluster::PredisStrategy::default();
+    let cluster = PredisCluster::new(Parameters::default(), strategy);
     let strategy = cluster.strategy();
     let is_hash_strategy = {
         let strategy: &dyn Any = &*strategy;
@@ -526,13 +560,18 @@ fn testExposesCommandHashStrategy() {
 #[test]
 fn testAcceptsCustomConnectionFactory() {
     let factory = factory();
-    let cluster = RedisCluster::new(SharedFactory::clone(&factory), None);
+    let cluster = RedisCluster::new(
+        SharedFactory::clone(&factory),
+        Parameters::default(),
+        None,
+        None,
+    );
     assert!(SharedFactory::ptr_eq(&factory, cluster.factory()));
 }
 
 #[test]
 fn testUsesRedisClusterStrategyByDefault() {
-    let cluster = RedisCluster::new(factory(), None);
+    let cluster = RedisCluster::new(factory(), Parameters::default(), None, None);
     let strategy: &dyn Any = cluster.strategy();
     assert!(strategy.is::<RedisStrategy>());
 }
@@ -548,11 +587,20 @@ impl cluster::Strategy for OneSlot {
     fn slot_by_key(&self, _key: &[u8]) -> Result<u32, Exception> {
         Ok(1)
     }
+
+    fn has_same_slot(&self, _keys: &[Vec<u8>]) -> bool {
+        true
+    }
 }
 
 #[test]
 fn testAcceptsCustomClusterStrategy() {
-    let cluster = RedisCluster::new(factory(), Some(Box::new(OneSlot)));
+    let cluster = RedisCluster::new(
+        factory(),
+        Parameters::default(),
+        Some(Box::new(OneSlot)),
+        None,
+    );
     let strategy: &dyn Any = cluster.strategy();
     assert!(strategy.is::<OneSlot>());
 }
@@ -590,7 +638,7 @@ fn testMethodGetReplicationStrategyReturnsInstance() {
 /// The time of `setRetryInterval()` is in milliseconds, and doubles.
 #[test]
 fn waits_longer_before_each_retry() {
-    let cluster = RedisCluster::new(factory(), None);
+    let cluster = RedisCluster::new(factory(), Parameters::default(), None, None);
     cluster.set_retry_interval(20);
     cluster.set_retry_limit(2);
     let start = Instant::now();

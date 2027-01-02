@@ -142,6 +142,12 @@ trait Mock
         return Mocks::$expectations[] = $this->expectations[] = new Expectation($times);
     }
 
+    /** As expects() with any(). */
+    public function method(string $name): Expectation
+    {
+        return $this->expects(new Times(0, PHP_INT_MAX))->method($name);
+    }
+
     /** The result of a mocked method; null without an expectation for it. */
     private function mocked(string $method, array $arguments): mixed
     {

@@ -36,6 +36,8 @@ pub use self::resource::{
 };
 pub use self::stream::StreamConnection;
 pub use self::turns::Turns;
+#[doc(inline)]
+pub use crate::socket::Resource as SocketResource;
 use crate::command::Command;
 use crate::exception::{Exception, ExceptionClass};
 use crate::parameters::{Parameters, string_of};

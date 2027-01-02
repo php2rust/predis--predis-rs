@@ -23,6 +23,7 @@
 //   {"factory": true, "call": "create", ...}: a node that it made
 //   {"pick": index, "of": count}: a random choice
 // Values are written as command_tests.php writes them, and besides
+// {"retry": count, "strategy": class, "arguments": [...]},
 // {"node": number}, {"command": id, "arguments": [...], "raw": true},
 // {"parameters": {...}}, {"error": message}, {"status": payload},
 // {"runs": [[first key, last key, value], ...]} (a large array), and
@@ -34,13 +35,16 @@ declare(strict_types=1);
 namespace Recorder;
 
 /**
- * PHP's serialize() of a connection has no counterpart in Rust; the others
- * only look at the objects that the aggregate was made with, and have Rust
- * tests of their own.
+ * PHP's serialize() of a connection has no counterpart in Rust, and Relay is
+ * an extension of PHP; testRetryCommandFailureOnCustomRetryConfiguration()
+ * uses a stream and has a Rust test of its own, as have the others, which
+ * only look at the objects that the aggregate was made with.
  */
 const NOT_RECORDED = [
     'testCanBeSerialized',
     'testMethodSerializeCanSerializeWholeObject',
+    'testCreatesRelayConnectionsCluster',
+    'testRetryCommandFailureOnCustomRetryConfiguration',
     'testAcceptsCustomConnectionFactory',
     'testUsesRedisClusterStrategyByDefault',
     'testAcceptsCustomClusterStrategy',

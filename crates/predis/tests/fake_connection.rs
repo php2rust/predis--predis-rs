@@ -14,7 +14,7 @@ use php2rs_compatibility_tools::value::Value;
 use php2rs_predis_predis::command::Command;
 use php2rs_predis_predis::connection::{
     AggregateConnection, ClusterConnection, Connection, NodeConnection, ReplicationConnection,
-    Resource, Selection, SharedConnection, SharedNode,
+    Selection, SharedConnection, SharedNode, SharedStream,
 };
 use php2rs_predis_predis::parameters::Parameters;
 use php2rs_predis_predis::{Exception, Response};
@@ -57,6 +57,7 @@ pub struct FakeNode {
     read_response: Mutex<Option<CommandFn>>,
     read: Mutex<Option<ReadFn>>,
     connected: AtomicBool,
+    written: Mutex<Vec<u8>>,
 }
 
 impl fmt::Debug for FakeNode {
@@ -84,6 +85,7 @@ impl FakeNode {
             read_response: Mutex::default(),
             read: Mutex::default(),
             connected: AtomicBool::new(false),
+            written: Mutex::default(),
         })
     }
 
@@ -155,6 +157,11 @@ impl FakeNode {
         self.calls.lock().unwrap().clone()
     }
 
+    /// What `write()` was given.
+    pub fn written(&self) -> String {
+        String::from_utf8_lossy(&self.written.lock().unwrap()).into_owned()
+    }
+
     /// The calls of a method.
     pub fn calls_of(&self, method: &str) -> Vec<Call> {
         self.calls()
@@ -221,6 +228,23 @@ impl Connection for FakeNode {
             .map_or(Ok(Response::Value(Value::Null)), |execute| execute(command))
     }
 
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        self.called("write", None);
+        self.written.lock().unwrap().extend_from_slice(buffer);
+        Ok(())
+    }
+
+    fn read(&self) -> Result<Response, Exception> {
+        self.called("read", None);
+        let mut read = self.read.lock().unwrap();
+        read.as_mut()
+            .map_or(Ok(Response::Value(Value::Null)), |read| read())
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.parameters.clone())
+    }
+
     fn as_node(&self) -> Option<&dyn NodeConnection> {
         Some(self)
     }
@@ -239,14 +263,7 @@ impl NodeConnection for FakeNode {
         self.called("addConnectCommand", Some(&command));
     }
 
-    fn read(&self) -> Result<Response, Exception> {
-        self.called("read", None);
-        let mut read = self.read.lock().unwrap();
-        read.as_mut()
-            .map_or(Ok(Response::Value(Value::Null)), |read| read())
-    }
-
-    fn resource(&self) -> Result<Option<Resource>, Exception> {
+    fn resource(&self) -> Result<Option<SharedStream>, Exception> {
         Ok(None)
     }
 }
@@ -362,6 +379,14 @@ impl Connection for FakeAggregate {
         self.node.execute(command)
     }
 
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        self.node.write(buffer)
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        self.node.connection_parameters()
+    }
+
     fn as_aggregate(&self) -> Option<&dyn AggregateConnection> {
         Some(self)
     }
@@ -410,6 +435,22 @@ impl AggregateConnection for FakeAggregate {
 impl ClusterConnection for FakeAggregate {
     fn nodes(&self) -> Result<Vec<SharedNode>, Exception> {
         Ok(Vec::new())
+    }
+
+    fn execute_on_each_node(&self, command: &Command) -> Result<Vec<Response>, Exception> {
+        self.node.execute(command).map(|response| vec![response])
+    }
+
+    fn command_slot(&self, _command: &Command) -> Result<Option<u32>, Exception> {
+        Ok(None)
+    }
+
+    fn key_slot(&self, _key: &[u8]) -> Result<u32, Exception> {
+        Ok(0)
+    }
+
+    fn has_same_slot(&self, _keys: &[Vec<u8>]) -> bool {
+        false
     }
 }
 

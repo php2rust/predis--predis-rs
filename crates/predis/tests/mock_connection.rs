@@ -10,10 +10,11 @@ use std::sync::{Arc, Mutex, Weak};
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 use php2rs_predis_predis::command::Command;
 use php2rs_predis_predis::connection::{
-    Connection, FactoryInterface, Initializer, NodeConnection, Resource, SharedNode,
+    Connection, FactoryInterface, Initializer, NodeConnection, SharedNode, SharedStream,
 };
 use php2rs_predis_predis::parameters::Parameters;
 use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::retry::{EqualBackoff, ExponentialBackoff, NoBackoff, Retry};
 use php2rs_predis_predis::{Exception, ExceptionClass, Response, Status};
 
 use crate::recording::{array, decoded, member, text};
@@ -117,7 +118,58 @@ pub fn plain(value: &Value) -> Value {
     if let Some(parameters) = member(json, "parameters") {
         return described("parameters", plain(parameters));
     }
+    if member(json, "retry").is_some() {
+        return Value::new_object(retry(json));
+    }
     value.clone()
+}
+
+/// A recorded `Retry` object.
+fn retry(json: &PhpArray) -> Retry {
+    let retries = ops::to_int(member(json, "retry").unwrap());
+    let arguments: Vec<_> = array(member(json, "arguments").unwrap()).values().collect();
+    match &*text(json, "strategy") {
+        "NoBackoff" => Retry::new(NoBackoff, retries),
+        "EqualBackoff" => Retry::new(EqualBackoff::new(ops::to_int(arguments[0])), retries),
+        "ExponentialBackoff" => {
+            let (base, cap) = (ops::to_int(arguments[0]), ops::to_int(arguments[1]));
+            let strategy = ExponentialBackoff::new(base, cap, arguments[2].is_truthy());
+            Retry::new(strategy, retries)
+        }
+        other => panic!("no strategy {other}"),
+    }
+}
+
+/// `$a === $b`, where two `Retry` objects are the same when they do the
+/// same.
+pub fn is_identical(a: &Value, b: &Value) -> bool {
+    if let (Value::Array(a), Value::Array(b)) = (a, b) {
+        let mut pairs = a.iter().zip(b.iter());
+        return a.len() == b.len()
+            && pairs.all(|((key, a), (other, b))| key == other && is_identical(a, b));
+    }
+    let retry = |value: &Value| {
+        let retry = value.as_object()?.downcast_ref::<Retry>()?;
+        let strategy = retry.strategy();
+        Some((
+            retry.retries(),
+            [0, 1, 5].map(|count| strategy.compute(count)),
+        ))
+    };
+    match (retry(a), retry(b)) {
+        (Some(a), Some(b)) => a == b,
+        _ => a.identical(b),
+    }
+}
+
+/// Parameters as the recorder writes them: a `retry` that was not given is
+/// left out.
+pub fn describe_parameters(parameters: &Parameters) -> Value {
+    let mut all = parameters.to_array().clone();
+    if parameters.is_retry_disabled() {
+        all.remove(&Key::from("retry"));
+    }
+    described("parameters", Value::Array(all))
 }
 
 /// The outcome of an event.
@@ -128,6 +180,8 @@ fn outcome(script: &SharedScript, event: &PhpArray) -> Result<Value, Exception> 
     let name = text(thrown, "class");
     let mut classes = [
         ExceptionClass::Connection,
+        ExceptionClass::StreamInit,
+        ExceptionClass::Runtime,
         ExceptionClass::Server,
         ExceptionClass::Client,
     ]
@@ -182,18 +236,40 @@ pub fn nodes(
 
 impl MockNode {
     fn called(&self, method: &str, command: Option<&Command>) -> Result<Value, Exception> {
-        let actual = format!("{method}({command:?}) on node {}", self.index);
+        self.called_with(method, command, None)
+    }
+
+    fn called_with(
+        &self,
+        method: &str,
+        command: Option<&Command>,
+        buffer: Option<&[u8]>,
+    ) -> Result<Value, Exception> {
+        let text_of_buffer = buffer.map(String::from_utf8_lossy);
+        let actual = format!(
+            "{method}({command:?}{text_of_buffer:?}) on node {}",
+            self.index
+        );
         let event = next(&self.script, actual, |event| {
             let with = array(member(event, "with").unwrap());
             let is_same_command = match (with.first(), command) {
-                (None, None) => true,
+                (None, None) => buffer.is_none(),
+                (Some((_, expected)), None) => {
+                    let expected = expected.as_string();
+                    expected.is_some_and(|expected| Some(expected.as_bytes()) == buffer)
+                }
                 (Some((_, expected)), Some(command)) => {
                     let expected = array(expected);
-                    let arguments = decoded(member(expected, "arguments").unwrap());
-                    text(expected, "command") == command.id()
-                        && arguments.identical(&Value::Array(command.arguments().clone()))
+                    if member(expected, "command").unwrap().is_null() {
+                        // A mock object of CommandInterface.
+                        command.id().is_empty()
+                    } else {
+                        let arguments = decoded(member(expected, "arguments").unwrap());
+                        text(expected, "command") == command.id()
+                            && arguments.identical(&Value::Array(command.arguments().clone()))
+                    }
                 }
-                _ => false,
+                (None, Some(_)) => false,
             };
             index(event, "node") == Some(self.index)
                 && text(event, "call") == method
@@ -232,6 +308,18 @@ impl Connection for MockNode {
         Ok(reply(&value))
     }
 
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        self.called_with("write", None, Some(buffer)).map(|_| ())
+    }
+
+    fn read(&self) -> Result<Response, Exception> {
+        self.called("read", None).map(|value| reply(&value))
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.parameters.clone())
+    }
+
     fn as_node(&self) -> Option<&dyn NodeConnection> {
         Some(self)
     }
@@ -250,11 +338,12 @@ impl NodeConnection for MockNode {
         unreachable!("only a factory adds connect commands")
     }
 
-    fn read(&self) -> Result<Response, Exception> {
-        unreachable!("an aggregate does not read from its nodes")
+    fn has_data_to_read(&self) -> bool {
+        let has_data = self.called("hasDataToRead", None);
+        has_data.is_ok_and(|value| value.is_truthy())
     }
 
-    fn resource(&self) -> Result<Option<Resource>, Exception> {
+    fn resource(&self) -> Result<Option<SharedStream>, Exception> {
         Ok(None)
     }
 }
@@ -267,7 +356,7 @@ impl MockFactory {
     fn made(&self, with: &Value) -> Result<SharedNode, Exception> {
         let event = next(&self.0, format!("create({with:?})"), |event| {
             let (_, expected) = array(member(event, "with").unwrap()).first().unwrap();
-            member(event, "factory").is_some() && plain(expected).identical(with)
+            member(event, "factory").is_some() && is_identical(&plain(expected), with)
         })?;
         let node = outcome(&self.0, &event)?;
         let node = index(array(&node), "node").unwrap();
@@ -289,7 +378,6 @@ impl FactoryInterface for MockFactory {
     }
 
     fn create_with(&self, parameters: Parameters) -> Result<SharedNode, Exception> {
-        let parameters = Value::Array(parameters.to_array().clone());
-        self.made(&described("parameters", parameters))
+        self.made(&describe_parameters(&parameters))
     }
 }
