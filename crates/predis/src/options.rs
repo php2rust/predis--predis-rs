@@ -143,6 +143,13 @@ struct Entry {
     value: OnceLock<OptionValue>,
 }
 
+/// The options of a client and its clones.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the clones of a client have one options object, as in PHP"
+)]
+pub type SharedOptions = sync::Arc<Options>;
+
 /// `Predis\Configuration\Options`. A clone has the objects that were made
 /// already, and makes the others itself.
 #[derive(Debug, Clone)]

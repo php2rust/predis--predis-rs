@@ -112,9 +112,9 @@ fn testClientReceivesCorrectRepliesAfterParserFailure(
 
     assert!(!client.is_connected());
     let fields = keyed(vec![(Key::from("field"), "value".into())]);
-    assert_eq!(fields, reply(client.call("hgetall", vec![hash.clone()])));
+    assert_eq!(fields, reply(client.call("hgetall", vec![hash])));
     let options = keyed(vec![(Key::from("withscores"), true.into())]);
-    let range = vec![sorted.clone(), 0_i64.into(), (-1_i64).into(), options];
+    let range = vec![sorted, 0_i64.into(), (-1_i64).into(), options];
     let members = keyed(vec![(Key::from("member"), "1".into())]);
     assert_eq!(members, reply(client.call("zrange", range)));
     pipeline.call("echo", vals!["next"]).unwrap();

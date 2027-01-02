@@ -221,7 +221,7 @@ impl Retry {
 }
 
 impl PhpObject for Retry {
-    fn class(&self) -> &str {
+    fn class(&self) -> &'static str {
         "Predis\\Retry\\Retry"
     }
 

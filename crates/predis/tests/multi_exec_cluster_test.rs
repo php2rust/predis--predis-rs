@@ -114,7 +114,7 @@ fn testClusterSlotErrorCaughtInsideBlockAbortsExec() {
         Ok(())
     });
     assert_throws(result, ExceptionClass::Server, PREVIOUS_ERRORS);
-    assert!(log.lock().unwrap().commands.is_empty());
+    assert_eq!(log.lock().unwrap().commands, [] as [php2rs_predis_predis::Command; 0]);
 }
 
 #[rstest]
@@ -234,7 +234,7 @@ fn testClusterCheckAndSetNeverLeavesMultiOpenWhenBlockThrows(
     assert_throws(result, class, message);
     let log = log.lock().unwrap();
     assert_eq!(["WATCH", "GET"], ids(&log.cas)[..2]);
-    assert!(log.commands.is_empty());
+    assert_eq!(log.commands, [] as [php2rs_predis_predis::Command; 0]);
 }
 
 #[test]
@@ -485,7 +485,7 @@ fn testClusterDoesNotFollowAskRedirectionOfTheFirstCommand() {
     let result = client.transaction_with(Some(&options), |tx| set(tx, "foo"));
     assert_throws(result, ExceptionClass::Server, &message);
     assert_eq!(["WATCH", "UNWATCH"], *sent(&source_commands));
-    assert!(sent(&target_commands).is_empty());
+    assert_eq!(sent(&target_commands), [] as [std::string::String; 0]);
 }
 
 /// A node whose connection is lost at the command `stage`.

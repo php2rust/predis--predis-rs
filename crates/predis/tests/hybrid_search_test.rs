@@ -12,8 +12,8 @@
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_predis_predis::ExceptionClass;
 use php2rs_predis_predis::argument::hybrid_search::{
-    Combine, HybridSearchQuery, KnnVectorSearchConfig, LinearCombineConfig, RangeVectorSearchConfig,
-    Reducer, RrfCombineConfig, ScorerConfig, SearchConfig, VectorSearch,
+    Combine, HybridSearchQuery, KnnVectorSearchConfig, LinearCombineConfig,
+    RangeVectorSearchConfig, Reducer, RrfCombineConfig, ScorerConfig, SearchConfig, VectorSearch,
 };
 use rstest::rstest;
 
@@ -79,7 +79,9 @@ fn testToArray(#[case] arguments: PhpArray, #[case] expected: &[Value]) {
 }
 
 fn knn() -> KnnVectorSearchConfig {
-    KnnVectorSearchConfig::new().vector("vector", "$vector").k(5)
+    KnnVectorSearchConfig::new()
+        .vector("vector", "$vector")
+        .k(5)
 }
 
 fn range() -> RangeVectorSearchConfig {
@@ -149,7 +151,9 @@ fn assert_query<V: VectorSearch, C: Combine>(
     expected: &[Value],
     query: &HybridSearchQuery<V, C>,
 ) {
-    let start = vals!["SEARCH", "*", "SCORER", "DISMAX", "VSIM", "vector", "$vector"];
+    let start = vals![
+        "SEARCH", "*", "SCORER", "DISMAX", "VSIM", "vector", "$vector"
+    ];
     let expected = [&start, vectors, expected].concat();
     assert_arguments(&expected, &query.to_array().unwrap());
 }
@@ -157,11 +161,7 @@ fn assert_query<V: VectorSearch, C: Combine>(
 #[test]
 fn queries_with_range_vector_search() {
     let query: HybridSearchQuery<_> = query(range().epsilon(0.2));
-    assert_query(
-        &vals!["RANGE", 4, "RADIUS", 5, "EPSILON", 0.2],
-        &[],
-        &query,
-    );
+    assert_query(&vals!["RANGE", 4, "RADIUS", 5, "EPSILON", 0.2], &[], &query);
 }
 
 #[rstest]

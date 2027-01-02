@@ -14,5 +14,12 @@ fn testReturnsStatusResponseAndReadsEventsFromTheConnection() {
     // Servers after 2.4.0 do not show MONITOR itself.
     let command = Command::instance("MONITOR").unwrap();
     let response = redis.connection().execute(&command).unwrap();
-    assert_eq!("OK", response.to_value().to_php_string().unwrap().to_string_lossy());
+    assert_eq!(
+        "OK",
+        response
+            .to_value()
+            .to_php_string()
+            .unwrap()
+            .to_string_lossy()
+    );
 }

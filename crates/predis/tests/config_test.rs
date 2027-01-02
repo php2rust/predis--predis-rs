@@ -3,7 +3,6 @@
 //! Upstream: predis/predis tests/Predis/Command/Redis/CONFIG_Test.php
 
 use php2rs_compatibility_tools::value::Key;
-
 use rstest::rstest;
 
 use crate::support::{redis_8_with, reply, vals};

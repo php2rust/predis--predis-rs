@@ -4,7 +4,6 @@
 
 use php2rs_compatibility_tools::value::{Key, Value};
 use php2rs_predis_predis::Command;
-
 use rstest::rstest;
 
 use crate::support::redis_8_with;

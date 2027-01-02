@@ -20,7 +20,7 @@ use crate::consumer::push::{Consumer as PushConsumer, PreLoopCallback};
 use crate::exception::{Exception, ExceptionClass};
 use crate::monitor::Consumer as MonitorConsumer;
 use crate::observability::{self, MetricsCollector};
-use crate::options::Options;
+use crate::options::{Options, SharedOptions};
 use crate::options::option::Aggregate;
 use crate::pipeline::Pipeline;
 use crate::response::{Error as ErrorResponse, Response};
@@ -107,10 +107,11 @@ impl ClientInterface for Client {
 }
 
 /// `Predis\Client`: sends commands to one server, a cluster or a replication.
-/// It connects with the first command. A clone uses the same connection.
+/// It connects with the first command. A clone uses the same connection
+/// and options.
 #[derive(Debug, Clone)]
 pub struct Client {
-    options: Options,
+    options: SharedOptions,
     connection: SharedConnection,
 }
 
@@ -208,15 +209,15 @@ impl Client {
 
     /// `new Client($connection, $options)`: a client over an existing
     /// connection.
-    pub const fn from_connection(connection: SharedConnection, options: Options) -> Self {
+    pub fn from_connection(connection: SharedConnection, options: impl Into<SharedOptions>) -> Self {
         Self {
-            options,
+            options: options.into(),
             connection,
         }
     }
 
     /// `getOptions()`.
-    pub const fn options(&self) -> &Options {
+    pub fn options(&self) -> &Options {
         &self.options
     }
 

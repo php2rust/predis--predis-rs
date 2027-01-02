@@ -4,7 +4,6 @@
 
 use php2rs_compatibility_tools::value::{Key, Value};
 use php2rs_predis_predis::{Exception, Response};
-
 use rstest::rstest;
 
 use crate::support::{assert_same, list, redis_8, reply, vals};

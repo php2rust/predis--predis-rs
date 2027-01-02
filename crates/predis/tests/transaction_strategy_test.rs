@@ -59,7 +59,7 @@ fn command(id: &str) -> Command {
     Command::instance(id).unwrap()
 }
 
-fn cas() -> MultiExecState {
+const fn cas() -> MultiExecState {
     let mut state = MultiExecState::new();
     state.flag(MultiExecState::CAS);
     state

@@ -267,7 +267,10 @@ fn testGetSubscriptionContext(
 
 #[test]
 fn testPubSubSupportsSubkeyNotificationSubscription() {
-    let parameters = [("read_write_timeout", Value::Int(2)), ("database", Value::Int(0))];
+    let parameters = [
+        ("read_write_timeout", Value::Int(2)),
+        ("database", Value::Int(0)),
+    ];
     let Some((_lock, producer)) = client_with(&parameters, &[]) else {
         return;
     };
@@ -300,7 +303,12 @@ fn testPubSubSupportsSubkeyNotificationSubscription() {
         if message.kind != "message" {
             continue;
         }
-        messages.push(ops::to_string(&message.payload).unwrap().to_string_lossy().into_owned());
+        messages.push(
+            ops::to_string(&message.payload)
+                .unwrap()
+                .to_string_lossy()
+                .into_owned(),
+        );
         // Redis sends the four in the same order each time.
         if messages.len() == 4 {
             pubsub.stop(false).unwrap();

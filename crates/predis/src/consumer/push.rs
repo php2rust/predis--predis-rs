@@ -77,7 +77,7 @@ impl PushResponse {
 }
 
 impl PhpObject for PushResponse {
-    fn class(&self) -> &str {
+    fn class(&self) -> &'static str {
         "Predis\\Consumer\\Push\\PushResponse"
     }
 

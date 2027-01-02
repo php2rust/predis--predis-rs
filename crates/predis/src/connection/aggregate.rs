@@ -66,7 +66,7 @@ pub(super) fn inherited(parameters: &Parameters, exclude: &[&str]) -> PhpArray {
 }
 
 /// `$this->getParameters()`, to call a method of them.
-pub(crate) fn required(parameters: Option<Parameters>) -> Result<Parameters, Exception> {
+pub fn required(parameters: Option<Parameters>) -> Result<Parameters, Exception> {
     parameters.ok_or_else(|| {
         let message = "Call to a member function isDisabledRetry() on null";
         Exception::new(ExceptionClass::Error, message)

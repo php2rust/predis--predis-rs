@@ -3,7 +3,6 @@
 //! Upstream: predis/predis tests/Predis/Command/Redis/SRANDMEMBER_Test.php
 
 use php2rs_compatibility_tools::value::Value;
-
 use rstest::rstest;
 
 use crate::support::{assert_same, redis_8_with, reply, vals};

@@ -4,8 +4,8 @@
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_predis_predis::command::Definition;
-use php2rs_predis_predis::connection::{AggregateConnection as _, NodeConnection as _};
 use php2rs_predis_predis::connection::cluster::RedisCluster;
+use php2rs_predis_predis::connection::{AggregateConnection as _, NodeConnection as _};
 use php2rs_predis_predis::observability::{self, metric_group};
 use php2rs_predis_predis::{
     Client, Command, Exception, ExceptionClass, Options, Parameters, Response, Status,
@@ -124,7 +124,9 @@ fn testCountsErrorReturnedAsResponseAndIgnoresCommandFilters() {
 }
 
 #[rstest]
-fn testCountsFailureOfScriptCommandThatFallsBackToEvalOnce(#[values(true, false)] exceptions: bool) {
+fn testCountsFailureOfScriptCommandThatFallsBackToEvalOnce(
+    #[values(true, false)] exceptions: bool,
+) {
     let metrics = enable();
     let command = Command::new(Definition::script("Mock_ScriptCommand", "return 1", 0));
     let node = node("tcp://127.0.0.1:6379");
@@ -196,8 +198,7 @@ fn testClassifiesCommandRejectedWhileQueuedInTransactionByItsReply() {
 #[test]
 fn testCountsRedirectionThatMakesClusterTransactionRetry() {
     let metrics = enable();
-    let slot = php2rs_predis_predis::cluster::RedisStrategy::new()
-        .slot_by_key(b"foo");
+    let slot = php2rs_predis_predis::cluster::RedisStrategy::new().slot_by_key(b"foo");
     let seed = node("tcp://127.0.0.1:6379");
     seed.on_execute(move |command| {
         Ok(if command.id() == "GET" {
@@ -285,7 +286,7 @@ fn testDoesNotCountSuccessfulOperations() {
     let metrics = enable();
     let client = crate::metrics::client_returning("bar");
     assert_eq!(Value::from("bar"), get(&client).unwrap().into_value());
-    assert!(metrics.recorded(ERRORS).is_empty());
+    assert_eq!(metrics.recorded(ERRORS), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
 }
 
 #[test]
@@ -377,7 +378,7 @@ fn testDoesNotResolveNodeOfSuccessfulOperationWhenDurationIsNotTracked() {
     let replication = FakeAggregate::holding(Kind::Replication, &node, Slots::unknown());
     let client = Client::from_connection(replication.connection(), Options::default());
     assert_eq!(Value::from("bar"), get(&client).unwrap().into_value());
-    assert!(metrics.recorded(ERRORS).is_empty());
+    assert_eq!(metrics.recorded(ERRORS), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
 }
 
 #[test]
@@ -395,14 +396,22 @@ fn testCountsFinalErrorAfterRetriesAreExhausted() {
 #[case::wrongpass("WRONGPASS invalid username-password pair", "auth", Some("WRONGPASS"))]
 #[case::noperm("NOPERM this user has no permissions", "auth", Some("NOPERM"))]
 #[case::invalid_password("ERR invalid password", "auth", Some("ERR"))]
-#[case::auth_arguments("ERR wrong number of arguments for 'AUTH' command", "auth", Some("ERR"))]
+#[case::auth_arguments(
+    "ERR wrong number of arguments for 'AUTH' command",
+    "auth",
+    Some("ERR")
+)]
 #[case::no_password_set("ERR Client sent AUTH, but no password is set", "auth", Some("ERR"))]
 #[case::no_password_configured(
     "ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?",
     "auth",
     Some("ERR")
 )]
-#[case::loading("LOADING Redis is loading the dataset in memory", "network", Some("LOADING"))]
+#[case::loading(
+    "LOADING Redis is loading the dataset in memory",
+    "network",
+    Some("LOADING")
+)]
 #[case::max_clients("ERR max number of clients reached", "network", Some("ERR"))]
 #[case::ldap("ERR problem with LDAP service", "network", Some("ERR"))]
 #[case::generic_err("ERR unknown command", "server", Some("ERR"))]

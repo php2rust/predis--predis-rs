@@ -498,5 +498,5 @@ fn testServerErrorEscapingTheBlockUnwatchesTheKeys(#[case] is_cluster: bool) {
     let log = log.lock().unwrap();
     let cas = crate::multi_exec_test::ids(&log.cas);
     assert_eq!(["WATCH", "GET", "GET", "UNWATCH"], *cas);
-    assert!(log.commands.is_empty());
+    assert_eq!(log.commands, [] as [php2rs_predis_predis::Command; 0]);
 }

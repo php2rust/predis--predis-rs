@@ -31,11 +31,7 @@ fn fill(redis: &Client) {
         Value::new_object(VectorField::new("embedding", "FLAT", attributes)),
     ];
     let arguments = CreateArguments::new().prefix(["search-timeout-item:"]);
-    let arguments = vec![
-        "idx".into(),
-        list(schema),
-        Value::new_object(arguments),
-    ];
+    let arguments = vec!["idx".into(), list(schema), Value::new_object(arguments)];
     reply(redis.call("ftcreate", arguments));
     thread::sleep(Duration::from_millis(100));
     let vectors = [0.1, 0.2, 0.3, 0.4, 0.5].map(vector);
@@ -80,7 +76,9 @@ fn search_with_mock_timeout(redis: &Client) -> Result<Response, Exception> {
 /// `$run` with another `search-on-timeout`.
 fn with_policy<T>(redis: &Client, policy: &str, run: impl FnOnce() -> T) -> T {
     let original = reply(redis.call("config", vals!["GET", POLICY]));
-    let original = original.as_array().and_then(|all| all.get(&Key::from(POLICY)));
+    let original = original
+        .as_array()
+        .and_then(|all| all.get(&Key::from(POLICY)));
     let original = original.expect("the policy").clone();
     reply(redis.call("config", vals!["SET", POLICY, policy]));
     let result = run();

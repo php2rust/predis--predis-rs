@@ -3,7 +3,6 @@
 //! Upstream: predis/predis tests/Predis/Command/Redis/RANDOMKEY_Test.php
 
 use php2rs_compatibility_tools::value::Value;
-
 use rstest::rstest;
 
 use crate::support::{assoc, redis_8_with, reply};

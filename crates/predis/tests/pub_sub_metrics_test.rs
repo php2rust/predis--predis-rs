@@ -70,7 +70,7 @@ fn testIgnoresPublishThatFailed() {
     client
         .call("publish", vals!["channel:foo", "hello"])
         .unwrap();
-    assert!(metrics.recorded(MESSAGES).is_empty());
+    assert_eq!(metrics.recorded(MESSAGES), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn testIgnoresMessagesWhenGroupIsDisabled() {
     client_returning(1)
         .call("publish", vals!["channel:foo", "hello"])
         .unwrap();
-    assert!(metrics.recorded(MESSAGES).is_empty());
+    assert_eq!(metrics.recorded(MESSAGES), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
 }
 
 #[test]

@@ -63,6 +63,7 @@ mod hgetex_test;
 mod himport_cluster_test;
 mod himport_container_test;
 mod himport_option_test;
+mod hotkeys_test;
 mod hpttl_test;
 mod hrandfield_test;
 mod hsetex_test;

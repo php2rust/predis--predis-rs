@@ -34,7 +34,11 @@ fn parameters(more: &[(&str, Value)]) -> Parameters {
 
 /// A connection whose stream is opened four times; three writes after the
 /// first `good` ones fail.
-fn failing(more: &[(&str, Value)], good: usize, reads: &[&str]) -> (SharedNode, Shared<MockStream>) {
+fn failing(
+    more: &[(&str, Value)],
+    good: usize,
+    reads: &[&str],
+) -> (SharedNode, Shared<MockStream>) {
     let stream = Shared::new(MockStream::of(reads));
     let failures = (0..3).map(|_| Err(runtime("", 2)));
     let writes = (0..good).map(|_| Ok(1_000)).chain(failures);

@@ -15,7 +15,29 @@
 declare(strict_types=1);
 
 /** Tests with a reply in any order that can be the same in each recording. */
-const ANY_ORDER = ['FT_LIST_Test::testReturnListOfExistingIndices'];
+const ANY_ORDER = [
+    'FT_LIST_Test::testReturnListOfExistingIndices',
+    'FTAGGREGATE_Test::testAggregatesWithCollectReducer',
+    'FTAGGREGATE_Test::testAggregatesWithCollectReducerResp3',
+    'FTAGGREGATE_Test::testCollectReducerProjectsAllFields',
+    'FTHYBRID_Test::testHybridSearchQueryWithLoadAndGroupBy',
+    'FTSEARCH_Test::testGeoSearchQueriesIntersectsAndDisjoint',
+    'KEYS_Test::testReturnsArrayOfMatchingKeys',
+    'KEYS_Test::testReturnsArrayOfMatchingKeysResp3',
+];
+
+/** $value without the sizes of an index, which follow the work that the server does in the background. */
+function withoutSizes(mixed $value): mixed
+{
+    if (!is_array($value)) {
+        return $value;
+    }
+    if (count($value) === 2 && array_is_list($value) && is_string($value[0]) && str_ends_with($value[0], '_sz_mb')) {
+        return [$value[0], ['varies' => gettype($value[1])]];
+    }
+
+    return array_map(withoutSizes(...), $value);
+}
 
 /** $value with the elements of each list in an order of their own. */
 function ordered(mixed $value): mixed
@@ -72,9 +94,10 @@ $recordings = array_map(
 );
 $lines = [];
 foreach ($recordings[0] as $number => $case) {
+    $case['events'] = withoutSizes($case['events']);
     if (in_array(basename($case['file'], '.php') . "::$case[test]", ANY_ORDER, true)) {
         foreach ($case['events'] as &$event) {
-            if (count((array) ($event['returns'] ?? null)) > 1) {
+            if (is_array($event['returns'] ?? null) && !isset($event['returns']['new'])) {
                 $event['in_any_order'] = true;
             }
         }

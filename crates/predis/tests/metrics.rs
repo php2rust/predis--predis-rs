@@ -12,16 +12,16 @@ use std::sync::{Mutex, MutexGuard};
 use std::thread::{self, ThreadId};
 
 use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
-use php2rs_predis_predis::observability::{
-    self, CounterInterface, HistogramInterface, MeterInterface, MeterProviderInterface,
-    MetricsConfig, OTelConfig, Recorded,
-};
-use php2rs_predis_predis::options::OptionValue;
 use php2rs_predis_predis::connection::cluster::RedisCluster;
 use php2rs_predis_predis::connection::{
     AggregateConnection as _, FactoryInterface, Initializer, NodeConnection as _, SharedNode,
     StreamConnection,
 };
+use php2rs_predis_predis::observability::{
+    self, CounterInterface, HistogramInterface, MeterInterface, MeterProviderInterface,
+    MetricsConfig, OTelConfig, Recorded,
+};
+use php2rs_predis_predis::options::OptionValue;
 use php2rs_predis_predis::{
     Client, Error, Exception, ExceptionClass, Options, Parameters, Response, SharedConnection,
     Status,
@@ -156,7 +156,7 @@ impl MeterInterface for Meter {
         description: &str,
         advisory: &PhpArray,
     ) -> Box<dyn HistogramInterface> {
-        assert!(!description.is_empty());
+        assert_ne!(description, "");
         self.kept.lock().unwrap().made.push(Made {
             name: name.to_owned(),
             unit: unit.to_owned(),
@@ -171,7 +171,7 @@ impl MeterInterface for Meter {
         unit: &str,
         description: &str,
     ) -> Box<dyn CounterInterface> {
-        assert!(!description.is_empty());
+        assert_ne!(description, "");
         self.kept.lock().unwrap().made.push(Made {
             name: name.to_owned(),
             unit: unit.to_owned(),
@@ -284,7 +284,11 @@ pub fn column(recorded: &[PhpArray], name: &str) -> Vec<Value> {
 #[track_caller]
 pub fn assert_attributes(expected: &[(&str, Value)], attributes: &PhpArray) {
     for (name, value) in expected {
-        assert_eq!(*value, attribute(attributes, name), "{name}: {attributes:?}");
+        assert_eq!(
+            *value,
+            attribute(attributes, name),
+            "{name}: {attributes:?}"
+        );
     }
     assert_eq!(expected.len(), attributes.len(), "{attributes:?}");
 }

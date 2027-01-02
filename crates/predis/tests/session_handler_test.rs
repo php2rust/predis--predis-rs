@@ -75,7 +75,10 @@ fn testCreatesAnUnusedSessionId() {
     let (node, handler) = handler_with(vec![number(1), number(0)]);
     let id = handler.create_sid().unwrap();
     assert_eq!(64, id.len());
-    assert!(id.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')));
+    assert!(
+        id.bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    );
     assert_eq!(2, node.count("executeCommand"));
 }
 

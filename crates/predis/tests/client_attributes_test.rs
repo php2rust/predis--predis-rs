@@ -326,12 +326,7 @@ fn testStreamLagCarriesAttributesOfClient() {
         list(vals!["field", "value"]),
     ];
     let stream = vec!["stream:foo".into(), list(vec![list(entry)])];
-    let arguments = vec![
-        Value::Null,
-        Value::Null,
-        names(&["stream:foo"]),
-        "0".into(),
-    ];
+    let arguments = vec![Value::Null, Value::Null, names(&["stream:foo"]), "0".into()];
     client_returning(list(vec![list(stream)]), tenant("a"))
         .call("xread", arguments)
         .unwrap();

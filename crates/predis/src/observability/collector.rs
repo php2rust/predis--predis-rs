@@ -244,7 +244,7 @@ impl MetricsCollector {
         if matches!(response, Response::Error(_)) {
             return;
         }
-        let channel = command.argument(0).map(string_of).unwrap_or_default();
+        let channel = command.argument(0).map_or_default(string_of);
         match command.id() {
             "PUBLISH" => self.record_pub_sub_message("out", &channel, false, None),
             "SPUBLISH" => self.record_pub_sub_message("out", &channel, true, None),
@@ -292,7 +292,7 @@ impl MetricsCollector {
         };
         let mut shared = PhpArray::new();
         if as_text(command.argument(0)).as_deref() == Some("GROUP") {
-            let group = command.argument(1).map(string_of).unwrap_or_default();
+            let group = command.argument(1).map_or_default(string_of);
             shared.insert("redis.client.stream.consumer_group", Value::from(group));
         }
         let now = clock::microtime();

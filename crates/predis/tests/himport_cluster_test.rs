@@ -39,7 +39,13 @@ fn session_commands(redis: &Client) -> Vec<Vec<String>> {
 
 fn registered(redis: &Client) -> Vec<String> {
     let all = redis.options().himport().unwrap().registry().all();
-    let name = |name: &Key| name.to_value().to_php_string().unwrap().to_string_lossy().into_owned();
+    let name = |name: &Key| {
+        name.to_value()
+            .to_php_string()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned()
+    };
     all.iter().map(|(key, _)| name(key)).collect()
 }
 
@@ -144,7 +150,7 @@ fn testClusterMultiplePreparesAndDiscardManageStatePerNode() {
         assert_eq!(vec!["himport:fs2"], commands);
     }
     assert_same(&1.into(), &call(&redis, "discardAll", Vec::new()));
-    assert!(registered(&redis).is_empty());
+    assert_eq!(registered(&redis), [] as [std::string::String; 0]);
     assert!(session_commands(&redis).iter().all(Vec::is_empty));
 }
 
@@ -155,7 +161,7 @@ fn testClusterContainerSetUsesFieldsetPreloadedOnOwningNode() {
     };
     let fields = vals!["PREPARE", "shared", "name", "age"];
     himport(&owner(&redis, KEY), fields);
-    assert!(registered(&redis).is_empty());
+    assert_eq!(registered(&redis), [] as [std::string::String; 0]);
     set(&redis, KEY, vals!["dave", "44"]);
     assert_name(&redis, KEY, "dave");
 }

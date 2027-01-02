@@ -16,8 +16,8 @@ use php2rs_predis_predis::command::factory::{Factory as _, RedisFactory};
 use php2rs_predis_predis::connection::cluster::{PredisCluster, RedisCluster, RingNode};
 use php2rs_predis_predis::connection::replication::{MasterSlaveReplication, SentinelReplication};
 use php2rs_predis_predis::connection::{
-    AggregateConnection, Connection as _, Factory, FactoryInterface, Initializer, Node, Picker,
-    ReplicationConnection as _, SharedFactory, SharedNode,
+    AggregateConnection, Connection as _, Factory, FactoryInterface, Initializer, Node,
+    NodeConnection as _, Picker, ReplicationConnection as _, SharedFactory, SharedNode,
 };
 use php2rs_predis_predis::parameters::Parameters;
 use php2rs_predis_predis::replication::{ReadOnly, ReplicationStrategy};
@@ -613,6 +613,24 @@ fn testAcceptsCustomClusterStrategy() {
     );
     let strategy: &dyn Any = cluster.strategy();
     assert!(strategy.is::<OneSlot>());
+}
+
+#[test]
+fn testReadThrowsTimeoutExceptionWhenNoConnectionHasDataToRead() {
+    let cluster = RedisCluster::new(factory(), Parameters::default(), None, None);
+    let servers = [6379, 6380].map(|port| {
+        let parameters = [("port", port.into()), ("read_write_timeout", "0.01".into())];
+        let node = FakeNode::with_parameters(Parameters::new(&assoc(&parameters)));
+        node.set_silent();
+        cluster.add(node.shared().unwrap());
+        node
+    });
+    let exception = cluster.read().unwrap_err();
+    assert_eq!(ExceptionClass::Timeout, exception.class);
+    for node in servers {
+        assert_ne!(0, node.count("hasDataToRead"));
+        assert_eq!(0, node.count("read"));
+    }
 }
 
 /// A strategy that differs from the default one.

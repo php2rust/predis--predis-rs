@@ -67,6 +67,7 @@ pub struct FakeNode {
     disconnect: Mutex<Option<Box<dyn FnMut() + Send>>>,
     peer_names: Mutex<VecDeque<Option<String>>>,
     write_request: Mutex<Option<WriteFn>>,
+    is_silent: AtomicBool,
 }
 
 impl fmt::Debug for FakeNode {
@@ -99,6 +100,7 @@ impl FakeNode {
             disconnect: Mutex::default(),
             peer_names: Mutex::default(),
             write_request: Mutex::default(),
+            is_silent: AtomicBool::new(false),
         })
     }
 
@@ -168,6 +170,11 @@ impl FakeNode {
     /// `->method('isConnected')->willReturn(true)`.
     pub fn set_connected(&self) {
         self.connected.store(true, Ordering::SeqCst);
+    }
+
+    /// `->method('hasDataToRead')->willReturn(false)`.
+    pub fn set_silent(&self) {
+        self.is_silent.store(true, Ordering::SeqCst);
     }
 
     /// Each command opens the connection, and `disconnect()` closes it.
@@ -330,6 +337,11 @@ impl NodeConnection for FakeNode {
 
     fn add_connect_command(&self, command: Command) {
         self.called("addConnectCommand", Some(&command));
+    }
+
+    fn has_data_to_read(&self) -> bool {
+        self.called("hasDataToRead", None);
+        !self.is_silent.load(Ordering::SeqCst)
     }
 
     fn peer_name(&self) -> Option<String> {

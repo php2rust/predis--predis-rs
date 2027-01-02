@@ -5,9 +5,7 @@
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_predis_predis::command::Definition;
 use php2rs_predis_predis::observability::{MetricsCollector, MetricsConfig, metric_group};
-use php2rs_predis_predis::{
-    Client, Command, Exception, ExceptionClass, Options, Response, Status,
-};
+use php2rs_predis_predis::{Client, Command, Exception, ExceptionClass, Options, Response, Status};
 
 use crate::metrics::{
     Instruments, Meter, Metrics, assert_attributes, attribute, boom, client_of, client_returning,
@@ -244,7 +242,7 @@ fn testHonorsCommandFilters() {
 fn testDoesNotRecordWhenInstrumentIsDisabled() {
     let metrics = Metrics::enable_with(Instruments::Disabled, &[metric_group::COMMAND], &[]);
     assert_eq!(Value::from("bar"), get(&client_returning("bar")).unwrap());
-    assert!(metrics.recorded(DURATION).is_empty());
+    assert_eq!(metrics.recorded(DURATION), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
 }
 
 #[test]

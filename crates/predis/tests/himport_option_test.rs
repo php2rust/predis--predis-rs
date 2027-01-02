@@ -43,10 +43,7 @@ fn testFilterReturnsHimportOptionsInstanceAsIs() {
 #[case::off(&[("auto_prepare", false.into())], false)]
 #[case::on(&[("auto_prepare", true.into())], true)]
 #[case::not_given(&[], true)]
-fn testFilterReadsAutoPrepareFlag(
-    #[case] given: &[(&str, Value)],
-    #[case] expected: bool,
-) {
+fn testFilterReadsAutoPrepareFlag(#[case] given: &[(&str, Value)], #[case] expected: bool) {
     assert_eq!(
         expected,
         filtered(&with_array(given)).is_auto_prepare_enabled()

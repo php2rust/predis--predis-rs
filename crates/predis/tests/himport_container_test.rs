@@ -8,9 +8,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_predis_predis::command::container::{Container, Himport};
 use php2rs_predis_predis::himport::FieldsetRegistry;
 use php2rs_predis_predis::retry::{NoBackoff, Retry};
-use php2rs_predis_predis::{
-    Client, Error, ExceptionClass, Options, Parameters, Response, Status,
-};
+use php2rs_predis_predis::{Client, Error, ExceptionClass, Options, Parameters, Response, Status};
 use rstest::rstest;
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind};

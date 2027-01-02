@@ -9,9 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_predis_predis::Command;
 use php2rs_predis_predis::cluster::{Handler, RedisStrategy};
+use php2rs_predis_predis::command::Definition;
 use php2rs_predis_predis::replication::ReplicationStrategy;
-use php2rs_predis_predis::{Command, command::Definition};
 
 use crate::support::redis_8;
 
@@ -89,11 +90,7 @@ const NOT_ROUTED_IN_CLUSTER: &[&str] = &[
 ];
 
 /// `KEYS_NOT_ROUTED_IN_CLUSTER`.
-const KEYS_NOT_ROUTED_IN_CLUSTER: &[&str] = &[
-    "MIGRATE",
-    "MOVE",
-    "WATCH",
-];
+const KEYS_NOT_ROUTED_IN_CLUSTER: &[&str] = &["MIGRATE", "MOVE", "WATCH"];
 
 /// `NOT_READ_FROM_REPLICAS`.
 const NOT_READ_FROM_REPLICAS: &[&str] = &["TOUCH"];
@@ -258,7 +255,11 @@ fn commands() -> Vec<(String, Command)> {
         let file = file.strip_prefix("src/Command/Redis/")?;
         file.strip_suffix(".php")
     });
-    let is_command = |file: &&str| !["AbstractCommand/", "Utils/"].iter().any(|d| file.starts_with(d));
+    let is_command = |file: &&str| {
+        !["AbstractCommand/", "Utils/"]
+            .iter()
+            .any(|d| file.starts_with(d))
+    };
     let commands = files.filter(is_command).filter_map(|file| {
         let class = format!("Predis\\Command\\Redis\\{}", file.replace('/', "\\"));
         let definition = Definition::by_class(&class)?;
@@ -270,7 +271,9 @@ fn commands() -> Vec<(String, Command)> {
 }
 
 fn ids() -> BTreeSet<String> {
-    let ids = commands().into_iter().map(|(_, command)| command.id().to_owned());
+    let ids = commands()
+        .into_iter()
+        .map(|(_, command)| command.id().to_owned());
     ids.collect()
 }
 
@@ -318,9 +321,9 @@ fn testCommandsRoutedByKeyArePrefixable() {
 
 #[test]
 fn testCommandsWithKeysArePrefixable() {
-    let missing = commands().into_iter().filter(|(_, command)| {
-        !is_prefixable(command) && !KEYLESS.contains(&command.id())
-    });
+    let missing = commands()
+        .into_iter()
+        .filter(|(_, command)| !is_prefixable(command) && !KEYLESS.contains(&command.id()));
     let missing: Vec<String> = missing.map(|(class, _)| class).collect();
     assert_eq!(Vec::<String>::new(), missing);
 }
@@ -359,8 +362,11 @@ fn server_commands() -> Option<BTreeMap<String, Info>> {
         // null: not supported by this server.
         let info = info.as_array()?;
         let subcommands = item(info, 9).and_then(Value::as_array);
-        let subcommands: Vec<&PhpArray> =
-            subcommands.into_iter().flat_map(PhpArray::values).filter_map(Value::as_array).collect();
+        let subcommands: Vec<&PhpArray> = subcommands
+            .into_iter()
+            .flat_map(PhpArray::values)
+            .filter_map(Value::as_array)
+            .collect();
         let flags = item(info, 2).and_then(Value::as_array).expect("the flags");
         let has_flag = |name: &str| {
             let mut flags = flags.values().filter_map(Value::to_php_string);
@@ -383,10 +389,7 @@ fn server_commands() -> Option<BTreeMap<String, Info>> {
 }
 
 /// The ids of the commands for which `is_wrong`.
-fn wrong(
-    commands: &BTreeMap<String, Info>,
-    is_wrong: impl Fn(&str, &Info) -> bool,
-) -> Vec<&str> {
+fn wrong(commands: &BTreeMap<String, Info>, is_wrong: impl Fn(&str, &Info) -> bool) -> Vec<&str> {
     let wrong = commands.iter().filter(|(id, info)| is_wrong(id, info));
     wrong.map(|(id, _)| id.as_str()).collect()
 }
@@ -424,8 +427,9 @@ fn testReadOnlyCommandsAreReadFromReplicas() {
         let command = Command::raw(id, Vec::new());
         !checked.contains(&id) && strategy.is_read_operation(&command).unwrap_or(false)
     };
-    let is_gap =
-        |id: &str, info: &Info| info.is_read_only && info.has_keys && !is_read(id) && !checked.contains(&id);
+    let is_gap = |id: &str, info: &Info| {
+        info.is_read_only && info.has_keys && !is_read(id) && !checked.contains(&id)
+    };
     let is_checked =
         |id: &str, info: &Info| !info.has_subcommands && !NOT_READ_FROM_REPLICAS.contains(&id);
     let none = Vec::<&str>::new();

@@ -15,7 +15,9 @@ use php2rs_predis_predis::{Client, ExceptionClass, Options, observability};
 
 use crate::metrics::{Metrics, attribute, library, names};
 use crate::mock_connection::Shared;
-use crate::support::{another_client, assert_throws, assoc, client_with, node_parameters, reply, vals};
+use crate::support::{
+    another_client, assert_throws, assoc, client_with, node_parameters, reply, vals,
+};
 
 const DURATION: &str = "db.client.operation.duration";
 const ERRORS: &str = "redis.client.errors";
@@ -107,10 +109,7 @@ fn testExportsOperationDurationThroughCollector() {
     ];
     assert_series(&metrics, DURATION, &[error.clone(), node.to_vec()].concat());
     let internal = ("redis.client.errors.internal", false.into());
-    let error = [
-        &error[1..],
-        &[internal, ("server.address", text("host"))],
-    ];
+    let error = [&error[1..], &[internal, ("server.address", text("host"))]];
     assert_series(&metrics, ERRORS, &error.concat());
     assert_series(&metrics, ERRORS, &[]);
 }
@@ -125,7 +124,10 @@ fn testExportsRetryAttemptsThroughCollector() {
     let arguments = vec!["CLIENT".into(), "KILL".into(), "ID".into(), id];
     another_client(&[], &[]).execute_raw(&arguments).unwrap();
     let metrics = Metrics::enable(&[metric_group::COMMAND, metric_group::RESILIENCY], &[]);
-    assert_eq!(Value::Null, reply(client.call("get", vals!["otel:missing"])));
+    assert_eq!(
+        Value::Null,
+        reply(client.call("get", vals!["otel:missing"]))
+    );
     assert_series(
         &metrics,
         DURATION,
@@ -159,10 +161,7 @@ fn testExportsConnectionMetricsThroughCollector() {
         CREATE_TIME,
         &[
             ("server.address", text("host").into()),
-            (
-                "server.port",
-                Value::Int(text("port").parse().unwrap()),
-            ),
+            ("server.port", Value::Int(text("port").parse().unwrap())),
             ("db.namespace", text("database").into()),
         ],
     );
@@ -192,7 +191,11 @@ fn testExportsCustomAttributesOfClientThroughCollector() {
         reply(client.call("flushdb", Vec::new()));
         client
     };
-    let (orders, billing, plain) = (connect(Some("orders")), connect(Some("billing")), connect(None));
+    let (orders, billing, plain) = (
+        connect(Some("orders")),
+        connect(Some("billing")),
+        connect(None),
+    );
     reply(orders.call("set", vals!["otel:string", "bar"]));
     reply(billing.call("get", vals!["otel:string"]));
     reply(plain.call("echo", vals!["hello"]));
@@ -249,8 +252,16 @@ fn testExportsPubSubAndStreamMetricsThroughCollector() {
     reply(client.call("xadd", vec!["otel:stream".into(), fields]));
     let group = client.container("xgroup").unwrap();
     reply(group.call("create", vals!["otel:stream", "otel-group", "0"]));
-    let read = vec![Value::Null, Value::Null, names(&["otel:stream"]), "0".into()];
-    assert_eq!(1, reply(client.call("xread", read)).as_array().unwrap().len());
+    let read = vec![
+        Value::Null,
+        Value::Null,
+        names(&["otel:stream"]),
+        "0".into(),
+    ];
+    assert_eq!(
+        1,
+        reply(client.call("xread", read)).as_array().unwrap().len()
+    );
     let read = vec![
         "otel-group".into(),
         "otel-consumer".into(),

@@ -52,6 +52,9 @@ fn testThrowsStreamInitExceptionInsteadOfWarningOnFailedTlsHandshake() {
                  code 1. OpenSSL Error messages: error:";
     let end = format!(" [tls://127.0.0.1:{}]", server.port);
     let message = error.message;
-    assert!(message.starts_with(start) && message.ends_with(&end), "{message}");
+    assert!(
+        message.starts_with(start) && message.ends_with(&end),
+        "{message}"
+    );
     assert!(!message.contains(['\n', '<', '>', '&']), "{message}");
 }

@@ -149,6 +149,8 @@ fn object(class: &str, arguments: &[Value], calls: Option<&PhpArray>) -> Value {
         // The tests have retries without a time between them only.
         "Retry\\Retry" => Value::new_object(Retry::new(NoBackoff, int(1))),
         "Retry\\Strategy\\NoBackoff" => Value::Null,
+        // A session command: its class is compared only.
+        "Command\\Redis\\HIMPORT" => Value::from("Predis\\Command\\Redis\\HIMPORT"),
         "Response\\Status" => Value::new_object(Status::new(unit(0))),
         "Response\\Error" => Value::new_object(Error::new(unit(0))),
         other => panic!("no Rust class for {other}"),
@@ -226,14 +228,21 @@ fn name(case: &PhpArray) -> String {
 }
 
 /// As [`same`], for lists that have their elements in any order, also
-/// inside of one another (a reply with the members of a set).
+/// inside of one another (a reply with the members of a set) or of an array
+/// with names.
 fn same_in_any_order(expected: &Value, actual: &Value) -> bool {
     let (Some(expected), Some(actual)) = (expected.as_array(), actual.as_array()) else {
         return same(expected, actual);
     };
+    if !expected.is_list() {
+        let has_same = |(key, value)| {
+            let other = actual.get(key);
+            other.is_some_and(|other| same_in_any_order(value, other))
+        };
+        return expected.len() == actual.len() && expected.iter().all(has_same);
+    }
     let mut left: Vec<&Value> = actual.values().collect();
-    expected.is_list()
-        && actual.is_list()
+    actual.is_list()
         && expected.len() == actual.len()
         && expected.values().all(|value| {
             let found = left

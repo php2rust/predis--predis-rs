@@ -123,7 +123,9 @@ impl Run {
 fn command(argument: &Value) -> Option<Command> {
     let parts = array(member(argument.as_array()?, "command")?);
     let id = parts.get(&Key::Int(0)).and_then(Value::as_string)?;
-    let mut command = Command::instance(&id.to_string_lossy()).unwrap();
+    // FT.HYBRID is the method fthybrid()
+    let id = id.to_string_lossy().replace('.', "");
+    let mut command = Command::instance(&id).unwrap();
     command.set_raw_arguments(array(&decoded(parts.get(&Key::Int(1))?)).clone());
     Some(command)
 }
@@ -146,9 +148,25 @@ fn call(client: &Client, event: &PhpArray, with: &PhpArray) -> Result<Value, Exc
     }
     let with: Vec<Value> = with.values().map(decoded).collect();
     if member(event, "connection").is_some() {
-        assert_eq!("read", method);
         let node = client.connection().as_node().expect("one server");
-        return node.read().map(php2rs_predis_predis::Response::into_value);
+        return match &*method {
+            "disconnect" => {
+                node.disconnect();
+                Ok(Value::Null)
+            }
+            "getSessionCommands" => {
+                let commands = node.session_commands().into_iter();
+                let commands =
+                    commands.map(|(id, command)| (Key::from(id), command.class().into()));
+                Ok(Value::Array(commands.collect()))
+            }
+            "removeSessionCommandsByPrefix" => {
+                let prefix = ops::to_string(&with[0]).unwrap();
+                node.remove_session_commands_by_prefix(&prefix.to_string_lossy());
+                Ok(Value::Null)
+            }
+            other => panic!("the connection has no {other}()"),
+        };
     }
     if method == "executeRaw" {
         let arguments: Vec<Value> = array(&with[0]).values().cloned().collect();
@@ -197,7 +215,7 @@ fn block(client: &Client, method: &str, commands: &PhpArray) -> Result<Value, Ex
     let replies = replies
         .into_iter()
         .map(php2rs_predis_predis::Response::into_value);
-    Ok(Value::Array(PhpArray::list(replies.collect::<Vec<_>>())))
+    Ok(Value::Array(PhpArray::list(replies)))
 }
 
 /// Replays a test: the first call with another outcome than PHP's.
@@ -215,7 +233,9 @@ fn replay(server: &Server, case: &PhpArray) -> Result<(), String> {
             thread::sleep(Duration::from_secs_f64(ops::to_float(seconds)));
         } else if let Some(parameters) = member(recorded, "client") {
             let options = member(recorded, "options").map(decoded);
-            let options = options.as_ref().map_or_else(PhpArray::new, |given| array(given).clone());
+            let options = options
+                .as_ref()
+                .map_or_else(PhpArray::new, |given| array(given).clone());
             run.clients
                 .push(server.client_with(array(&decoded(parameters)), &options));
         } else {

@@ -67,7 +67,9 @@ fn testPushFrameBeforeReplyIsNotTakenAsTheReplyResp3() {
     let other = another_client(&[("protocol", 3.into())], &[]);
     reply(client.call("set", vals!["key:1", "a"]));
     reply(client.call("set", vals!["key:2", "b"]));
-    client.execute_raw(&vals!["CLIENT", "TRACKING", "ON"]).unwrap();
+    client
+        .execute_raw(&vals!["CLIENT", "TRACKING", "ON"])
+        .unwrap();
     reply(client.call("get", vals!["key:1"]));
     reply(other.call("set", vals!["key:1", "c"]));
     for (key, value) in [("key:2", "b"), ("key:1", "c"), ("key:2", "b")] {
@@ -155,7 +157,10 @@ fn testReplicationExecutesPipelineWithCRLFValues(#[case] kind: &[&str]) {
     master.insert("role", "master".into());
     let options = assoc(&[("replication", "predis".into())]);
     let client = Client::new(&list(vec![master.into()]), &options.into()).unwrap();
-    let options: PhpArray = kind.iter().map(|kind| (Key::from(*kind), true.into())).collect();
+    let options: PhpArray = kind
+        .iter()
+        .map(|kind| (Key::from(*kind), true.into()))
+        .collect();
     let results = client
         .pipeline_with(Some(&options), |pipe| {
             pipe.call("set", vals!["foo", "bar\r\nbaz"])?;
@@ -167,10 +172,13 @@ fn testReplicationExecutesPipelineWithCRLFValues(#[case] kind: &[&str]) {
         assert_text("OK", &status.to_value());
         assert_same(&"bar\r\nbaz".into(), &value.to_value());
     } else {
-        assert!(results.is_empty());
+        assert_eq!(results, [] as [php2rs_predis_predis::Response; 0]);
         reply(client.call("ping", Vec::new()));
     }
-    assert_same(&"bar\r\nbaz".into(), &reply(admin.call("get", vals!["foo"])));
+    assert_same(
+        &"bar\r\nbaz".into(),
+        &reply(admin.call("get", vals!["foo"])),
+    );
 }
 
 /// Upstream's connection refuses `DISCARD` itself; here the user may not
@@ -182,7 +190,14 @@ fn testClusterFailedDiscardClosesThePhysicalSocket(#[values(false, true)] persis
     };
     let nodes = server.masters_and_replicas();
     let rules = vals![
-        "no_discard", "reset", "on", ">foobar", "allcommands", "allkeys", "allchannels", "-discard"
+        "no_discard",
+        "reset",
+        "on",
+        ">foobar",
+        "allcommands",
+        "allkeys",
+        "allchannels",
+        "-discard"
     ];
     for node in &nodes {
         let acl = node.container("acl").unwrap();
@@ -208,7 +223,8 @@ fn testClusterFailedDiscardClosesThePhysicalSocket(#[values(false, true)] persis
     let original = client_id();
     let result = redis.transaction_with(None, |tx| {
         tx.call("set", vals![key, "queued"])?;
-        tx.execute_command(Command::raw("SET", vals![key])).map(drop)
+        tx.execute_command(Command::raw("SET", vals![key]))
+            .map(drop)
     });
     assert_throws(result, ExceptionClass::AbortedMultiExec, "");
     assert!(!node().is_connected());
@@ -266,17 +282,21 @@ fn testSentinelReplicationDiscoversReplicasReportedBySentinel() {
         let part = replica.get(&Key::from(name)).and_then(Value::to_php_string);
         part.expect("ip and port").to_string_lossy().into_owned()
     };
-    let reported = reported.as_array().expect("an array").values().map(|replica| {
-        let replica = replica.as_array().expect("an array");
-        let replica = array_to_dictionary(replica, None, false).unwrap();
-        format!("{}:{}", part(&replica, "ip"), part(&replica, "port"))
-    });
+    let reported = reported
+        .as_array()
+        .expect("an array")
+        .values()
+        .map(|replica| {
+            let replica = replica.as_array().expect("an array");
+            let replica = array_to_dictionary(replica, None, false).unwrap();
+            format!("{}:{}", part(&replica, "ip"), part(&replica, "port"))
+        });
     let mut reported: Vec<String> = reported.collect();
     let replicas = sentinel.slaves().unwrap();
     let mut discovered: Vec<String> = replicas.iter().map(|node| node.id()).collect();
     reported.sort();
     discovered.sort();
-    assert!(!reported.is_empty());
+    assert_ne!(reported, [] as [std::string::String; 0]);
     assert_eq!(reported, discovered);
 }
 
@@ -287,7 +307,11 @@ fn testSentinelReplicationConnectionWithResp3() {
     };
     let sentinel = client.connection().as_sentinel().expect("Sentinels");
     assert!(!sentinel.slaves().unwrap().is_empty());
-    sets_and_gets(&client, "sentinel_resp3_test_key", "sentinel_resp3_test_value");
+    sets_and_gets(
+        &client,
+        "sentinel_resp3_test_key",
+        "sentinel_resp3_test_value",
+    );
 }
 
 #[test]

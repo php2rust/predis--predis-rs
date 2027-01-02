@@ -132,7 +132,7 @@ fn parse_resp2(kind: u8, payload: &[u8]) -> Option<Parsed> {
     })
 }
 
-fn unexpected(kind: u8) -> UnexpectedType {
+const fn unexpected(kind: u8) -> UnexpectedType {
     UnexpectedType {
         kind,
         message: "Unexpected data type given.",

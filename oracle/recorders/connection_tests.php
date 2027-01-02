@@ -51,6 +51,8 @@ const NOT_RECORDED = [
     'testExposesCommandHashStrategy',
     'testExposesReplicationStrategy',
     'testMethodGetReplicationStrategyReturnsInstance',
+    // It asks the servers again and again for some time.
+    'testReadThrowsTimeoutExceptionWhenNoConnectionHasDataToRead',
     // They change the private properties of the aggregate.
     'testUpdateSentinelsInheritsParametersFromQueriedSentinel',
     'testGetParametersReturnsParametersFromArrayAfterQuerySentinel',

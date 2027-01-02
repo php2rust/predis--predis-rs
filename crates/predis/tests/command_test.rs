@@ -4,9 +4,8 @@
 
 use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{PhpArray, Value};
-use php2rs_predis_predis::{Command, ExceptionClass};
 use php2rs_predis_predis::command::Definition;
-
+use php2rs_predis_predis::{Command, ExceptionClass};
 use rstest::rstest;
 
 use crate::support::{assert_arguments, assert_throws, list, vals};

@@ -19,9 +19,19 @@ fn testReturnsRandomMember(#[case] protocol: i64) {
     let vector = [0.1, 0.2, 0.3, 0.4];
     let values = list(vector.map(Value::Float).to_vec());
     for arguments in [
-        vec!["key".into(), Value::string(to_blob(&vector)), "elem1".into()],
+        vec![
+            "key".into(),
+            Value::string(to_blob(&vector)),
+            "elem1".into(),
+        ],
         vec!["key".into(), values.clone(), "elem2".into()],
-        vec!["key".into(), values, "elem3".into(), Value::Null, true.into()],
+        vec![
+            "key".into(),
+            values,
+            "elem3".into(),
+            Value::Null,
+            true.into(),
+        ],
     ] {
         assert_same(&true.into(), &reply(redis.call("vadd", arguments)));
     }

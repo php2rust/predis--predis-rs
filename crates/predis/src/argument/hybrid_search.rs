@@ -673,7 +673,7 @@ impl<V: VectorSearch, C: Combine> HybridSearchQuery<V, C> {
 }
 
 impl<V: VectorSearch, C: Combine> PhpObject for HybridSearchQuery<V, C> {
-    fn class(&self) -> &str {
+    fn class(&self) -> &'static str {
         "Predis\\Command\\Argument\\Search\\HybridSearch\\HybridSearchQuery"
     }
 

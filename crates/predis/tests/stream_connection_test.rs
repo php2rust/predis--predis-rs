@@ -629,8 +629,8 @@ fn testConnectDoNotThrowsExceptionOnClientCommandError(#[case] answer: &str) {
 fn testConnectWithNoConnectCommands() {
     let stream = Shared::new(MockStream::default());
     mocked(&[], &[&stream]).connect().unwrap();
-    assert!(stream.calls("write").is_empty());
-    assert!(stream.calls("read").is_empty());
+    assert_eq!(stream.calls("write"), [] as [std::string::String; 0]);
+    assert_eq!(stream.calls("read"), [] as [std::string::String; 0]);
 }
 
 /// The commands as they are sent together.
@@ -733,7 +733,7 @@ fn testDropsSessionCommandOnErrorReplyWithoutTearingDownConnection() {
     connection.add_session_command("himport:fs1", prepare(&["fs1", "a"]));
     connection.connect().unwrap();
     assert!(connection.is_connected());
-    assert!(connection.session_commands().is_empty());
+    assert_eq!(connection.session_commands(), [] as [(std::string::String, php2rs_predis_predis::Command); 0]);
 }
 
 #[test]
@@ -1091,7 +1091,7 @@ fn testReplacesDirtyPersistentStream(
     ));
     assert!(fresh.is_read());
     assert_eq!(vec![pipelined(&[select])], fresh.calls("write "));
-    assert!(fresh.calls("close").is_empty());
+    assert_eq!(fresh.calls("close"), [] as [std::string::String; 0]);
 }
 
 #[test]
@@ -1100,7 +1100,7 @@ fn testPersistentFalseStringIsNotPersistent() {
     let connection = mocked(&[("persistent", "false".into())], &[&stream]);
     connection.connect().unwrap();
     drop(connection);
-    assert!(stream.calls("write").is_empty());
+    assert_eq!(stream.calls("write"), [] as [std::string::String; 0]);
     assert_eq!(1, stream.calls("close").len());
 }
 

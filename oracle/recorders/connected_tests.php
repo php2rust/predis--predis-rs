@@ -29,7 +29,9 @@
 // {"command": [id, arguments]}, and an id that the server made (of a stream's
 // entry, of a cursor) as {"made": number of the id in the test}.
 //
-// connected_merge.php makes the committed files from several recordings.
+// connected_merge.php makes the committed files from several recordings. Make
+// one of them with PAUSE=3000, the microseconds before each call: its times
+// are then not the ones of the others, and only their type is compared.
 
 declare(strict_types=1);
 
@@ -51,6 +53,7 @@ const NOT_RECORDED = [
     'COMMAND_Test::testReturnsListOfCommandInfoWithNoArguments',
     'CONFIG_Test::testReturnsListOfConfigurationValues',
     'CONFIG_Test::testReturnsListOfConfigurationValuesResp3',
+    'FTHYBRID_Test::testHybridSearchQueryWithVsimKNN',
     'FTHYBRID_Test::testHybridSearchQueryWithVsimRange',
     'FTPROFILE_Test::testProfileReturnsPerformanceInformationAboutGivenQuery',
     'FTSEARCH_Test::testSearchQueryWithTimeoutFailPolicyThrowsException',
@@ -63,6 +66,8 @@ const NOT_RECORDED = [
     'HIMPORT_Test::testClusterFansOutPrepareToEveryMasterAndPinsPerNode',
     'HIMPORT_Test::testClusterMultiplePreparesAndDiscardManageStatePerNode',
     'HIMPORT_Test::testClusterPerNodeStateWithoutAutoPrepareErrorsOnlyWhereMissing',
+    'HOTKEYS_Test::testRetrieveHotKeys',
+    'HOTKEYS_Test::testRetrieveHotKeysResp3',
     'HPTTL_Test::testReturnsRemainingTTL',
     'HRANDFIELD_Test::testReturnsRandomFieldsFromHash',
     'HRANDFIELD_Test::testReturnsRandomFieldsFromHashResp3',
@@ -71,6 +76,7 @@ const NOT_RECORDED = [
     'INFO_Test::testReturnsAnArrayOfInfoResp3',
     'JSONGET_Test::testReturnsJsonValuesArrayOnMultiplePathsProvided',
     'LASTSAVE_Test::testReturnsIntegerValue',
+    'LASTSAVE_Test::testReturnsIntegerValueResp3',
     'MIGRATE_Test::testReturnsErrorOnUnreacheableDestination',
     'MONITOR_Test::testReturnsStatusResponseAndReadsEventsFromTheConnection',
     'OBJECT_Test::testObjectIdletime',
@@ -81,6 +87,7 @@ const NOT_RECORDED = [
     'SET_Test::testSetStringValueWithModifierPX',
     'SET_Test::testSetStringValueWithModifierPXUsingCluster',
     'SLOWLOG_Test::testReturnsAnArrayOfLoggedCommands',
+    'SLOWLOG_Test::testReturnsAnArrayOfLoggedCommandsResp3',
     'SPOP_Test::testPopsRandomMemberFromSet',
     'SPOP_Test::testPopsRandomMemberFromSetResp3',
     'SRANDMEMBER_Test::testReturnsRandomMemberFromSet',
@@ -156,6 +163,8 @@ final class Log
             // the ids are of milliseconds: no two of a test may be the same
             usleep(2_000);
         }
+        // other times than in a recording without it: connected_merge.php
+        usleep((int) getenv('PAUSE'));
         self::$isNested = true;
         try {
             $result = $call();
@@ -170,7 +179,7 @@ final class Log
             'ftaggregate' => $result[1] ?? null,
             default => null,
         };
-        if (is_string($made) || is_int($made) && $made !== 0) {
+        if ((is_string($made) || is_int($made) && $made !== 0) && !in_array($made, Made::$ids, true)) {
             Made::$ids[] = $made;
         }
         self::$events[] = $entry + ['returns' => encode($result)];
@@ -236,7 +245,7 @@ foreach (testFiles('Redis') as $file) {
     $class = $namespace . '\\' . basename($file, '.php');
     $upstream = substr($file, strlen(ROOT) + 1);
     load($file, [
-        '/new (\w+(?:Arguments|Field))\(/' => '\Recorder\build($1::class, ',
+        '/new (\w+(?:Arguments|Field|StreamOptions))\(/' => '\Recorder\build($1::class, ',
         // the class of a parameter: it is a builder here
         '/\w+Arguments (?=\$arguments,)/' => '',
         '/(?<![\w>:\\\\])(?<!function )(usleep|sleep|time|microtime)\(/' => '\Recorder\Clock::$1(',

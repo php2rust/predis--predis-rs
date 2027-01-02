@@ -1,17 +1,18 @@
 # Differences from PHP
 
 This is the complete list of the known differences between `php2rs-predis-predis` and
-`predis/predis` 2.4.1. Each one has its reason, and the test that fixes the behaviour
+`predis/predis` 3.9.0. Each one has its reason, and the test that fixes the behaviour
 of the port. "Types" in the column "Test" means that the compiler enforces it.
 
 Review: on 2026-12-26 the number of assertions of each ported test was compared with the
 PHP test. Approved by the owner on 2026-12-26.
-Each difference has an issue in this repository.
+The differences 1 to 23 were reviewed; 24 to 29 came with Predis 3.9.0 on 2027-01-02.
+Each difference up to 23 has an issue in this repository.
 
 | No. | In PHP | In this port | Reason | Test | Issue |
 |---|---|---|---|---|---|
 | 1 | A `Client` belongs to one request. | A `Client` may be used by several threads. A command, a pipeline and a transaction keep the other threads away from their server until they end. A PUB/SUB or MONITOR consumer does not: give it a client of its own. | PHP has no threads. | `turns_test.rs` | [#16](https://github.com/php2rust/predis--predis-rs/issues/16) |
-| 2 | Predis can use the connections `PhpiredisStreamConnection`, `PhpiredisSocketConnection`, `RelayConnection` and `WebdisConnection`. | They are not there. Naming one gives a `NotSupportedException`, and the scheme `http` is unknown. The Relay pipeline, transaction and consumer, and `PhpiredisCRC16`, are not there. | They need the C extensions phpiredis or relay. Upstream has deprecated the phpiredis ones and Webdis. | `connections_option_test.rs` | [#10](https://github.com/php2rust/predis--predis-rs/issues/10) |
+| 2 | Predis can use the connection `RelayConnection`. | It is not there. Naming it gives a `NotSupportedException`. The Relay pipeline, transaction and consumer are not there. | They need the C extension relay. | `connections_option_test.rs` | [#10](https://github.com/php2rust/predis--predis-rs/issues/10) |
 | 3 | A reply has no limits, and a length that is not a number reads as 0. | A `ProtocolException` for a string above 512 MiB, an array above 2^32 - 1 elements, more than 128 arrays in one another, and a length that is not a number. | A server that is not Redis cannot fill the memory. | `connection_errors_test.rs` | [#17](https://github.com/php2rust/predis--predis-rs/issues/17) |
 | 4 | TLS has the versions that OpenSSL allows, also below 1.2. | TLS 1.2 and 1.3. Options that leave neither give a `NotSupportedException`. | rustls has no older version. | `limits_the_versions_of_tls` | [#18](https://github.com/php2rust/predis--predis-rs/issues/18) |
 | 5 | The option `ssl` takes `ciphers` and `security_level`, and a private key with the old encryption of OpenSSL (`Proc-Type: 4,ENCRYPTED`). | These give a `NotSupportedException`. | rustls has no equal for the two options. `openssl pkcs8 -topk8` writes the key in the new encryption, which the port reads. | `refuses_the_options_that_rustls_does_not_have` | [#12](https://github.com/php2rust/predis--predis-rs/issues/12) |
@@ -22,7 +23,7 @@ Each difference has an issue in this repository.
 | 10 | `pipeline()`, `transaction()` and `pubSubLoop()` take options, a callable, or both. | Each form is a method: for example `create_pipeline()`, `pipeline_with()` and `pipeline()`. They borrow the client. | Rust has no optional or mixed parameters. | Types | [#23](https://github.com/php2rust/predis--predis-rs/issues/23) |
 | 11 | `AbortedMultiExecException::getTransaction()` gives the transaction. | It is not there. | The exception cannot hold a transaction that borrows the client. | None | [#24](https://github.com/php2rust/predis--predis-rs/issues/24) |
 | 12 | `Client::getIterator()` iterates over clients of the nodes. | `Client::clients()` gives a list of the id of each node and its client. | The same data. | `testGetIteratorWithTraversableConnections` | [#25](https://github.com/php2rust/predis--predis-rs/issues/25) |
-| 13 | `ConnectionErrorProof` puts exceptions and replies in one array. After a read error it can give fewer elements than commands, or a `ValueError`. | It gives a `Result` for each command. Each command without a reply has the exception. | PHP counts its queue after it took commands from it, which is an upstream error. | `connection_error_proof_test.rs` | [#26](https://github.com/php2rust/predis--predis-rs/issues/26) |
+| 13 | `ConnectionErrorProof` puts exceptions and replies in one array. | It gives a `Result` for each command. | Rust has no mixed arrays. | `connection_error_proof_test.rs` | [#26](https://github.com/php2rust/predis--predis-rs/issues/26) |
 | 14 | `Session\Handler` is registered with `session_set_save_handler()`. Its lifetime is `session.gc_maxlifetime`. | The application calls the handler. Its lifetime is the option `gc_maxlifetime`, or 1440 seconds. | Rust has no session module and no `php.ini`. | `session_handler_test.rs` | [#27](https://github.com/php2rust/predis--predis-rs/issues/27) |
 | 15 | A class of a command extends `Command` and may implement `PrefixableCommandInterface`. | A command class is a value, `command::Definition`, with functions for `setArguments()` and `parseResponse()`. | Rust has no inheritance. | Types | [#28](https://github.com/php2rust/predis--predis-rs/issues/28) |
 | 16 | An argument builder has constructor arguments and default values. | The arguments are methods, for example `.alias()` and `.sortable()`. A default is left out. | Rust has no default values. | Types | [#29](https://github.com/php2rust/predis--predis-rs/issues/29) |
@@ -33,3 +34,9 @@ Each difference has an issue in this repository.
 | 21 | `HSCAN` looks for `NOVALUES` in the arguments given to `setArguments()`. | It looks in the arguments that the command has, so also in those of `setRawArguments()`. | The reply is then read correctly in both cases. | `recorded_command_test.rs` | [#34](https://github.com/php2rust/predis--predis-rs/issues/34) |
 | 22 | An exception of a `toArray()` method of the application keeps its class. | It arrives as an `Error` with its message. | The port knows the classes of Predis only. | None | [#35](https://github.com/php2rust/predis--predis-rs/issues/35) |
 | 23 | Connections, clusters and parameters can be serialized. | They cannot. Parameters can be cloned. | The port has no PHP `serialize()` for objects. | None | [#36](https://github.com/php2rust/predis--predis-rs/issues/36) |
+| 24 | A stream is an object of the `StreamInterface` of PSR-7. | It is an object of the trait `StreamInterface` of this crate, with the same methods. | A dependency for one interface has no use here. | `stream_test.rs` | |
+| 25 | The metrics go to the global meter provider of OpenTelemetry. | There is no global provider: the application gives the provider with the configuration. | The port does not depend on the API of OpenTelemetry. | `otel_integration_test.rs` | |
+| 26 | `RedisCluster::read()` without nodes waits without an end. | It gives a `ClientException`, "No connections available in the pool". | A call that cannot end has no use. | None | |
+| 27 | The consumers and the dispatcher loops have abstract classes, which an application can extend. | They are not there. | Rust has no inheritance. | Types | |
+| 28 | `RedisStrategy` keeps its handlers in the protected property `$commands`. | `RedisStrategy::command_handler()` gives the handler of a command. | A subclass reads the property; Rust has no subclasses. | Types | |
+| 29 | A command with an argument of the wrong type gives a `TypeError` that ends with "called in FILE on line N". | The message has no such end. | The file is the one of the PHP caller. | `himport_container_test.rs` | |

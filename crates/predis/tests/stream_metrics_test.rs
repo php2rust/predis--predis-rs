@@ -166,7 +166,7 @@ fn testIgnoresReadThatReturnedNothing() {
     let metrics = enable(&[]);
     xread(&client_returning(Value::Null), &["stream:foo"], &["$"]);
     xreadgroup(&client_returning(Value::Null), &["stream:foo", ">"]);
-    assert!(metrics.recorded(LAG).is_empty());
+    assert_eq!(metrics.recorded(LAG), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn testIgnoresStreamsWhenGroupIsDisabled() {
     let metrics = Metrics::enable(&[metric_group::RESILIENCY], &[]);
     let response = list(vec![stream("stream:foo", vec![entry(entry_id(1))])]);
     xread(&client_returning(response), &["stream:foo"], &["0"]);
-    assert!(metrics.recorded(LAG).is_empty());
+    assert_eq!(metrics.recorded(LAG), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
 }
 
 #[test]
