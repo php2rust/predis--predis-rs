@@ -4,11 +4,15 @@
 
 use php2rs_compatibility_tools::value::Value;
 
-use crate::support::{assert_same, redis_8, reply, vals};
+use rstest::rstest;
 
-#[test]
-fn testReturnsRandomMemberFromSet() {
-    let Some((_lock, redis)) = redis_8() else {
+use crate::support::{assert_same, redis_8_with, reply, vals};
+
+#[rstest]
+#[case::testReturnsRandomMemberFromSet(2)]
+#[case::testReturnsRandomMemberFromSetResp3(3)]
+fn testReturnsRandomMemberFromSet(#[case] protocol: i64) {
+    let Some((_lock, redis)) = redis_8_with(protocol) else {
         return;
     };
     reply(redis.call("sadd", vals!["letters", "a", "b"]));

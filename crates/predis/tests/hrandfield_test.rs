@@ -35,3 +35,15 @@ fn testReturnsRandomFieldsFromHash(
         assert!(expected.contains(&field.as_str()), "{field}");
     }
 }
+
+/// Upstream uses `getClient()` in this test too.
+#[test]
+fn testReturnsRandomFieldsFromHashResp3() {
+    let Some((_lock, redis)) = redis_8() else {
+        return;
+    };
+    let pairs = vals!["key", "key1", "value1", "key2", "value2", "key3", "value3"];
+    reply(redis.call("hset", pairs));
+    let field = reply(redis.call("hrandfield", vals!["key"]));
+    assert!(vals!["key1", "key2", "key3"].contains(&field), "{field:?}");
+}

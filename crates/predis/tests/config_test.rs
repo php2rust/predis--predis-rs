@@ -4,11 +4,15 @@
 
 use php2rs_compatibility_tools::value::Key;
 
-use crate::support::{redis_8, reply, vals};
+use rstest::rstest;
 
-#[test]
-fn testReturnsListOfConfigurationValues() {
-    let Some((_lock, redis)) = redis_8() else {
+use crate::support::{redis_8_with, reply, vals};
+
+#[rstest]
+#[case::testReturnsListOfConfigurationValues(2)]
+#[case::testReturnsListOfConfigurationValuesResp3(3)]
+fn testReturnsListOfConfigurationValues(#[case] protocol: i64) {
+    let Some((_lock, redis)) = redis_8_with(protocol) else {
         return;
     };
     let configs = reply(redis.call("config", vals!["GET", "*"]));

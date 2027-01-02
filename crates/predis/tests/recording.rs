@@ -82,6 +82,9 @@ pub fn decoded(value: &Value) -> Value {
         // "INF", "-INF" and "NAN" are names of Rust too.
         return Value::Float(text(json, "float").parse().unwrap());
     }
+    if member(json, "varies").is_some() {
+        return Value::from(format!("{VARIES}{}", text(json, "varies")));
+    }
     if member(json, "hex").is_some() {
         let bytes: Vec<u8> = text(json, "hex")
             .as_bytes()
@@ -152,8 +155,26 @@ fn object(class: &str, arguments: &[Value], calls: Option<&PhpArray>) -> Value {
     }
 }
 
+/// What starts the value of a reply that was another one in each
+/// recording; the name of its type follows.
+const VARIES: &str = "\0varies:";
+
+/// The type of a value that varies.
+fn varying_type(value: &Value) -> Option<String> {
+    let text = value.as_string()?.to_string_lossy().into_owned();
+    text.strip_prefix(VARIES).map(str::to_owned)
+}
+
 /// `$expected === $actual`, objects by their class and what they hold.
 fn same(expected: &Value, actual: &Value) -> bool {
+    if let Some(kind) = varying_type(expected) {
+        return match actual {
+            Value::Int(_) => kind == "integer",
+            Value::Float(_) => kind == "double",
+            Value::String(_) => kind == "string",
+            _ => false,
+        };
+    }
     match (expected, actual) {
         (Value::Array(expected), Value::Array(actual)) => {
             expected.len() == actual.len()

@@ -327,8 +327,13 @@ pub fn cluster_client(
 
 /// `getClient()` of a connected test on the server `redis_8`.
 pub fn redis_8() -> Option<(MutexGuard<'static, ()>, Client)> {
+    redis_8_with(2)
+}
+
+/// As [`redis_8`]; with protocol 3 it is `getResp3Client()`.
+pub fn redis_8_with(protocol: i64) -> Option<(MutexGuard<'static, ()>, Client)> {
     let (guard, server) = server("redis_8")?;
-    let client = server.client(&PhpArray::new());
+    let client = server.client(&assoc(&[("protocol", protocol.into())]));
     reply(client.call("FLUSHDB", Vec::new()));
     Some((guard, client))
 }

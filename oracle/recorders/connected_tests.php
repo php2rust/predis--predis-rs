@@ -37,15 +37,20 @@ namespace Recorder;
 
 /**
  * The tests whose replies are a time, a random choice, the state of the
- * server or text with its parts in any order. Upstream asserts little about them; they have Rust tests of their
- * own.
+ * server or text with its parts in any order. Upstream asserts little about
+ * them; they have Rust tests of their own.
  */
 const NOT_RECORDED = [
+    'BLESS_Test::testSetGetScanAndClearFlags',
+    'BLESS_Test::testSetGetScanAndClearFlagsResp3',
     'CLIENT_Test::testReturnsListOfConnectedClients',
+    'CLIENT_Test::testReturnsListOfConnectedClientsResp3',
+    'CLIENT_Test::testSetInfoToCurrentClientConnection',
     'CLUSTER_Test::testAddSlotsRangeToGivenNode',
     'CLUSTER_Test::testLinksReturnsClusterPeerLinks',
     'COMMAND_Test::testReturnsListOfCommandInfoWithNoArguments',
     'CONFIG_Test::testReturnsListOfConfigurationValues',
+    'CONFIG_Test::testReturnsListOfConfigurationValuesResp3',
     'FTPROFILE_Test::testProfileReturnsPerformanceInformationAboutGivenQuery',
     'FTSEARCH_Test::testSearchQueryWithTimeoutFailPolicyThrowsException',
     'FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyCarriesWarningResp3',
@@ -59,22 +64,31 @@ const NOT_RECORDED = [
     'HIMPORT_Test::testClusterPerNodeStateWithoutAutoPrepareErrorsOnlyWhereMissing',
     'HPTTL_Test::testReturnsRemainingTTL',
     'HRANDFIELD_Test::testReturnsRandomFieldsFromHash',
+    'HRANDFIELD_Test::testReturnsRandomFieldsFromHashResp3',
     'HSETEX_Test::testSetHashFieldRetainingTTLValue',
     'INFO_Test::testReturnsAnArrayOfInfo',
+    'INFO_Test::testReturnsAnArrayOfInfoResp3',
     'JSONGET_Test::testReturnsJsonValuesArrayOnMultiplePathsProvided',
     'LASTSAVE_Test::testReturnsIntegerValue',
     'MIGRATE_Test::testReturnsErrorOnUnreacheableDestination',
+    'MONITOR_Test::testReturnsStatusResponseAndReadsEventsFromTheConnection',
     'OBJECT_Test::testObjectIdletime',
     'PEXPIRE_Test::testConsistencyWithTTL',
     'PTTL_Test::testReturnsTTL',
     'RANDOMKEY_Test::testReturnsZeroOnNonExpiringKeys',
+    'RANDOMKEY_Test::testReturnsZeroOnNonExpiringKeysResp3',
     'SET_Test::testSetStringValueWithModifierPX',
     'SET_Test::testSetStringValueWithModifierPXUsingCluster',
     'SLOWLOG_Test::testReturnsAnArrayOfLoggedCommands',
     'SPOP_Test::testPopsRandomMemberFromSet',
+    'SPOP_Test::testPopsRandomMemberFromSetResp3',
     'SRANDMEMBER_Test::testReturnsRandomMemberFromSet',
+    'SRANDMEMBER_Test::testReturnsRandomMemberFromSetResp3',
+    'SUNSUBSCRIBE_Test::testUnsubscribesFromAllSubscribedChannels',
     'TIME_Test::testReturnsServerTime',
     'UNSUBSCRIBE_Test::testUnsubscribesFromAllSubscribedChannels',
+    'VRANDMEMBER_Test::testReturnsRandomMember',
+    'VRANDMEMBER_Test::testReturnsRandomMemberResp3',
 ];
 
 final class Log
@@ -195,7 +209,7 @@ require __DIR__ . '/lib/client_proxy.php';
 load(ROOT . '/tests/PHPUnit/PredisTestCase.php', [
     '/new Client\(/' => 'new \Recorder\RecordedClient(',
     '/(?<![\w>])usleep\(/' => '\Recorder\Clock::usleep(',
-    '/\$client = (\$this->createClient\(null, null, true\));\s+\$info = (array_change_key_case\()\$client(->info\(\)\));/'
+    '/\$client = (\$this->createClient(?:ForVersionCheck)?\((?:null, null, true)?\));\s+\$info = (array_change_key_case\()\$client(->info\(\)\));/'
         => '$info = \Recorder\serverInfo(fn () => $2$1$3);',
 ]);
 require ROOT . '/tests/PHPUnit/PredisCommandTestCase.php';

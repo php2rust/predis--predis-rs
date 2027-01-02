@@ -5,11 +5,15 @@
 use php2rs_compatibility_tools::value::{Key, Value};
 use php2rs_predis_predis::Command;
 
-use crate::support::redis_8;
+use rstest::rstest;
 
-#[test]
-fn testReturnsAnArrayOfInfo() {
-    let Some((_lock, redis)) = redis_8() else {
+use crate::support::redis_8_with;
+
+#[rstest]
+#[case::testReturnsAnArrayOfInfo(2)]
+#[case::testReturnsAnArrayOfInfoResp3(3)]
+fn testReturnsAnArrayOfInfo(#[case] protocol: i64) {
+    let Some((_lock, redis)) = redis_8_with(protocol) else {
         return;
     };
     let command = Command::instance("INFO").unwrap();
