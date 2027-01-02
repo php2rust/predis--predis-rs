@@ -508,7 +508,7 @@ tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest
 tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testCommandsWithKeysArePrefixable	ported	crates/predis/tests/command_checklist_test.rs::testCommandsWithKeysArePrefixable
 tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testConstructorWithPrefix	ported	crates/predis/tests/key_prefix_processor_test.rs::testConstructorWithPrefix
 tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testInstanceCanBeCastedToString	ported	crates/predis/tests/key_prefix_processor_test.rs::testInstanceCanBeCastedToString
-tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testProcessPrefixableCommandInterface	n/a: mocks PrefixableCommandInterface; no command of this port implements it	
+tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testProcessPrefixableCommandInterface	ported	crates/predis/tests/key_prefix_processor_test.rs::testProcessPrefixableCommandInterface
 tests/Predis/Command/Processor/KeyPrefixProcessorTest.php	KeyPrefixProcessorTest::testSkipNotPrefixableCommands	ported	crates/predis/tests/key_prefix_processor_test.rs::testSkipNotPrefixableCommands
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testAddMoreProcessors	ported	crates/predis/tests/processor_chain_test.rs::testAddMoreProcessors
 tests/Predis/Command/Processor/ProcessorChainTest.php	ProcessorChainTest::testAddProcessors	ported	crates/predis/tests/processor_chain_test.rs::testAddProcessors
@@ -2219,7 +2219,7 @@ tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testFilterArgumentsWit
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testPrefixKeys	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsErrorOnUnreachableDestination	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
+tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsErrorOnUnreachableDestination	ported	crates/predis/tests/migrate_test.rs::testReturnsErrorOnUnreachableDestination
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsStatusNOKEYOnNonExistingKey	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsStatusNOKEYOnNonExistingKeyResp3	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/MIGRATE_Test.php	MIGRATE_Test::testReturnsStatusNOKEYOnNonExistingKeyUsingRelay	n/a: needs the relay C extension	
@@ -3660,8 +3660,8 @@ tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testFilterArgu
 tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testPrefixKeys	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMember	ported	crates/predis/tests/vrandmember_test.rs::testReturnsRandomMember
-tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMemberResp3	ported	crates/predis/tests/vrandmember_test.rs::testReturnsRandomMember
+tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMember	ported	crates/predis/tests/vector_set_test.rs::testReturnsRandomMember
+tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMemberResp3	ported	crates/predis/tests/vector_set_test.rs::testReturnsRandomMember
 tests/Predis/Command/Redis/VRANGE_Test.php	VRANGE_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANGE_Test.php	VRANGE_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANGE_Test.php	VRANGE_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls

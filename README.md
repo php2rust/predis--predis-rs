@@ -35,8 +35,8 @@ difference from PHP. Nothing is published on crates.io.
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| predis/predis | 5,467 | 5,373 | 94 | 0 |
-| **Total** | 5,467 | 5,373 | 94 | 0 |
+| predis/predis | 5,467 | 5,374 | 93 | 0 |
+| **Total** | 5,467 | 5,374 | 93 | 0 |
 
 ## Recorded tests
 

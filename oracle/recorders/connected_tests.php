@@ -77,7 +77,7 @@ const NOT_RECORDED = [
     'JSONGET_Test::testReturnsJsonValuesArrayOnMultiplePathsProvided',
     'LASTSAVE_Test::testReturnsIntegerValue',
     'LASTSAVE_Test::testReturnsIntegerValueResp3',
-    'MIGRATE_Test::testReturnsErrorOnUnreacheableDestination',
+    'MIGRATE_Test::testReturnsErrorOnUnreachableDestination',
     'MONITOR_Test::testReturnsStatusResponseAndReadsEventsFromTheConnection',
     'OBJECT_Test::testObjectIdletime',
     'PEXPIRE_Test::testConsistencyWithTTL',

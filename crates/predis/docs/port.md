@@ -27,7 +27,7 @@ assert_eq!(Value::from("hello"), greeting.to_value());
 | the retries and the metrics | `src/Retry/`, `src/Observability/` | `custom_retry_test.rs`, `operation_duration_test.rs`, `error_counter_test.rs` |
 | the session handler | `src/Session/Handler.php` | `session_handler_test.rs` |
 
-Upstream has 5,467 tests. 5,373 are ported. The other 94 need a C extension
+Upstream has 5,467 tests. 5,374 are ported. The other 93 need a C extension
 of PHP, or check something that the types of Rust enforce;
 `parity/predis/predis.tsv` has the reason for each one.
 
