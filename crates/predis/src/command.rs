@@ -1,6 +1,6 @@
 //! Port of Predis' command objects: the command factory
 //! (`createCommand()`), and each command's `setArguments()` and
-//! `parseResponse()`, which [`table`] lists.
+//! `parseResponse()`, which the module `table` lists.
 //!
 //! Upstream: predis/predis src/Command/Command.php src/Command/CommandInterface.php src/Command/RawCommand.php src/Command/ScriptCommand.php
 
@@ -98,7 +98,7 @@ impl Command {
         )
     }
 
-    /// `getId()`.
+    /// `getId()`: the name of the command in capital letters, such as `GET`.
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -138,7 +138,7 @@ impl Command {
         &mut self.arguments
     }
 
-    /// `getArgument($index)`.
+    /// `getArgument($index)`: from 0, as the command sends it.
     pub fn argument(&self, index: usize) -> Option<&Value> {
         self.arguments.get(&Key::Int(i64::try_from(index).ok()?))
     }

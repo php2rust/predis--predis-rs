@@ -104,7 +104,8 @@ impl Node {
     }
 }
 
-/// `Predis\Connection\ConnectionInterface`.
+/// `Predis\Connection\ConnectionInterface`: a connection to one server, or an
+/// aggregate of several.
 pub trait Connection: Any + fmt::Debug + Send + Sync {
     /// `connect()`.
     ///

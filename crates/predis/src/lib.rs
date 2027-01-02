@@ -1,5 +1,22 @@
-//! Port of predis/predis, the PHP Redis client: its command classes
-//! ([`Command`]) and its client.
+//! An unofficial Rust port of [predis/predis](https://github.com/predis/predis)
+//! 2.4.1: the PHP client of Redis, with clusters, replication, pipelines,
+//! transactions and PUB/SUB.
+//!
+//! ```no_run
+//! use php2rs_compatibility_tools::value::Value;
+//! use php2rs_predis_predis::Client;
+//!
+//! let client = Client::new(&Value::from("tcp://127.0.0.1:6379"), &Value::Null)?;
+//! client.call("set", vec!["greeting".into(), "hello".into()])?;
+//! let greeting = client.call("get", vec!["greeting".into()])?;
+//! assert_eq!(greeting.to_value(), Value::from("hello"));
+//! # Ok::<(), php2rs_predis_predis::Exception>(())
+//! ```
+//!
+//! The [list of differences from PHP][differences] is in the repository.
+//!
+//! [differences]: https://github.com/php2rust/predis--predis-rs/blob/main/crates/predis/docs/differences.md
+//!
 //! [`Client`] sends commands over a [`Connection`] to one server, a cluster
 //! or a replication, with Predis' connection [`Parameters`], its client
 //! [`Options`], the [`KeyPrefixProcessor`], its replies ([`Response`], [`Status`],
