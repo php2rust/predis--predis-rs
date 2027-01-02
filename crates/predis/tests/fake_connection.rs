@@ -403,6 +403,8 @@ pub struct FakeAggregate {
     /// `getCurrent()` of a replication.
     current: Option<SharedNode>,
     executed: Mutex<Vec<String>>,
+    /// `getIterator()` of a cluster.
+    nodes: Vec<SharedNode>,
 }
 
 impl fmt::Debug for FakeAggregate {
@@ -456,6 +458,14 @@ impl FakeAggregate {
         })
     }
 
+    /// A cluster whose `getIterator()` gives these nodes.
+    pub fn of_nodes(nodes: &[Shared<FakeNode>]) -> Shared<Self> {
+        Shared::new(Self {
+            nodes: nodes.iter().filter_map(|node| node.shared()).collect(),
+            ..Self::build(Kind::Cluster, Parameters::default())
+        })
+    }
+
     fn build(kind: Kind, parameters: Parameters) -> Self {
         Self {
             kind,
@@ -472,6 +482,7 @@ impl FakeAggregate {
             slots: Slots::unknown(),
             current: None,
             executed: Mutex::default(),
+            nodes: Vec::new(),
         }
     }
 
@@ -555,6 +566,10 @@ impl Connection for FakeAggregate {
         self.node.write(buffer)
     }
 
+    fn read(&self) -> Result<Response, Exception> {
+        self.node.read()
+    }
+
     fn connection_parameters(&self) -> Option<Parameters> {
         Some(self.parameters.clone())
     }
@@ -615,7 +630,7 @@ impl AggregateConnection for FakeAggregate {
 
 impl ClusterConnection for FakeAggregate {
     fn nodes(&self) -> Result<Vec<SharedNode>, Exception> {
-        Ok(Vec::new())
+        Ok(self.nodes.clone())
     }
 
     fn execute_on_each_node(&self, command: &Command) -> Result<Vec<Response>, Exception> {

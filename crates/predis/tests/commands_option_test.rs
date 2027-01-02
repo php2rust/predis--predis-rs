@@ -163,3 +163,12 @@ fn refuses_the_name_of_an_unknown_class() {
         "The command class App\\FooCommand is not one of Predis",
     );
 }
+
+#[test]
+fn testDoesNotCallStringNamingFunction() {
+    assert_throws(
+        with("time").commands(),
+        ExceptionClass::InvalidArgument,
+        "Predis\\Configuration\\Option\\Commands does not recognize `time` as a supported configuration string",
+    );
+}

@@ -499,3 +499,15 @@ fn makes_the_calls_of_php(#[case] class: &str, #[case] new: fn() -> AMap) {
         }
     }
 }
+
+#[test]
+fn testOffsetUnsetDoesNotPolluteSlotMapOnGapSlot() {
+    let mut map = slot_map();
+    map.set_slots(0, 100, &"127.0.0.1:6379").unwrap();
+    map.set_slots(200, 300, &"127.0.0.1:6380").unwrap();
+    assert!(!map.contains(150));
+    assert_same(&Value::Null, &map.at(150));
+    map.unset(150).unwrap();
+    assert!(!map.contains(150));
+    assert_same(&Value::Null, &map.at(150));
+}

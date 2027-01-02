@@ -1,6 +1,6 @@
-//! Port of tests/Predis/Command/Redis/Container/AbstractContainerTest.php.
+//! Port of tests/Predis/Command/Container/AbstractContainerTest.php.
 //!
-//! Upstream: predis/predis tests/Predis/Command/Redis/Container/AbstractContainerTest.php
+//! Upstream: predis/predis tests/Predis/Command/Container/AbstractContainerTest.php
 
 use std::cell::RefCell;
 

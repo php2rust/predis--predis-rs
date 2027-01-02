@@ -18,7 +18,8 @@
 // Output, one test a line:
 //   {"file": ..., "test": method, "set": data set name, "events": [...]}
 // and each event is one of
-//   {"client": parameters other than the server's}: a new client
+//   {"client": parameters other than the server's, "options": options other
+//    than the ones of the server}: a new client
 //   {"on": number of the client, "container": name | "connection": true,
 //    "call": method, "with": arguments,
 //    "returns": reply | "throws": [class, message]}
@@ -46,7 +47,16 @@ const NOT_RECORDED = [
     'COMMAND_Test::testReturnsListOfCommandInfoWithNoArguments',
     'CONFIG_Test::testReturnsListOfConfigurationValues',
     'FTPROFILE_Test::testProfileReturnsPerformanceInformationAboutGivenQuery',
+    'FTSEARCH_Test::testSearchQueryWithTimeoutFailPolicyThrowsException',
+    'FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyCarriesWarningResp3',
+    'FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyReturnsPartialResults',
+    'FTSEARCH_Test::testSearchQueryWithTimeoutReturnStrictPolicyReturnsPartialResults',
     'HGETEX_Test::testRemovesAssociatedTTLFromHash',
+    'HIMPORT_Test::testClusterAutoPrepareRecoversOnNodeMissingFieldset',
+    'HIMPORT_Test::testClusterContainerSetUsesFieldsetPreloadedOnOwningNode',
+    'HIMPORT_Test::testClusterFansOutPrepareToEveryMasterAndPinsPerNode',
+    'HIMPORT_Test::testClusterMultiplePreparesAndDiscardManageStatePerNode',
+    'HIMPORT_Test::testClusterPerNodeStateWithoutAutoPrepareErrorsOnlyWhereMissing',
     'HPTTL_Test::testReturnsRemainingTTL',
     'HRANDFIELD_Test::testReturnsRandomFieldsFromHash',
     'HSETEX_Test::testSetHashFieldRetainingTTLValue',
@@ -80,12 +90,23 @@ final class Log
         self::$clients = new \SplObjectStorage();
     }
 
-    public static function client(RecordedClient $client, array $parameters): void
+    public static function client(RecordedClient $client, array $parameters, ?array $options): void
     {
         self::$clients[$client] = count(self::$clients);
-        $isDatabase = isset($parameters['database'])
-            && $parameters['database'] !== constant('REDIS_SERVER_DBNUM');
-        self::$events[] = ['client' => encode($isDatabase ? ['database' => $parameters['database']] : [])];
+        $defaults = ['database' => constant('REDIS_SERVER_DBNUM'), 'protocol' => 2, 'retry' => null, 'cache' => null];
+        $parameters = array_filter(
+            array_intersect_key(($options['parameters'] ?? []) + $parameters, $defaults),
+            static fn ($value, $name) => $value !== $defaults[$name],
+            ARRAY_FILTER_USE_BOTH
+        );
+        $options = array_diff_key($options ?? [], ['commands' => true, 'cluster' => true, 'parameters' => true]);
+        self::$events[] = ['client' => encode($parameters)] + ($options === [] ? [] : ['options' => encode($options)]);
+    }
+
+    /** Whether a call of a client runs, which makes others. */
+    public static function isNested(): bool
+    {
+        return self::$isNested;
     }
 
     /** The calls that fill a builder are written with the builder. */
@@ -127,7 +148,7 @@ final class Log
         }
         $made = match (strtolower($method)) {
             'xadd' => $result,
-            'ftaggregate' => $result[1],
+            'ftaggregate' => $result[1] ?? null,
             default => null,
         };
         if (is_string($made) || is_int($made) && $made !== 0) {
@@ -164,9 +185,11 @@ function groups(\ReflectionMethod $method): array
 define('REDIS_SERVER_HOST', getenv('REDIS_SERVER_HOST'));
 define('REDIS_SERVER_PORT', (int) (getenv('REDIS_SERVER_PORT') ?: 6379));
 define('REDIS_SERVER_DBNUM', (int) getenv('REDIS_SERVER_DBNUM'));
+define('REDIS_PASSWORD', '');
 define('REDIS_CLUSTER_ENDPOINTS', (string) getenv('REDIS_CLUSTER_ENDPOINTS'));
 putenv('REDIS_STACK_SERVER_PORT=' . REDIS_SERVER_PORT);
 
+require __DIR__ . '/lib/psr.php';
 require __DIR__ . '/lib/recorder.php';
 require __DIR__ . '/lib/client_proxy.php';
 load(ROOT . '/tests/PHPUnit/PredisTestCase.php', [
@@ -195,6 +218,8 @@ foreach (testFiles('Redis') as $file) {
     $upstream = substr($file, strlen(ROOT) + 1);
     load($file, [
         '/new (\w+(?:Arguments|Field))\(/' => '\Recorder\build($1::class, ',
+        // the class of a parameter: it is a builder here
+        '/\w+Arguments (?=\$arguments,)/' => '',
         '/(?<![\w>:\\\\])(?<!function )(usleep|sleep|time|microtime)\(/' => '\Recorder\Clock::$1(',
     ]);
     foreach ((new \ReflectionClass($class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {

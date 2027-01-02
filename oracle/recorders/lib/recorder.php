@@ -35,6 +35,11 @@ function encode(mixed $value): mixed
         return ['new' => get_class($value->object), 'with' => $value->arguments]
             + ($value->then === [] ? [] : ['then' => $value->then]);
     }
+    if ($value instanceof \Predis\Consumer\Push\PushResponse) {
+        $response = (new \ReflectionProperty($value, 'response'))->getValue($value);
+
+        return ['new' => get_class($value), 'with' => [encode($response)]];
+    }
     if (is_object($value)) {
         return ['new' => get_class($value), 'with' => constructorArguments($value)];
     }

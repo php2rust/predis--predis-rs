@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 
 use php2rs_compatibility_tools::value::{Key, Value};
 use php2rs_predis_predis::{ExceptionClass, Parameters};
+use rstest::rstest;
 
 use crate::support::{assert_same, assert_throws, assoc, list, vals};
 
@@ -353,4 +354,47 @@ fn testSetParameters() {
     let mut parameters = Parameters::default();
     parameters.set("property", Value::from("value"));
     assert_same(&Value::from("value"), parameters.get("property").unwrap());
+}
+
+#[test]
+fn testParsingURIThrowOnInvalidURIWithoutCredentialsInMessage() {
+    assert_throws(
+        Parameters::parse(b"rediss://predis:s3cr/t@10.10.10.10:99999"),
+        ExceptionClass::InvalidArgument,
+        "Invalid parameters URI: rediss://***@10.10.10.10:99999",
+    );
+}
+
+/// `username`, `password`, `user` and `pass` of a URI, as JSON.
+#[rstest]
+#[case::testRedisSchemeDecodesPercentEncodedUsernameAndPassword(
+    "redis://us%40er:p%40ss%3Aw%2Ford%25@10.10.10.10/5",
+    Some(["us@er", "p@ss:w/ord%"])
+)]
+#[case::testRedisSchemeDoesNotDecodeUserAndPassInQueryStringTwice(
+    "redis://10.10.10.10/5?user=us%2540er&pass=p%2540ss",
+    Some(["us%40er", "p%40ss"])
+)]
+#[case::testRedisSchemeIgnoresArrayUserAndPassInQueryString(
+    "redis://10.10.10.10/5?user[]=predis&pass[]=secret",
+    None
+)]
+#[case::ignores_arrays_next_to_the_user_info(
+    "redis://predis:secret@10.10.10.10/5?user[]=ignored&pass[]=ignored",
+    Some(["predis", "secret"])
+)]
+#[case::testRedisSchemeUserInfoTakesPrecedenceOverUserAndPassInQueryString(
+    "redis://predis:secret@10.10.10.10/5?user=ignored&pass=ignored",
+    Some(["predis", "secret"])
+)]
+fn reads_the_credentials(#[case] uri: &str, #[case] expected: Option<[&str; 2]>) {
+    let parameters = Parameters::parse(uri.as_bytes()).unwrap();
+    let get = |name: &str| parameters.get(&Key::from(name)).cloned();
+    let credentials = expected.map(|credentials| credentials.map(Value::from));
+    let [username, password] =
+        credentials.map_or([None, None], |credentials| credentials.map(Some));
+    assert_eq!(
+        [username, password, None, None],
+        ["username", "password", "user", "pass"].map(get)
+    );
 }

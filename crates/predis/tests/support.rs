@@ -118,6 +118,18 @@ pub fn reply(response: Result<Response, Exception>) -> Value {
     response.expect("the command failed").to_value()
 }
 
+/// `@requiresRedisVersion >= $version`.
+pub fn has_version(client: &Client, version: &[u32]) -> bool {
+    let info = client.execute_raw(&vals!["INFO", "server"]).unwrap().0;
+    let info = info.to_php_string().unwrap().to_string_lossy().into_owned();
+    let found = info
+        .lines()
+        .find_map(|line| line.strip_prefix("redis_version:"))
+        .expect("the version of the server");
+    let found: Vec<u32> = found.split('.').map(|part| part.parse().unwrap()).collect();
+    found.as_slice() >= version
+}
+
 /// The variable with the address of a server that a connected test needs.
 ///
 /// Without it the test is skipped with a line on the standard error, which
@@ -249,6 +261,12 @@ impl Server {
     /// `createClient($parameters)` without its `FLUSHDB`: a connected
     /// client of the server, with these parameters besides its address.
     pub fn client(&self, parameters: &PhpArray) -> Client {
+        self.client_with(parameters, &PhpArray::new())
+    }
+
+    /// `createClient($parameters, $options)`.
+    pub fn client_with(&self, parameters: &PhpArray, options: &PhpArray) -> Client {
+        let mut options = options.clone();
         let client = match self {
             Self::One(address) => {
                 let (host, port) = address.rsplit_once(':').expect("host:port");
@@ -260,16 +278,14 @@ impl Server {
                 for (key, value) in parameters {
                     all.insert(key.clone(), value.clone());
                 }
-                Client::new(&Value::Array(all), &Value::Null)
+                Client::new(&Value::Array(all), &Value::Array(options))
             }
             Self::Cluster(nodes) => {
                 let nodes = nodes
                     .iter()
                     .map(|address| Value::from(format!("tcp://{address}")));
-                let options = assoc(&[
-                    ("cluster", Value::from("redis")),
-                    ("parameters", Value::Array(parameters.clone())),
-                ]);
+                options.insert("cluster", "redis".into());
+                options.insert("parameters", Value::Array(parameters.clone()));
                 Client::new(&list(nodes.collect()), &Value::Array(options))
             }
         };

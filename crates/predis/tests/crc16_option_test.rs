@@ -78,3 +78,12 @@ fn testThrowsExceptionOnInvalidShortNameString() {
         "String value for the crc16 option must be either `predis`",
     );
 }
+
+#[test]
+fn testDoesNotCallStringNamingFunction() {
+    assert_throws(
+        Options::default().with("crc16", "time").crc16(),
+        ExceptionClass::InvalidArgument,
+        "String value for the crc16 option must be either `predis`",
+    );
+}

@@ -1,6 +1,6 @@
-//! Port of tests/Predis/Command/Redis/Container/ContainerFactoryTest.php.
+//! Port of tests/Predis/Command/Container/ContainerFactoryTest.php.
 //!
-//! Upstream: predis/predis tests/Predis/Command/Redis/Container/ContainerFactoryTest.php
+//! Upstream: predis/predis tests/Predis/Command/Container/ContainerFactoryTest.php
 
 use php2rs_predis_predis::ExceptionClass;
 use php2rs_predis_predis::command::container::Container;

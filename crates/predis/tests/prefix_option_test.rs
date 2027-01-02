@@ -93,3 +93,8 @@ fn testAcceptsObjectAsPrefixAndCastsToString() {
     assert_prefix("pfx:", &with(Value::new_object(Stringable(calls.clone()))));
     assert_eq!(1, calls.count());
 }
+
+#[test]
+fn testDoesNotCallStringNamingFunction() {
+    assert_prefix("time", &with("time"));
+}

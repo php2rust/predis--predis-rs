@@ -141,6 +141,9 @@ fn call(client: &Client, event: &PhpArray, with: &PhpArray) -> Result<Value, Exc
         };
         return reply.map(php2rs_predis_predis::Response::into_value);
     }
+    if method == "pipeline" || method == "transaction" {
+        return block(client, &method, array(with.values().next().unwrap()));
+    }
     let with: Vec<Value> = with.values().map(decoded).collect();
     if member(event, "connection").is_some() {
         assert_eq!("read", method);
@@ -161,6 +164,42 @@ fn call(client: &Client, event: &PhpArray, with: &PhpArray) -> Result<Value, Exc
     reply.map(php2rs_predis_predis::Response::into_value)
 }
 
+/// Gives the recorded commands to a pipeline or a transaction.
+fn block(client: &Client, method: &str, commands: &PhpArray) -> Result<Value, Exception> {
+    let commands: Vec<(String, Vec<Value>)> = commands
+        .values()
+        .map(|command| {
+            let Value::Array(command) = decoded(command) else {
+                panic!("a command of a {method}");
+            };
+            let mut parts = command.values();
+            let (id, arguments) = (parts.next().unwrap(), parts.next().unwrap());
+            (
+                ops::to_string(id).unwrap().to_string_lossy().into_owned(),
+                array(arguments).values().cloned().collect(),
+            )
+        })
+        .collect();
+    let replies = if method == "pipeline" {
+        let commands = commands
+            .iter()
+            .map(|(id, arguments)| (id.as_str(), arguments.clone()));
+        client.pipeline(commands.collect())?
+    } else {
+        let replies = client.transaction_with(None, |transaction| {
+            for (id, arguments) in &commands {
+                transaction.call(id, arguments.clone())?;
+            }
+            Ok(())
+        })?;
+        replies.expect("an executed transaction")
+    };
+    let replies = replies
+        .into_iter()
+        .map(php2rs_predis_predis::Response::into_value);
+    Ok(Value::Array(PhpArray::list(replies.collect::<Vec<_>>())))
+}
+
 /// Replays a test: the first call with another outcome than PHP's.
 fn replay(server: &Server, case: &PhpArray) -> Result<(), String> {
     let mut run = Run::default();
@@ -175,7 +214,10 @@ fn replay(server: &Server, case: &PhpArray) -> Result<(), String> {
         } else if let Some(seconds) = member(recorded, "sleep") {
             thread::sleep(Duration::from_secs_f64(ops::to_float(seconds)));
         } else if let Some(parameters) = member(recorded, "client") {
-            run.clients.push(server.client(array(&decoded(parameters))));
+            let options = member(recorded, "options").map(decoded);
+            let options = options.as_ref().map_or_else(PhpArray::new, |given| array(given).clone());
+            run.clients
+                .push(server.client_with(array(&decoded(parameters)), &options));
         } else {
             let on = member(recorded, "on").map_or(0, ops::to_int);
             let client = run.clients[usize::try_from(on).unwrap()].clone();

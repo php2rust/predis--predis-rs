@@ -1,6 +1,6 @@
-//! Port of tests/Predis/Command/Redis/Container/CLUSTER_Test.php.
+//! Port of tests/Predis/Command/Container/CLUSTER_Test.php.
 //!
-//! Upstream: predis/predis tests/Predis/Command/Redis/Container/CLUSTER_Test.php
+//! Upstream: predis/predis tests/Predis/Command/Container/CLUSTER_Test.php
 
 use php2rs_predis_predis::command::container::Container;
 

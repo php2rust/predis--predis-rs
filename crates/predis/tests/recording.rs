@@ -14,7 +14,9 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 use php2rs_predis_predis::argument::{
     ByBox, ByRadius, FromLonLat, FromMember, LimitOffsetCount, To,
 };
+use php2rs_predis_predis::consumer::push::PushResponse;
 use php2rs_predis_predis::response::Error;
+use php2rs_predis_predis::retry::{NoBackoff, Retry};
 use php2rs_predis_predis::{Exception, Status};
 
 use crate::recorded_builders::{Given, builder, field};
@@ -138,6 +140,12 @@ fn object(class: &str, arguments: &[Value], calls: Option<&PhpArray>) -> Value {
             let is_force = arguments.get(2).is_some_and(Value::is_truthy);
             Value::new_object(To::new(name(0), int(1), is_force))
         }
+        "Consumer\\Push\\PushResponse" => {
+            Value::new_object(PushResponse::new(array(&arguments[0]).clone()))
+        }
+        // The tests have retries without a time between them only.
+        "Retry\\Retry" => Value::new_object(Retry::new(NoBackoff, int(1))),
+        "Retry\\Strategy\\NoBackoff" => Value::Null,
         "Response\\Status" => Value::new_object(Status::new(unit(0))),
         "Response\\Error" => Value::new_object(Error::new(unit(0))),
         other => panic!("no Rust class for {other}"),
@@ -165,7 +173,19 @@ fn same(expected: &Value, actual: &Value) -> bool {
                 (None, None) => true,
                 _ => false,
             };
-            expected.class() == actual.class()
+            let push = |object: &value::Object| {
+                let response = object.downcast_ref::<PushResponse>()?;
+                Some((response.data_type().unwrap(), response.payload()))
+            };
+            let is_same_push = match (push(expected), push(actual)) {
+                (Some((kind, payload)), Some((actual, actual_payload))) => {
+                    kind == actual && same(&payload.into(), &actual_payload.into())
+                }
+                (None, None) => true,
+                _ => false,
+            };
+            is_same_push
+                && expected.class() == actual.class()
                 && expected.to_php_string() == actual.to_php_string()
                 && is_same_array
         }
