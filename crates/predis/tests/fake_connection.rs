@@ -28,6 +28,8 @@ use crate::mock_connection::Shared;
 type CommandFn = Box<dyn FnMut(&Command) -> Result<Response, Exception> + Send>;
 /// What `write()` does.
 type SendFn = Box<dyn FnMut(&str) -> Result<(), Exception> + Send>;
+/// What `writeRequest()` does.
+type WriteFn = Box<dyn FnMut() -> Result<(), Exception> + Send>;
 /// What `read()` does.
 type ReadFn = Box<dyn FnMut() -> Result<Response, Exception> + Send>;
 
@@ -63,6 +65,8 @@ pub struct FakeNode {
     send: Mutex<Option<SendFn>>,
     writes: Mutex<Vec<String>>,
     disconnect: Mutex<Option<Box<dyn FnMut() + Send>>>,
+    peer_names: Mutex<VecDeque<Option<String>>>,
+    write_request: Mutex<Option<WriteFn>>,
 }
 
 impl fmt::Debug for FakeNode {
@@ -93,6 +97,8 @@ impl FakeNode {
             send: Mutex::default(),
             writes: Mutex::default(),
             disconnect: Mutex::default(),
+            peer_names: Mutex::default(),
+            write_request: Mutex::default(),
         })
     }
 
@@ -140,6 +146,22 @@ impl FakeNode {
     /// `->method('disconnect')->willReturnCallback(...)`.
     pub fn on_disconnect(&self, f: impl FnMut() + Send + 'static) -> &Self {
         *self.disconnect.lock().unwrap() = Some(Box::new(f));
+        self
+    }
+
+    /// `->method('writeRequest')->willReturnCallback(...)`.
+    pub fn on_write_request(
+        &self,
+        f: impl FnMut() -> Result<(), Exception> + Send + 'static,
+    ) -> &Self {
+        *self.write_request.lock().unwrap() = Some(Box::new(f));
+        self
+    }
+
+    /// `->method('getPeerName')->willReturnOnConsecutiveCalls(...)`.
+    pub fn on_peer_names(&self, names: &[Option<&str>]) -> &Self {
+        let names = names.iter().map(|name| name.map(str::to_owned));
+        *self.peer_names.lock().unwrap() = names.collect();
         self
     }
 
@@ -253,7 +275,8 @@ impl Connection for FakeNode {
 
     fn write_request(&self, command: &Command) -> Result<(), Exception> {
         self.called("writeRequest", Some(command));
-        Ok(())
+        let mut write = self.write_request.lock().unwrap();
+        write.as_mut().map_or(Ok(()), |write| write())
     }
 
     fn read_response(&self, command: &Command) -> Result<Response, Exception> {
@@ -307,6 +330,10 @@ impl NodeConnection for FakeNode {
 
     fn add_connect_command(&self, command: Command) {
         self.called("addConnectCommand", Some(&command));
+    }
+
+    fn peer_name(&self) -> Option<String> {
+        self.peer_names.lock().unwrap().pop_front().flatten()
     }
 
     fn resource(&self) -> Result<Option<SharedStream>, Exception> {
