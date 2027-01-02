@@ -66,9 +66,7 @@ impl Reducer {
             .with([function.into().into(), count(&arguments).into()])
             .with(arguments.values().cloned());
         match alias {
-            Some(alias) if !alias.is_empty() && alias != "0" => {
-                reducer.with_option("AS", [alias])
-            }
+            Some(alias) if !alias.is_empty() && alias != "0" => reducer.with_option("AS", [alias]),
             _ => reducer,
         }
     }
@@ -269,10 +267,7 @@ impl KnnVectorSearchConfig {
     /// `k($k)`: how many vectors.
     #[must_use]
     pub fn k(self, k: i64) -> Self {
-        Self {
-            k: Some(k),
-            ..self
-        }
+        Self { k: Some(k), ..self }
     }
 
     /// `ef($ef)`.
@@ -575,7 +570,10 @@ impl<V: VectorSearch, C: Combine> HybridSearchQuery<V, C> {
     pub fn sort_by(mut self, fields: &PhpArray) -> Result<Self, Exception> {
         let mut tokens = PhpArray::new();
         for (field, direction) in fields {
-            if !matches!(functions::strtoupper(direction)?.as_bytes(), b"ASC" | b"DESC") {
+            if !matches!(
+                functions::strtoupper(direction)?.as_bytes(),
+                b"ASC" | b"DESC"
+            ) {
                 return Err(Exception::new(
                     ExceptionClass::ValueError,
                     "Sort direction must be one of \"ASC\" or \"DESC\".",

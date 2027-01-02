@@ -24,10 +24,17 @@ use php2rs_compatibility_tools::value::{
     KeyCase, PhpArray, Value, numeric, object, ops, php_array,
 };
 
-pub(super) use self::arrays::{ardelrange, argrep, arinfo, arlastitems, armset, arop, arscan, index_and_values};
-pub(super) use self::streams::{xackdel, xadd, xautoclaim, xcfgset, xclaim, xdelex, xgroup, xinfo, xnack, xpending, xrange, xread, xread_v4, xreadgroup, xreadgroup_claim, xsetid, xtrim};
+pub(super) use self::arrays::{
+    ardelrange, argrep, arinfo, arlastitems, armset, arop, arscan, index_and_values,
+};
+pub(super) use self::streams::{
+    xackdel, xadd, xautoclaim, xcfgset, xclaim, xdelex, xgroup, xinfo, xnack, xpending, xrange,
+    xread, xread_v4, xreadgroup, xreadgroup_claim, xsetid, xtrim,
+};
 pub(super) use self::subcommands::{bless, client, function, himport, hotkeys};
-pub(super) use self::vector_sets::{last_boolean, vadd, vemb, vemb_raw, vgetattr, vlinks, vrandmember, vsetattr, vsim, vsim_scores};
+pub(super) use self::vector_sets::{
+    last_boolean, vadd, vemb, vemb_raw, vgetattr, vlinks, vrandmember, vsetattr, vsim, vsim_scores,
+};
 use super::Command;
 use super::traits::{self, Arguments, enum_keys, in_enum, unexpected};
 use crate::argument;
@@ -92,10 +99,7 @@ pub(super) fn bitop(arguments: PhpArray) -> Arguments {
     if !arguments.is_empty() && !in_enum(OPERATIONS, &at(&arguments, 0))? {
         return Err(Exception::new(
             ExceptionClass::InvalidArgument,
-            format!(
-                "BITOP operation must be one of: {}",
-                OPERATIONS.join(", ")
-            ),
+            format!("BITOP operation must be one of: {}", OPERATIONS.join(", ")),
         ));
     }
     Ok(arguments)

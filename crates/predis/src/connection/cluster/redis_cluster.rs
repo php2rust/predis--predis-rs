@@ -3,24 +3,28 @@
 //!
 //! Upstream: predis/predis src/Connection/Cluster/RedisCluster.php
 
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
+use php2rs_compatibility_tools::value::{Value, ops, php_array};
 
 use crate::cluster::{RedisStrategy, SLOTS, SlotMap, Strategy};
 use crate::command::Command;
 use crate::connection::pool::{Picker, Pool};
 use crate::connection::{
-    AggregateConnection, ClusterConnection, Connection, Method, NO_REPLY, NodeConnection,
-    Selection, SharedConnection, SharedFactory, SharedNode, found,
+    AggregateConnection, ClusterConnection, Connection, Method, NodeConnection, Selection,
+    SharedConnection, SharedFactory, SharedNode, aggregate, found,
 };
 use crate::exception::{Exception, ExceptionClass};
-use crate::parameters::string_of;
+use crate::observability;
+use crate::parameters::{Parameters, string_of, union};
 use crate::php::{item, lock};
-use crate::response::{Error, Response};
+use crate::response::Response;
+use crate::retry::{ExponentialBackoff, Retry};
+use crate::socket::DEFAULT_TIMEOUT;
 
 /// `Predis\Connection\Cluster\RedisCluster`.
 #[derive(Debug)]
@@ -30,14 +34,19 @@ pub struct RedisCluster {
     nodes: Mutex<Nodes>,
     slot_map: Mutex<SlotMap>,
     settings: Mutex<Settings>,
+    parameters: Parameters,
+    /// The time between two looks for a message.
+    read_timeout: Duration,
     picker: Picker,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Nodes {
     pool: Pool,
     /// The node that was found for a slot.
     slots: BTreeMap<i64, SharedNode>,
+    /// The database of the nodes that the cluster names.
+    database: Value,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -48,22 +57,34 @@ struct Settings {
     retry_interval: u64,
 }
 
-/// `usleep($milliseconds * 1000)`.
-fn sleep(milliseconds: u64) {
-    if milliseconds > 0 {
-        thread::sleep(Duration::from_millis(milliseconds));
-    }
+/// The exception of a cluster without nodes.
+fn no_connections() -> Exception {
+    let message = "No connections available in the pool";
+    Exception::new(ExceptionClass::Client, message)
 }
 
 impl RedisCluster {
-    /// `new RedisCluster($connections, $strategy)`: `connections` makes the
-    /// nodes that the cluster names; the strategy is by default a
-    /// [`RedisStrategy`].
-    pub fn new(connections: SharedFactory, strategy: Option<Box<dyn Strategy>>) -> Self {
+    /// `new RedisCluster($connections, $parameters, $strategy,
+    /// $readTimeout)`: `connections` makes the nodes that the cluster names;
+    /// the strategy is by default a [`RedisStrategy`], and the microseconds
+    /// between two looks for a message are 1000.
+    pub fn new(
+        connections: SharedFactory,
+        parameters: Parameters,
+        strategy: Option<Box<dyn Strategy>>,
+        read_timeout: Option<u64>,
+    ) -> Self {
+        let database = parameters.get("database").cloned().unwrap_or_default();
         Self {
             connections,
             strategy: strategy.unwrap_or_else(|| Box::new(RedisStrategy::new())),
-            nodes: Mutex::default(),
+            nodes: Mutex::new(Nodes {
+                pool: Pool::default(),
+                slots: BTreeMap::new(),
+                database,
+            }),
+            parameters,
+            read_timeout: Duration::from_micros(read_timeout.unwrap_or(1000)),
             slot_map: Mutex::new(SlotMap::new()),
             settings: Mutex::new(Settings {
                 uses_cluster_slots: true,
@@ -101,6 +122,11 @@ impl RedisCluster {
     /// them.
     pub fn use_cluster_slots(&self, value: bool) {
         lock(&self.settings).uses_cluster_slots = value;
+    }
+
+    /// `$useClusterSlots`.
+    pub fn uses_cluster_slots(&self) -> bool {
+        self.settings().uses_cluster_slots
     }
 
     fn settings(&self) -> Settings {
@@ -176,37 +202,33 @@ impl RedisCluster {
         Ok(())
     }
 
+    /// The retries of a cluster whose parameters have none.
+    fn own_retry(&self) -> Retry {
+        let settings = self.settings();
+        let base = i64::try_from(settings.retry_interval).unwrap_or(i64::MAX);
+        let strategy = ExponentialBackoff::new(base.saturating_mul(1000), -1, false);
+        Retry::new(strategy, settings.retry_limit)
+    }
+
     /// `queryClusterNodeForSlotMap($connection)`: the reply of `CLUSTER
     /// SLOTS`, of another node when one fails.
     fn query_slot_map(&self, connection: &SharedNode) -> Result<Response, Exception> {
-        let settings = self.settings();
         let command = Command::raw("CLUSTER", vec![Value::from("SLOTS")]);
-        let mut connection = SharedNode::clone(connection);
-        let mut retry_after = settings.retry_interval;
-        for retries in 0..=settings.retry_limit {
-            let exception = match connection.execute(&command) {
-                Err(exception) if exception.class == ExceptionClass::Connection => exception,
-                response => return response,
-            };
-            let failed = exception.connection.as_ref().unwrap_or(&connection);
-            failed.disconnect();
-            self.remove(&**failed);
-            if retries == settings.retry_limit {
-                return Err(exception);
-            }
-            connection = self.random_connection().ok_or_else(|| {
-                Exception::new(
-                    ExceptionClass::Client,
-                    format!(
-                        "No connections left in the pool for `CLUSTER SLOTS` ({})",
-                        exception.message
-                    ),
-                )
-            })?;
-            sleep(retry_after);
-            retry_after = retry_after.saturating_mul(2);
-        }
-        Ok(NO_REPLY)
+        let connection = RefCell::new(SharedNode::clone(connection));
+        let node = || SharedNode::clone(&connection.borrow());
+        self.own_retry().call_with_retry(
+            || node().execute(&command),
+            |exception| {
+                let failed = exception.connection.as_ref();
+                let failed = failed.filter(|_| exception.class == ExceptionClass::Connection);
+                let failed = failed.map_or_else(node, SharedNode::clone);
+                failed.disconnect();
+                self.remove(&*failed);
+                let other = self.random_connection();
+                *connection.borrow_mut() = other.ok_or_else(|| exception.clone())?;
+                Ok(())
+            },
+        )
     }
 
     /// `askSlotMap($connection)`: the slots that the cluster names, asked
@@ -214,14 +236,14 @@ impl RedisCluster {
     ///
     /// # Errors
     ///
-    /// The last `ConnectionException` when no node answers, or a
-    /// `ClientException` when none is left.
+    /// The last exception when no node answers.
     pub fn ask_slot_map(&self, connection: Option<&SharedNode>) -> Result<(), Exception> {
         let connection = connection.map(SharedNode::clone);
         let Some(connection) = connection.or_else(|| self.random_connection()) else {
             return Ok(());
         };
         self.slot_map().reset();
+        lock(&self.nodes).slots.clear();
         let Response::Value(Value::Array(ranges)) = self.query_slot_map(&connection)? else {
             return Ok(());
         };
@@ -245,10 +267,7 @@ impl RedisCluster {
     fn guess_node(&self, slot: i64) -> Result<String, Exception> {
         let count = self.count();
         if count == 0 {
-            return Err(Exception::new(
-                ExceptionClass::Client,
-                "No connections available in the pool",
-            ));
+            return Err(no_connections());
         }
         let is_empty = self.slot_map().is_empty();
         if is_empty {
@@ -267,17 +286,22 @@ impl RedisCluster {
     }
 
     /// `createConnection($connectionID)`: a node with the parameters of the
-    /// first one, but its `alias` and `slots`.
+    /// first one, but those that are its own.
     fn create_connection(&self, id: &str) -> Result<SharedNode, Exception> {
         let separator = id.rfind(':').unwrap_or_default();
-        let first = lock(&self.nodes).pool.node_at(0);
-        let mut parameters =
-            first.map_or_else(PhpArray::new, |node| node.parameters().to_array().clone());
-        parameters.remove(&Key::from("alias"));
-        parameters.remove(&Key::from("slots"));
-        parameters.insert("host", Value::from(&id[..separator]));
+        let nodes = lock(&self.nodes);
+        let (first, database) = (nodes.pool.node_at(0), nodes.database.clone());
+        drop(nodes);
         let port = id.get(separator + 1..).unwrap_or_default();
-        parameters.insert("port", Value::from(port));
+        let mut parameters = php_array![
+            "host" => &id[..separator],
+            "port" => port,
+            "database" => database,
+        ];
+        if let Some(first) = first {
+            let inherited = aggregate::inherited(first.parameters(), &["slots", "retry"]);
+            parameters = union(&parameters, &inherited);
+        }
         self.connections.create(&Value::Array(parameters))
     }
 
@@ -324,69 +348,170 @@ impl RedisCluster {
         self.slot_map().set(slot, id)
     }
 
-    /// `onErrorResponse($command, $error)`.
-    fn on_error(&self, command: &Command, error: Error) -> Result<Response, Exception> {
-        let (kind, details) = error.message().split_once(' ').unwrap_or_default();
-        let (slot, id) = details.split_once(' ').unwrap_or((details, ""));
-        match kind {
-            "MOVED" => {
-                // The address may have details after it.
-                let id = id.split(' ').next().unwrap_or_default();
-                let connection = self.connection_for(id)?;
-                if self.settings().uses_cluster_slots {
-                    self.ask_slot_map(Some(&connection))?;
-                }
-                self.move_slot(&connection, ops::to_int(&Value::from(slot)))?;
-                self.execute(command)
-            }
-            "ASK" => {
-                let connection = self.connection_for(id)?;
-                connection.execute(&Command::raw("ASKING", Vec::new()))?;
-                connection.execute(command)
-            }
-            _ => Ok(Response::Error(error)),
+    /// `applyReadOnlyResponse($connection)`: the node is not a master any
+    /// more.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::ask_slot_map`].
+    pub fn apply_read_only_response(
+        &self,
+        connection: &dyn NodeConnection,
+    ) -> Result<(), Exception> {
+        if self.settings().uses_cluster_slots {
+            connection.disconnect();
+            self.ask_slot_map(None)?;
         }
+        Ok(())
     }
 
-    /// `retryCommandOnFailure($command, $method)`. As upstream, it also
-    /// tries again what cannot succeed, such as a command without a slot.
-    fn retry(&self, command: &Command, method: Method) -> Result<Response, Exception> {
-        let settings = self.settings();
-        let mut retry_after = settings.retry_interval;
-        for retries in 0..=settings.retry_limit {
-            let connection = self.connection_by_command(command);
-            let response = connection.and_then(|connection| method.call(&*connection, command));
-            let exception = match response {
-                Ok(Response::Error(error)) if error.message().contains("CLUSTERDOWN") => {
-                    Exception::new(ExceptionClass::Server, error.message())
+    /// `applyNodeFailure($connection)`: takes the node out of the pool.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::ask_slot_map`].
+    pub fn apply_node_failure(&self, connection: &dyn NodeConnection) -> Result<(), Exception> {
+        connection.disconnect();
+        self.remove(connection);
+        if self.settings().uses_cluster_slots {
+            self.ask_slot_map(None)?;
+        }
+        Ok(())
+    }
+
+    /// `applyMovedResponse($details)`: `<slot> <host>:<port>`, which may have
+    /// more after it.
+    ///
+    /// # Errors
+    ///
+    /// What making the node or asking for the slots throws.
+    pub fn apply_moved_response(&self, details: &str) -> Result<(), Exception> {
+        let mut details = details.split(' ');
+        let (slot, id) = (details.next(), details.next());
+        let connection = self.connection_for(id.unwrap_or_default())?;
+        if self.settings().uses_cluster_slots {
+            self.ask_slot_map(Some(&connection))?;
+        }
+        let slot = ops::to_int(&Value::from(slot.unwrap_or_default()));
+        self.move_slot(&connection, slot)
+    }
+
+    /// `onAskResponse($command, $details)`.
+    fn on_ask(&self, command: &Command, details: &str) -> Result<Response, Exception> {
+        let id = details.split_once(' ').map_or("", |(_, id)| id);
+        let connection = self.connection_for(id)?;
+        connection.execute(&Command::raw("ASKING", Vec::new()))?;
+        let response = connection.execute(command)?;
+        if let Some(collector) = observability::collector() {
+            collector.set_serving_node(connection);
+        }
+        Ok(response)
+    }
+
+    /// `onFailCallback($exception)`.
+    fn on_failure(&self, exception: &Exception) -> Result<(), Exception> {
+        let connection = exception.connection.as_ref();
+        match exception.class {
+            ExceptionClass::Connection => {
+                if let Some(connection) = connection {
+                    connection.disconnect();
+                    self.remove(&**connection);
                 }
-                Ok(response) => return Ok(response),
-                Err(exception) => exception,
-            };
-            sleep(retry_after);
-            retry_after = retry_after.saturating_mul(2);
-            if exception.class == ExceptionClass::Connection
-                && let Some(connection) = &exception.connection
-            {
-                connection.disconnect();
-                self.remove(&**connection);
             }
-            if retries == settings.retry_limit {
-                return Err(exception);
-            }
-            if settings.uses_cluster_slots {
-                self.ask_slot_map(None)?;
+            ExceptionClass::StreamInit => {}
+            _ => {
+                if exception.class == ExceptionClass::Timeout
+                    && let Some(connection) = connection
+                {
+                    connection.disconnect();
+                }
+                return Ok(());
             }
         }
-        Ok(NO_REPLY)
+        if self.settings().uses_cluster_slots {
+            self.ask_slot_map(None)?;
+        }
+        Ok(())
+    }
+
+    /// The reply of the node for the command, or the exception to try again
+    /// after, and whether it stands for a redirection.
+    fn attempt(
+        &self,
+        command: &Command,
+        method: Method,
+        is_redirection: &Cell<bool>,
+    ) -> Result<Response, Exception> {
+        is_redirection.set(false);
+        let connection = self.connection_by_command(command)?;
+        let response = method.call(&*connection, command)?;
+        let Response::Error(error) = &response else {
+            return Ok(response);
+        };
+        let exception = || Exception::new(ExceptionClass::Server, error.message());
+        if error.message().contains("CLUSTERDOWN") {
+            return Err(exception());
+        }
+        let is_moved = match error.error_type() {
+            "MOVED" => true,
+            "READONLY" => self.settings().uses_cluster_slots,
+            _ => false,
+        };
+        if is_moved && method == Method::ExecuteCommand {
+            if let Some(collector) = observability::collector() {
+                collector.set_retry_cause(error.clone(), Some(connection));
+            }
+            is_redirection.set(true);
+            return Err(exception());
+        }
+        Ok(response)
+    }
+
+    /// `retryCommandOnFailure($command, $method)`.
+    fn retry(&self, command: &Command, method: Method) -> Result<Response, Exception> {
+        let own;
+        let retry = if self.parameters.is_retry_disabled() {
+            own = self.own_retry();
+            &own
+        } else {
+            self.parameters.required_retry()?
+        };
+        retry.update_catchable_exceptions(&[ExceptionClass::Server.name()]);
+        let is_redirection = Cell::new(false);
+        retry.call_with_retry(
+            || self.attempt(command, method, &is_redirection),
+            |exception| {
+                if !is_redirection.get() {
+                    return self.on_failure(exception);
+                }
+                if let Some(details) = exception.message.strip_prefix("MOVED ") {
+                    return self.apply_moved_response(details);
+                }
+                self.apply_read_only_response(&*self.connection_by_command(command)?)
+            },
+        )
+    }
+
+    /// `executeCommandOnSlotOwner($command)`: an `ASK` redirection is the
+    /// reply.
+    ///
+    /// # Errors
+    ///
+    /// As [`Connection::execute`].
+    pub fn execute_on_slot_owner(&self, command: &Command) -> Result<Response, Exception> {
+        self.retry(command, Method::ExecuteCommand)
+    }
+
+    /// `getParameters()`.
+    pub const fn parameters(&self) -> &Parameters {
+        &self.parameters
     }
 }
 
 impl Connection for RedisCluster {
-    /// A random node.
     fn connect(&self) -> Result<(), Exception> {
-        self.random_connection()
-            .map_or(Ok(()), |connection| connection.connect())
+        let nodes = lock(&self.nodes).pool.nodes();
+        nodes.iter().try_for_each(|node| node.connect())
     }
 
     fn disconnect(&self) {
@@ -410,10 +535,55 @@ impl Connection for RedisCluster {
     }
 
     fn execute(&self, command: &Command) -> Result<Response, Exception> {
-        match self.retry(command, Method::ExecuteCommand)? {
-            Response::Error(error) => self.on_error(command, error),
-            response => Ok(response),
+        let response = self.execute_on_slot_owner(command)?;
+        // `onErrorResponse($command, $error)`.
+        if let Response::Error(error) = &response
+            && let Some(details) = error.message().strip_prefix("ASK ")
+        {
+            if let Some(collector) = observability::collector() {
+                let node = self.connection_by_command(command)?;
+                collector.record_internal_error(&error.clone().into(), Some(node));
+            }
+            return self.on_ask(command, details);
         }
+        Ok(response)
+    }
+
+    fn write(&self, buffer: &[u8]) -> Result<(), Exception> {
+        aggregate::write(self, buffer)
+    }
+
+    /// The next message of any node, which is waited for as long as the
+    /// first one's `read_write_timeout` says.
+    fn read(&self) -> Result<Response, Exception> {
+        let first = lock(&self.nodes).pool.node_at(0);
+        let first = first.ok_or_else(no_connections)?;
+        let timeout = first
+            .parameters()
+            .get("read_write_timeout")
+            .map(ops::to_float);
+        let timeout = match timeout {
+            Some(seconds) if seconds > 0.0 => Duration::try_from_secs_f64(seconds).ok(),
+            Some(_) => None,
+            None => Some(DEFAULT_TIMEOUT),
+        };
+        let start = Instant::now();
+        loop {
+            let nodes = lock(&self.nodes).pool.nodes();
+            if let Some(node) = nodes.iter().find(|node| node.has_data_to_read()) {
+                return node.read();
+            }
+            if timeout.is_some_and(|timeout| start.elapsed() >= timeout) {
+                let message = "Operation has timed out";
+                let class = ExceptionClass::Timeout;
+                return Err(Exception::communication(class, &*first, message, 0));
+            }
+            thread::sleep(self.read_timeout);
+        }
+    }
+
+    fn connection_parameters(&self) -> Option<Parameters> {
+        Some(self.parameters.clone())
     }
 
     fn class(&self) -> &'static str {
@@ -425,6 +595,10 @@ impl Connection for RedisCluster {
     }
 
     fn as_cluster(&self) -> Option<&dyn ClusterConnection> {
+        Some(self)
+    }
+
+    fn as_redis_cluster(&self) -> Option<&Self> {
         Some(self)
     }
 
@@ -445,7 +619,13 @@ impl Connection for RedisCluster {
 
 impl AggregateConnection for RedisCluster {
     fn add(&self, connection: SharedNode) {
-        lock(&self.nodes).pool.insert(connection.id(), connection);
+        let mut nodes = lock(&self.nodes);
+        if nodes.pool.is_empty() {
+            let database = connection.parameters().get("database");
+            nodes.database = database.cloned().unwrap_or_default();
+        }
+        nodes.pool.insert(connection.id(), connection);
+        drop(nodes);
         self.slot_map().reset();
     }
 
@@ -471,6 +651,23 @@ impl AggregateConnection for RedisCluster {
 }
 
 impl ClusterConnection for RedisCluster {
+    fn execute_on_each_node(&self, command: &Command) -> Result<Vec<Response>, Exception> {
+        let nodes = lock(&self.nodes).pool.nodes().into_iter();
+        nodes.map(|node| node.execute(command)).collect()
+    }
+
+    fn command_slot(&self, command: &Command) -> Result<Option<u32>, Exception> {
+        self.strategy.slot(command)
+    }
+
+    fn key_slot(&self, key: &[u8]) -> Result<u32, Exception> {
+        self.strategy.slot_by_key(key)
+    }
+
+    fn has_same_slot(&self, keys: &[Vec<u8>]) -> bool {
+        self.strategy.has_same_slot(keys)
+    }
+
     fn nodes(&self) -> Result<Vec<SharedNode>, Exception> {
         let is_empty = self.slot_map().is_empty();
         if is_empty {

@@ -17,14 +17,16 @@ mod connection_error_proof;
 use std::collections::VecDeque;
 use std::fmt;
 
-use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_compatibility_tools::value::{Value, ops};
 
 pub use self::connection_error_proof::ConnectionErrorProof;
 use crate::client::ClientInterface;
 use crate::command::Command;
-use crate::connection::{SharedConnection, Turns};
+use crate::connection::{SharedConnection, Turns, aggregate};
 use crate::exception::{Exception, ExceptionClass};
 use crate::response::{Error, Response};
+use crate::retry::Retry;
+use crate::{observability, php};
 
 /// Which of Predis' pipeline classes a [`Pipeline`] is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,20 +144,51 @@ impl<'c, C: ClientInterface + ?Sized> Pipeline<'c, C> {
     /// `flushPipeline($send)`: the queued commands are sent and their
     /// replies kept, or with `false` dropped.
     ///
+    /// As upstream, a [`Kind::FireAndForget`] keeps its commands, and a
+    /// pipeline that was sent again keeps those whose replies the first try
+    /// did not read: a second flush of the same object sends them again.
+    ///
     /// # Errors
     ///
-    /// What sending them throws; the commands whose replies were not read
-    /// stay queued.
+    /// What sending them throws, after the connection is closed; the queue
+    /// is empty then.
     pub fn flush_pipeline(&mut self, send: bool) -> Result<&mut Self, Exception> {
+        let result = self.flush(send);
+        if result.is_err() {
+            self.queue.clear();
+        }
+        result.map(|()| self)
+    }
+
+    fn flush(&mut self, send: bool) -> Result<(), Exception> {
         if send && !self.queue.is_empty() {
             let connection = self.connection()?;
-            let _turns = Turns::of_pipeline(&connection, &self.queue)?;
-            let responses = self.execute_pipeline(&connection)?;
+            let responses = self.measured(&connection);
+            let responses = responses.inspect_err(|_| {
+                if connection.is_connected() {
+                    connection.disconnect();
+                }
+            })?;
             self.responses.extend(responses);
         } else {
             self.queue.clear();
         }
-        Ok(self)
+        Ok(())
+    }
+
+    /// Executes the pipeline, in the metrics if they have it.
+    fn measured(&mut self, connection: &SharedConnection) -> Result<Vec<Response>, Exception> {
+        observability::as_client(self.client.options(), |collector| match collector {
+            Some(collector) if collector.tracks_operation("PIPELINE") => collector
+                .measure_operation(
+                    "PIPELINE",
+                    connection,
+                    None,
+                    || self.execute_pipeline(connection),
+                    |_| None,
+                ),
+            _ => self.execute_pipeline(connection),
+        })
     }
 
     /// `execute()`: the queued commands are sent; the replies of all that
@@ -188,6 +221,9 @@ impl<'c, C: ClientInterface + ?Sized> Pipeline<'c, C> {
         self.running = true;
         let result = block(self).and_then(|()| self.flush_pipeline(true).map(|_| ()));
         self.running = false;
+        if result.is_err() {
+            self.queue.clear();
+        }
         result?;
         Ok(self.responses.clone())
     }
@@ -214,49 +250,82 @@ impl<'c, C: ClientInterface + ?Sized> Pipeline<'c, C> {
         &mut self,
         connection: &SharedConnection,
     ) -> Result<Vec<Response>, Exception> {
+        let parameters = aggregate::required(connection.connection_parameters())?;
+        let retry = parameters.required_retry()?;
+        let is_resp2 = parameters.get("protocol").map(ops::to_int) == Some(2);
         match self.kind {
-            Kind::Pipeline => self.execute_plain(connection),
-            Kind::Atomic => self.execute_atomic(connection),
+            Kind::Pipeline => self.execute_plain(connection, retry, is_resp2),
+            Kind::Atomic => self.execute_atomic(connection, retry, is_resp2),
             Kind::FireAndForget => {
-                while let Some(command) = self.queue.pop_front() {
-                    connection.write_request(&command)?;
-                }
+                retry.call_with_retry(
+                    || {
+                        let _turns = Turns::of_pipeline(connection, &self.queue)?;
+                        write(connection, &self.queue)
+                    },
+                    disconnect_failed,
+                )?;
                 connection.disconnect();
                 Ok(Vec::new())
             }
         }
     }
 
-    fn execute_plain(&mut self, connection: &SharedConnection) -> Result<Vec<Response>, Exception> {
-        for command in &self.queue {
-            connection.write_request(command)?;
+    /// `executePipeline($connection, $commands)`.
+    fn execute_plain(
+        &mut self,
+        connection: &SharedConnection,
+        retry: &Retry,
+        is_resp2: bool,
+    ) -> Result<Vec<Response>, Exception> {
+        if connection.is_replication() {
+            retry.update_catchable_exceptions(&[ExceptionClass::Role.name()]);
         }
-        let mut responses = Vec::new();
+        let commands = self.queue.clone();
+        let mut queue = Some(&mut self.queue);
         let exceptions = self.client.options().exceptions();
-        while let Some(command) = self.queue.pop_front() {
-            let response = connection.read_response(&command)?;
-            responses.push(on_response(connection, &command, response, exceptions)?);
-        }
-        Ok(responses)
+        retry.call_with_retry(
+            || {
+                let mut again = VecDeque::new();
+                let queue = queue.take().unwrap_or_else(|| {
+                    again.clone_from(&commands);
+                    &mut again
+                });
+                execute_once(connection, queue, is_resp2, exceptions)
+            },
+            |exception| {
+                if !exception.is_communication() && exception.class != ExceptionClass::StreamInit {
+                    return Err(exception.clone());
+                }
+                if connection.as_aggregate().is_some() {
+                    return on_aggregate_failure(connection, exception);
+                }
+                connection.disconnect();
+                Ok(())
+            },
+        )
     }
 
     fn execute_atomic(
         &mut self,
         connection: &SharedConnection,
+        retry: &Retry,
+        is_resp2: bool,
     ) -> Result<Vec<Response>, Exception> {
         let factory = self.client.command_factory()?;
-        connection.execute(&factory.create("multi", Vec::new())?)?;
-        for command in &self.queue {
-            connection.write_request(command)?;
-        }
-        for command in &self.queue {
-            if let Response::Error(error) = connection.read_response(command)? {
-                connection.execute(&factory.create("discard", Vec::new())?)?;
-                return Err(Exception::new(ExceptionClass::Server, error.message()));
-            }
-        }
+        let _turns = Turns::of_pipeline(connection, &self.queue)?;
+        retry.call_with_retry(
+            || {
+                let multi = factory.create("multi", Vec::new())?;
+                if let Response::Error(error) = connection.execute(&multi)? {
+                    return Err(exception(connection, &error));
+                }
+                self.queue_commands(connection)
+            },
+            disconnect_failed,
+        )?;
         let executed = connection.execute(&factory.create("exec", Vec::new())?)?;
         let executed = match executed {
+            Response::Error(error) => return Err(exception(connection, &error)),
             Response::Value(Value::Null) => {
                 return Err(Exception::new(
                     ExceptionClass::Client,
@@ -280,29 +349,120 @@ impl<'c, C: ClientInterface + ?Sized> Pipeline<'c, C> {
             let Some(command) = self.queue.pop_front() else {
                 break;
             };
-            let key = Key::Int(i64::try_from(index).unwrap_or(i64::MAX));
-            let response = Response::from_value(executed.get(&key).cloned().unwrap_or_default());
-            responses.push(on_response(connection, &command, response, exceptions)?);
+            let response = php::at(&executed, i64::try_from(index).unwrap_or(i64::MAX));
+            let response = match Response::from_value(response) {
+                Response::Error(error) if exceptions => {
+                    return Err(exception(connection, &error));
+                }
+                response => response,
+            };
+            responses.push(command.parse(response, is_resp2)?);
         }
         Ok(responses)
     }
+
+    /// `queuePipeline($connection, $commands)`: an error ends the
+    /// transaction.
+    fn queue_commands(&self, connection: &SharedConnection) -> Result<(), Exception> {
+        write(connection, &self.queue)?;
+        for command in &self.queue {
+            let Response::Error(error) = connection.read_response(command)? else {
+                continue;
+            };
+            let factory = self.client.command_factory()?;
+            let discard = factory.create("discard", Vec::new())?;
+            if let Err(exception) = connection.execute(&discard) {
+                if !exception.is_communication() {
+                    return Err(exception);
+                }
+                disconnect_failed(&exception)?;
+            }
+            return Err(Exception::new(ExceptionClass::Server, error.message()));
+        }
+        Ok(())
+    }
 }
 
-/// A reply of the pipeline: parsed by its command unless it is a response
-/// object; an error is thrown with the `exceptions` option, after the
-/// connection is closed.
-fn on_response(
-    connection: &SharedConnection,
-    command: &Command,
-    response: Response,
-    exceptions: bool,
-) -> Result<Response, Exception> {
-    match response {
-        Response::Error(error) if exceptions => Err(exception(connection, &error)),
-        response if response.is_response() => Ok(response),
-        Response::Value(value) => Ok(Response::Value(command.parse_response(value)?)),
-        response => Ok(response),
+/// Disconnects the connection that a `CommunicationException` names.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "what a retry calls after a failure"
+)]
+fn disconnect_failed(exception: &Exception) -> Result<(), Exception> {
+    if let Some(connection) = &exception.connection {
+        connection.disconnect();
     }
+    Ok(())
+}
+
+/// `writeToSingleNode()` and `writeToMultiNode()`: a server gets the
+/// commands together, an aggregate gives each one to its server.
+fn write(connection: &SharedConnection, commands: &VecDeque<Command>) -> Result<(), Exception> {
+    let Some(aggregate) = connection.as_aggregate() else {
+        let buffer = commands.iter().flat_map(Command::serialize_command);
+        return connection.write(&buffer.collect::<Vec<u8>>());
+    };
+    commands.iter().try_for_each(|command| {
+        let node = aggregate.connection_by_command(command)?;
+        node.write(&command.serialize_command())
+    })
+}
+
+/// `executePipelineInternal($connection, $commands)`.
+fn execute_once(
+    connection: &SharedConnection,
+    commands: &mut VecDeque<Command>,
+    is_resp2: bool,
+    exceptions: bool,
+) -> Result<Vec<Response>, Exception> {
+    let _turns = Turns::of_pipeline(connection, &*commands)?;
+    write(connection, commands)?;
+    let mut responses = Vec::new();
+    while let Some(command) = commands.pop_front() {
+        let response = match connection.as_aggregate() {
+            Some(aggregate) => {
+                let node = aggregate.connection_by_command(&command)?;
+                node.read_response(&command)?
+            }
+            None => connection.read_response(&command)?,
+        };
+        match response {
+            Response::Error(error) if exceptions => return Err(exception(connection, &error)),
+            response => responses.push(command.parse(response, is_resp2)?),
+        }
+    }
+    let is_readonly = |response: &Response| matches!(response, Response::Error(error) if error.error_type() == "READONLY");
+    if connection.is_replication() && responses.iter().any(is_readonly) {
+        connection.disconnect();
+    }
+    Ok(responses)
+}
+
+/// `onAggregateConnectionFailCallback($connection, $e)`.
+fn on_aggregate_failure(
+    connection: &SharedConnection,
+    exception: &Exception,
+) -> Result<(), Exception> {
+    connection.disconnect();
+    if exception.class == ExceptionClass::Connection
+        && let Some(node) = &exception.connection
+    {
+        node.disconnect();
+        if let Some(aggregate) = connection.as_aggregate() {
+            aggregate.remove(&**node);
+        }
+    }
+    if exception.class == ExceptionClass::Role {
+        connection.switch_to_master()?;
+    }
+    let is_down = [ExceptionClass::Connection, ExceptionClass::StreamInit];
+    if is_down.contains(&exception.class)
+        && let Some(cluster) = connection.as_redis_cluster()
+        && cluster.uses_cluster_slots()
+    {
+        cluster.ask_slot_map(None)?;
+    }
+    Ok(())
 }
 
 /// `exception($connection, $response)`: the connection is closed, and the

@@ -19,8 +19,8 @@ use php2rs_compatibility_tools::value::{
     Key, PhpArray, PhpString, Value, json, numeric, ops, php_array,
 };
 
-use super::utility::{self, array_to_dictionary};
 use super::traits;
+use super::utility::{self, array_to_dictionary};
 use crate::exception::Exception;
 use crate::php::{array_of, at, count, countable, exists, is, item, key, named, push};
 
@@ -394,7 +394,9 @@ pub(super) fn zpop_resp3(arguments: &PhpArray, data: Value) -> Reply {
 
 /// The list of each element as `parser` gives it.
 fn each(arguments: &PhpArray, data: &PhpArray, parser: fn(&PhpArray, Value) -> Reply) -> Reply {
-    let elements = data.values().map(|element| parser(arguments, element.clone()));
+    let elements = data
+        .values()
+        .map(|element| parser(arguments, element.clone()));
     Ok(Value::Array(PhpArray::list(
         elements.collect::<Result<Vec<_>, _>>()?,
     )))
@@ -426,7 +428,11 @@ pub(super) fn zrangebyscore_resp3(arguments: &PhpArray, data: Value) -> Reply {
 
 /// `ZDIFF` with RESP3.
 pub(super) fn with_scores_resp3(arguments: &PhpArray, data: Value) -> Reply {
-    each(arguments, data.as_array().unwrap_or(&PhpArray::new()), with_scores)
+    each(
+        arguments,
+        data.as_array().unwrap_or(&PhpArray::new()),
+        with_scores,
+    )
 }
 
 /// `ZRANGEBYSCORE` and `ZREVRANGEBYSCORE`.

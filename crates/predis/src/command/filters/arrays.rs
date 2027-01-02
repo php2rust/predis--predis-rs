@@ -57,7 +57,10 @@ pub(in crate::command) fn argrep(arguments: PhpArray) -> Arguments {
                 return Err(unexpected("Each predicate must be a [type, value] pair"));
             };
             let types = ["EXACT", "MATCH", "GLOB", "RE"];
-            push(&mut processed, one_of(&types, &at(pair, 0), "Predicate type")?);
+            push(
+                &mut processed,
+                one_of(&types, &at(pair, 0), "Predicate type")?,
+            );
             push(&mut processed, at(pair, 1));
         }
     }

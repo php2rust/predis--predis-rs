@@ -10,8 +10,8 @@
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 
-use super::traits::{self, Arguments};
 use super::keys::{self, PrefixKeys};
+use super::traits::{self, Arguments};
 use super::{filters, modules, replies};
 use crate::exception::Exception;
 
@@ -194,44 +194,92 @@ pub(super) const COMMANDS: &[Definition] = &[
     command("ACL").parser(replies::acl),
     command("APPEND").keys(keys::first),
     command("ARCOUNT").keys(keys::first),
-    command("ARDEL").keys(keys::first).filter(filters::normalize_variadic),
-    command("ARDELRANGE").keys(keys::first).filter(filters::ardelrange),
+    command("ARDEL")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("ARDELRANGE")
+        .keys(keys::first)
+        .filter(filters::ardelrange),
     command("ARGET").keys(keys::first),
     command("ARGETRANGE").keys(keys::first),
     command("ARGREP").keys(keys::first).filter(filters::argrep),
-    command("ARINFO").keys(keys::first).filter(filters::arinfo).parser(replies::dictionary),
-    command("ARINSERT").keys(keys::first).filter(filters::normalize_variadic),
-    command("ARLASTITEMS").keys(keys::first).filter(filters::arlastitems),
+    command("ARINFO")
+        .keys(keys::first)
+        .filter(filters::arinfo)
+        .parser(replies::dictionary),
+    command("ARINSERT")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("ARLASTITEMS")
+        .keys(keys::first)
+        .filter(filters::arlastitems),
     command("ARLEN").keys(keys::first),
-    command("ARMGET").keys(keys::first).filter(filters::normalize_variadic),
+    command("ARMGET")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("ARMSET").keys(keys::first).filter(filters::armset),
     command("ARNEXT").keys(keys::first),
     command("AROP").keys(keys::first).filter(filters::arop),
-    command("ARRING").keys(keys::first).filter(filters::index_and_values),
+    command("ARRING")
+        .keys(keys::first)
+        .filter(filters::index_and_values),
     command("ARSCAN").keys(keys::first).filter(filters::arscan),
     command("ARSEEK").keys(keys::first),
-    command("ARSET").keys(keys::first).filter(filters::index_and_values),
+    command("ARSET")
+        .keys(keys::first)
+        .filter(filters::index_and_values),
     command("AUTH"),
     command("BGREWRITEAOF").parser(replies::bgrewriteaof),
     command("BGSAVE").parser(replies::bgsave),
-    command("BITCOUNT").keys(keys::first).filter(traits::bit_byte),
+    command("BITCOUNT")
+        .keys(keys::first)
+        .filter(traits::bit_byte),
     command("BITFIELD").keys(keys::first),
-    command("BITFIELD_RO").keys(keys::first).filter(filters::bitfield_ro),
-    command("BITOP").keys(keys::skipping_first).filter(filters::bitop),
+    command("BITFIELD_RO")
+        .keys(keys::first)
+        .filter(filters::bitfield_ro),
+    command("BITOP")
+        .keys(keys::skipping_first)
+        .filter(filters::bitop),
     command("BITPOS").keys(keys::first).filter(traits::bit_byte),
-    command("BITRANGEINTARRAY").keys(keys::first).filter(filters::bitrangeintarray),
+    command("BITRANGEINTARRAY")
+        .keys(keys::first)
+        .filter(filters::bitrangeintarray),
     command("BLESS").keys(keys::bless).filter(filters::bless),
     command("BLMOVE").keys(keys::first_two),
-    command("BLMOVEM").keys(keys::first_two).filter(filters::blmovem),
-    command("BLMPOP").keys(keys::numkeys_1).filter(filters::blmpop).both_parsers(replies::lmpop),
-    command("BLPOP").keys(keys::skipping_last).filter(filters::blpop),
-    command("BRPOP").keys(keys::skipping_last).filter(filters::blpop),
+    command("BLMOVEM")
+        .keys(keys::first_two)
+        .filter(filters::blmovem),
+    command("BLMPOP")
+        .keys(keys::numkeys_1)
+        .filter(filters::blmpop)
+        .both_parsers(replies::lmpop),
+    command("BLPOP")
+        .keys(keys::skipping_last)
+        .filter(filters::blpop),
+    command("BRPOP")
+        .keys(keys::skipping_last)
+        .filter(filters::blpop),
     command("BRPOPLPUSH").keys(keys::skipping_last),
-    command("BZMOVE").keys(keys::first_two).filter(filters::bzmove).both_parsers(replies::zmove),
-    command("BZMPOP").keys(keys::numkeys_1).filter(filters::bzmpop).both_parsers(replies::zmpop),
-    command("BZPOPMAX").keys(keys::skipping_last).filter(filters::bzpop).both_parsers(replies::bzpop),
-    command("BZPOPMIN").keys(keys::skipping_last).filter(filters::bzpop).both_parsers(replies::bzpop),
-    command("CLIENT").filter(filters::client).both_parsers(replies::client),
+    command("BZMOVE")
+        .keys(keys::first_two)
+        .filter(filters::bzmove)
+        .both_parsers(replies::zmove),
+    command("BZMPOP")
+        .keys(keys::numkeys_1)
+        .filter(filters::bzmpop)
+        .both_parsers(replies::zmpop),
+    command("BZPOPMAX")
+        .keys(keys::skipping_last)
+        .filter(filters::bzpop)
+        .both_parsers(replies::bzpop),
+    command("BZPOPMIN")
+        .keys(keys::skipping_last)
+        .filter(filters::bzpop)
+        .both_parsers(replies::bzpop),
+    command("CLIENT")
+        .filter(filters::client)
+        .both_parsers(replies::client),
     command("CLUSTER").keys(keys::cluster),
     command("COMMAND").parser(replies::flat_lists),
     command("CONFIG").parser(replies::config),
@@ -239,115 +287,213 @@ pub(super) const COMMANDS: &[Definition] = &[
     command("DBSIZE"),
     command("DECR").keys(keys::first),
     command("DECRBY").keys(keys::first),
-    command("DEL").keys(keys::all).filter(filters::normalize_arguments),
+    command("DEL")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
     command("DELEX").keys(keys::first),
     command("DIGEST").keys(keys::first),
     command("DISCARD"),
     command("DUMP").keys(keys::first),
     command("ECHO"),
     command("EVALSHA").keys(keys::numkeys_1),
-    command("EVALSHA_RO").keys(keys::numkeys_1).filter(filters::keys_1),
+    command("EVALSHA_RO")
+        .keys(keys::numkeys_1)
+        .filter(filters::keys_1),
     command("EVAL").keys(keys::numkeys_1),
-    command("EVAL_RO").keys(keys::numkeys_1).filter(filters::keys_1),
+    command("EVAL_RO")
+        .keys(keys::numkeys_1)
+        .filter(filters::keys_1),
     command("EXEC"),
     command("EXISTS").keys(keys::all),
-    command("EXPIRE").keys(keys::first).filter(traits::expire_options),
-    command("EXPIREAT").keys(keys::first).filter(traits::expire_options),
+    command("EXPIRE")
+        .keys(keys::first)
+        .filter(traits::expire_options),
+    command("EXPIREAT")
+        .keys(keys::first)
+        .filter(traits::expire_options),
     command("EXPIRETIME").keys(keys::first),
     command("FAILOVER").filter(filters::failover),
-    command("FCALL").keys(keys::numkeys_1).filter(filters::keys_1),
-    command("FCALL_RO").keys(keys::numkeys_1).filter(filters::fcall_ro),
+    command("FCALL")
+        .keys(keys::numkeys_1)
+        .filter(filters::keys_1),
+    command("FCALL_RO")
+        .keys(keys::numkeys_1)
+        .filter(filters::fcall_ro),
     command("FLUSHALL"),
     command("FLUSHDB"),
-    command("FUNCTION").filter(filters::function).parser(replies::flat_lists),
+    command("FUNCTION")
+        .filter(filters::function)
+        .parser(replies::flat_lists),
     command("GEOADD").keys(keys::first).filter(filters::geoadd),
     command("GEODIST").keys(keys::first),
-    command("GEOHASH").keys(keys::first).filter(filters::normalize_variadic),
-    command("GEOPOS").keys(keys::first).filter(filters::normalize_variadic),
-    command("GEORADIUS").keys(keys::georadius).filter(filters::georadius),
-    command("GEORADIUSBYMEMBER").keys(keys::georadius_by_member).filter(filters::georadius),
-    command("GEOSEARCH").keys(keys::first).filter(filters::geosearch).parser(replies::geosearch),
-    command("GEOSEARCHSTORE").keys(keys::first_two).filter(filters::geosearchstore),
+    command("GEOHASH")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("GEOPOS")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("GEORADIUS")
+        .keys(keys::georadius)
+        .filter(filters::georadius),
+    command("GEORADIUSBYMEMBER")
+        .keys(keys::georadius_by_member)
+        .filter(filters::georadius),
+    command("GEOSEARCH")
+        .keys(keys::first)
+        .filter(filters::geosearch)
+        .parser(replies::geosearch),
+    command("GEOSEARCHSTORE")
+        .keys(keys::first_two)
+        .filter(filters::geosearchstore),
     command("GET").keys(keys::first),
     command("GETBIT").keys(keys::first),
     command("GETDEL").keys(keys::first),
     command("GETEX").keys(keys::first).filter(filters::getex),
     command("GETRANGE").keys(keys::first),
     command("GETSET").keys(keys::first),
-    command("HDEL").keys(keys::first).filter(filters::normalize_variadic),
+    command("HDEL")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("HEXISTS").keys(keys::first),
-    command("HEXPIRE").keys(keys::first).filter(filters::hexpire),
-    command("HEXPIREAT").keys(keys::first).filter(filters::hexpire),
-    command("HEXPIRETIME").keys(keys::first).filter(filters::hash_fields),
+    command("HEXPIRE")
+        .keys(keys::first)
+        .filter(filters::hexpire),
+    command("HEXPIREAT")
+        .keys(keys::first)
+        .filter(filters::hexpire),
+    command("HEXPIRETIME")
+        .keys(keys::first)
+        .filter(filters::hash_fields),
     command("HGET").keys(keys::first),
-    command("HGETALL").keys(keys::first).parser(replies::hgetall),
-    command("HGETDEL").keys(keys::first).filter(filters::hash_fields),
+    command("HGETALL")
+        .keys(keys::first)
+        .parser(replies::hgetall),
+    command("HGETDEL")
+        .keys(keys::first)
+        .filter(filters::hash_fields),
     command("HGETEX").keys(keys::first).filter(filters::hgetex),
-    command("HIMPORT").keys(keys::himport).filter(filters::himport),
+    command("HIMPORT")
+        .keys(keys::himport)
+        .filter(filters::himport),
     command("HINCRBY").keys(keys::first),
     command("HINCRBYFLOAT").keys(keys::first),
     command("HKEYS").keys(keys::first),
     command("HLEN").keys(keys::first),
-    command("HMGET").keys(keys::first).filter(filters::normalize_variadic),
+    command("HMGET")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("HMSET").keys(keys::first).filter(filters::hmset),
-    command("HOTKEYS").filter(filters::hotkeys).parser(replies::hotkeys),
-    command("HPERSIST").keys(keys::first).filter(filters::hash_fields),
-    command("HPEXPIRE").keys(keys::first).filter(filters::hexpire),
-    command("HPEXPIREAT").keys(keys::first).filter(filters::hexpire),
-    command("HPEXPIRETIME").keys(keys::first).filter(filters::hash_fields),
-    command("HPTTL").keys(keys::first).filter(filters::hash_fields),
-    command("HRANDFIELD").keys(keys::first).filter(filters::hrandfield).parser(replies::hrandfield),
-    command("HSCAN").keys(keys::first).filter(filters::hscan).both_parsers(replies::hscan),
+    command("HOTKEYS")
+        .filter(filters::hotkeys)
+        .parser(replies::hotkeys),
+    command("HPERSIST")
+        .keys(keys::first)
+        .filter(filters::hash_fields),
+    command("HPEXPIRE")
+        .keys(keys::first)
+        .filter(filters::hexpire),
+    command("HPEXPIREAT")
+        .keys(keys::first)
+        .filter(filters::hexpire),
+    command("HPEXPIRETIME")
+        .keys(keys::first)
+        .filter(filters::hash_fields),
+    command("HPTTL")
+        .keys(keys::first)
+        .filter(filters::hash_fields),
+    command("HRANDFIELD")
+        .keys(keys::first)
+        .filter(filters::hrandfield)
+        .parser(replies::hrandfield),
+    command("HSCAN")
+        .keys(keys::first)
+        .filter(filters::hscan)
+        .both_parsers(replies::hscan),
     command("HSET").keys(keys::first),
     command("HSETEX").keys(keys::first).filter(filters::hsetex),
     command("HSETNX").keys(keys::first),
     command("HSTRLEN").keys(keys::first),
-    command("HTTL").keys(keys::first).filter(filters::hash_fields),
+    command("HTTL")
+        .keys(keys::first)
+        .filter(filters::hash_fields),
     command("HVALS").keys(keys::first),
     command("INCR").keys(keys::first),
     command("INCRBY").keys(keys::first),
     command("INCRBYFLOAT").keys(keys::first),
-    command("INCREX").keys(keys::first).filter(filters::increx).parser(replies::increx),
+    command("INCREX")
+        .keys(keys::first)
+        .filter(filters::increx)
+        .parser(replies::increx),
     command("INFO").both_parsers(replies::info),
     command("KEYS").keys(keys::first),
     command("LASTSAVE"),
-    command("LCS").keys(keys::first_two).filter(filters::lcs).parser(replies::lcs),
+    command("LCS")
+        .keys(keys::first_two)
+        .filter(filters::lcs)
+        .parser(replies::lcs),
     command("LINDEX").keys(keys::first),
     command("LINSERT").keys(keys::first),
     command("LLEN").keys(keys::first),
     command("LMOVE").keys(keys::first_two),
-    command("LMOVEM").keys(keys::first_two).filter(filters::lmovem),
-    command("LMPOP").keys(keys::numkeys_0).filter(filters::lmpop).both_parsers(replies::lmpop),
+    command("LMOVEM")
+        .keys(keys::first_two)
+        .filter(filters::lmovem),
+    command("LMPOP")
+        .keys(keys::numkeys_0)
+        .filter(filters::lmpop)
+        .both_parsers(replies::lmpop),
     command("LPOP").keys(keys::first),
-    command("LPUSH").keys(keys::first).filter(filters::normalize_variadic),
-    command("LPUSHX").keys(keys::first).filter(filters::normalize_variadic),
+    command("LPUSH")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("LPUSHX")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("LRANGE").keys(keys::first),
     command("LREM").keys(keys::first),
     command("LSET").keys(keys::first),
     command("LTRIM").keys(keys::first),
-    command("MGET").keys(keys::all).filter(filters::normalize_arguments),
-    command("MIGRATE").keys(keys::migrate).filter(filters::migrate),
+    command("MGET")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
+    command("MIGRATE")
+        .keys(keys::migrate)
+        .filter(filters::migrate),
     command("MONITOR"),
     command("MOVE").keys(keys::first),
-    command("MSET").keys(keys::interleaved).filter(filters::mset),
+    command("MSET")
+        .keys(keys::interleaved)
+        .filter(filters::mset),
     command("MSETEX").keys(keys::msetex).filter(filters::msetex),
-    command("MSETNX").keys(keys::interleaved).filter(filters::mset),
+    command("MSETNX")
+        .keys(keys::interleaved)
+        .filter(filters::mset),
     command("MULTI"),
     command("OBJECT").keys(keys::object),
     command("PERSIST").keys(keys::first),
     command("PEXPIRE").keys(keys::first),
     command("PEXPIREAT").keys(keys::first),
     command("PEXPIRETIME").keys(keys::first),
-    command("PFADD").keys(keys::first).filter(filters::normalize_variadic),
-    command("PFCOUNT").keys(keys::all).filter(filters::normalize_arguments),
-    command("PFMERGE").keys(keys::all).filter(filters::normalize_arguments),
+    command("PFADD")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("PFCOUNT")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
+    command("PFMERGE")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
     command("PING"),
     command("PSETEX").keys(keys::first),
-    command("PSUBSCRIBE").keys(keys::all).filter(filters::normalize_arguments),
+    command("PSUBSCRIBE")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
     command("PTTL").keys(keys::first),
     command("PUBLISH").keys(keys::first),
     command("PUBSUB").keys(keys::pubsub).parser(replies::pubsub),
-    command("PUNSUBSCRIBE").keys(keys::all).filter(filters::normalize_arguments),
+    command("PUNSUBSCRIBE")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
     command("QUIT"),
     command("RANDOMKEY").parser(replies::randomkey),
     command("RENAME").keys(keys::all),
@@ -355,17 +501,29 @@ pub(super) const COMMANDS: &[Definition] = &[
     command("RESTORE").keys(keys::first),
     command("RPOP").keys(keys::first),
     command("RPOPLPUSH").keys(keys::all),
-    command("RPUSH").keys(keys::first).filter(filters::normalize_variadic),
-    command("RPUSHX").keys(keys::first).filter(filters::normalize_variadic),
-    command("SADD").keys(keys::first).filter(filters::normalize_variadic),
+    command("RPUSH")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("RPUSHX")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
+    command("SADD")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("SADDEX").keys(keys::first).filter(filters::saddex),
     command("SAVE"),
     command("SCAN").filter(filters::scan_database),
     command("SCARD").keys(keys::first),
     command("SCRIPT"),
-    command("SDIFF").keys(keys::all).filter(filters::normalize_arguments),
-    command("SDIFFCARD").keys(keys::numkeys_0).filter(filters::sintercard),
-    command("SDIFFSTORE").keys(keys::all).filter(filters::normalize_variadic),
+    command("SDIFF")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
+    command("SDIFFCARD")
+        .keys(keys::numkeys_0)
+        .filter(filters::sintercard),
+    command("SDIFFSTORE")
+        .keys(keys::all)
+        .filter(filters::normalize_variadic),
     command("SELECT"),
     command("SENTINEL").parser(replies::sentinel),
     command("SET").keys(keys::first).filter(filters::set),
@@ -373,13 +531,25 @@ pub(super) const COMMANDS: &[Definition] = &[
     command("SETEX").keys(keys::first),
     command("SETNX").keys(keys::first),
     command("SETRANGE").keys(keys::first),
-    command("SEXPIRE").keys(keys::first).filter(filters::sexpire),
-    command("SEXPIREAT").keys(keys::first).filter(filters::sexpire),
-    command("SEXPIRETIME").keys(keys::first).filter(filters::set_members),
+    command("SEXPIRE")
+        .keys(keys::first)
+        .filter(filters::sexpire),
+    command("SEXPIREAT")
+        .keys(keys::first)
+        .filter(filters::sexpire),
+    command("SEXPIRETIME")
+        .keys(keys::first)
+        .filter(filters::set_members),
     command("SHUTDOWN").filter(filters::shutdown),
-    command("SINTER").keys(keys::all).filter(filters::normalize_arguments),
-    command("SINTERCARD").keys(keys::numkeys_0).filter(filters::sintercard),
-    command("SINTERSTORE").keys(keys::all).filter(filters::normalize_variadic),
+    command("SINTER")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
+    command("SINTERCARD")
+        .keys(keys::numkeys_0)
+        .filter(filters::sintercard),
+    command("SINTERSTORE")
+        .keys(keys::all)
+        .filter(filters::normalize_variadic),
     command("SISMEMBER").keys(keys::first),
     command("SLAVEOF").filter(filters::slaveof),
     command("SLOWLOG").both_parsers(replies::slowlog),
@@ -387,129 +557,305 @@ pub(super) const COMMANDS: &[Definition] = &[
     command("SMISMEMBER").keys(keys::first),
     command("SMOVE").keys(keys::skipping_last),
     command("SORT").keys(keys::sort).filter(filters::sort),
-    command("SORT_RO").keys(keys::sort_ro).filter(filters::sort_ro),
-    command("SPERSIST").keys(keys::first).filter(filters::set_members),
-    command("SPEXPIRE").keys(keys::first).filter(filters::sexpire),
-    command("SPEXPIREAT").keys(keys::first).filter(filters::sexpire),
-    command("SPEXPIRETIME").keys(keys::first).filter(filters::set_members),
+    command("SORT_RO")
+        .keys(keys::sort_ro)
+        .filter(filters::sort_ro),
+    command("SPERSIST")
+        .keys(keys::first)
+        .filter(filters::set_members),
+    command("SPEXPIRE")
+        .keys(keys::first)
+        .filter(filters::sexpire),
+    command("SPEXPIREAT")
+        .keys(keys::first)
+        .filter(filters::sexpire),
+    command("SPEXPIRETIME")
+        .keys(keys::first)
+        .filter(filters::set_members),
     command("SPOP").keys(keys::first),
-    command("SPTTL").keys(keys::first).filter(filters::set_members),
+    command("SPTTL")
+        .keys(keys::first)
+        .filter(filters::set_members),
     command("SPUBLISH").keys(keys::first),
     command("SRANDMEMBER").keys(keys::first),
-    command("SREM").keys(keys::first).filter(filters::normalize_variadic),
+    command("SREM")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("SSCAN").keys(keys::first).filter(filters::scan_key),
     command("SSUBSCRIBE").keys(keys::all),
     command("STRLEN").keys(keys::first),
-    command("STTL").keys(keys::first).filter(filters::set_members),
-    command("SUBSCRIBE").keys(keys::all).filter(filters::normalize_arguments),
+    command("STTL")
+        .keys(keys::first)
+        .filter(filters::set_members),
+    command("SUBSCRIBE")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
     command("SUBSTR").keys(keys::first),
-    command("SUNION").keys(keys::all).filter(filters::normalize_arguments),
-    command("SUNIONCARD").keys(keys::numkeys_0).filter(filters::sunioncard),
-    command("SUNIONSTORE").keys(keys::all).filter(filters::normalize_variadic),
+    command("SUNION")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
+    command("SUNIONCARD")
+        .keys(keys::numkeys_0)
+        .filter(filters::sunioncard),
+    command("SUNIONSTORE")
+        .keys(keys::all)
+        .filter(filters::normalize_variadic),
     command("SUNSUBSCRIBE").keys(keys::all),
     command("TIME"),
-    command("TOUCH").keys(keys::all).filter(filters::normalize_arguments),
+    command("TOUCH")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
     command("TTL").keys(keys::first),
     command("TYPE").keys(keys::first).parser(replies::type_),
-    command("UNLINK").keys(keys::all).filter(filters::normalize_arguments),
-    command("UNSUBSCRIBE").keys(keys::all).filter(filters::normalize_arguments),
+    command("UNLINK")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
+    command("UNSUBSCRIBE")
+        .keys(keys::all)
+        .filter(filters::normalize_arguments),
     command("UNWATCH"),
-    command("VADD").keys(keys::first).filter(filters::vadd).parser(replies::boolean),
+    command("VADD")
+        .keys(keys::first)
+        .filter(filters::vadd)
+        .parser(replies::boolean),
     command("VCARD").keys(keys::first),
     command("VDIM").keys(keys::first),
-    command("VEMB").keys(keys::first).filter(filters::vemb).parser(replies::vemb).when(filters::vemb_raw, replies::vemb_raw),
-    command("VGETATTR").keys(keys::first).filter(filters::vgetattr).both_parsers(replies::vgetattr).when(filters::last_boolean, replies::as_is),
-    command("VINFO").keys(keys::first).parser(replies::dictionary),
-    command("VLINKS").keys(keys::first).filter(filters::vlinks).when(filters::last_boolean, replies::vlinks_scores),
-    command("VRANDMEMBER").keys(keys::first).filter(filters::vrandmember),
+    command("VEMB")
+        .keys(keys::first)
+        .filter(filters::vemb)
+        .parser(replies::vemb)
+        .when(filters::vemb_raw, replies::vemb_raw),
+    command("VGETATTR")
+        .keys(keys::first)
+        .filter(filters::vgetattr)
+        .both_parsers(replies::vgetattr)
+        .when(filters::last_boolean, replies::as_is),
+    command("VINFO")
+        .keys(keys::first)
+        .parser(replies::dictionary),
+    command("VLINKS")
+        .keys(keys::first)
+        .filter(filters::vlinks)
+        .when(filters::last_boolean, replies::vlinks_scores),
+    command("VRANDMEMBER")
+        .keys(keys::first)
+        .filter(filters::vrandmember),
     command("VRANGE").keys(keys::first),
     command("VREM").keys(keys::first).parser(replies::boolean),
-    command("VSETATTR").keys(keys::first).filter(filters::vsetattr).parser(replies::boolean),
-    command("VSIM").keys(keys::first).filter(filters::vsim).when(filters::vsim_scores, replies::vsim_scores),
+    command("VSETATTR")
+        .keys(keys::first)
+        .filter(filters::vsetattr)
+        .parser(replies::boolean),
+    command("VSIM")
+        .keys(keys::first)
+        .filter(filters::vsim)
+        .when(filters::vsim_scores, replies::vsim_scores),
     command("WAITAOF"),
     command("WATCH").keys(keys::all).filter(filters::watch),
     command("XACK").keys(keys::first),
-    command("XACKDEL").keys(keys::first).filter(filters::xackdel),
+    command("XACKDEL")
+        .keys(keys::first)
+        .filter(filters::xackdel),
     command("XADD").keys(keys::first).filter(filters::xadd),
-    command("XAUTOCLAIM").keys(keys::first).filter(filters::xautoclaim),
-    command("XCFGSET").keys(keys::first).filter(filters::xcfgset),
-    command("XCLAIM").keys(keys::first).filter(filters::xclaim).both_parsers(replies::xclaim),
-    command("XDEL").keys(keys::first).filter(filters::normalize_variadic),
+    command("XAUTOCLAIM")
+        .keys(keys::first)
+        .filter(filters::xautoclaim),
+    command("XCFGSET")
+        .keys(keys::first)
+        .filter(filters::xcfgset),
+    command("XCLAIM")
+        .keys(keys::first)
+        .filter(filters::xclaim)
+        .both_parsers(replies::xclaim),
+    command("XDEL")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("XDELEX").keys(keys::first).filter(filters::xdelex),
     command("XGROUP").keys(keys::second).filter(filters::xgroup),
-    command("XINFO").keys(keys::xinfo).filter(filters::xinfo).parser(replies::xinfo).resp3_parser(replies::xinfo_resp3),
+    command("XINFO")
+        .keys(keys::xinfo)
+        .filter(filters::xinfo)
+        .parser(replies::xinfo)
+        .resp3_parser(replies::xinfo_resp3),
     command("XLEN").keys(keys::first),
     command("XNACK").keys(keys::first).filter(filters::xnack),
-    command("XPENDING").keys(keys::first).filter(filters::xpending).both_parsers(replies::xpending),
-    command("XRANGE").keys(keys::first).filter(filters::xrange).both_parsers(replies::xrange),
-    command("XREAD").keys(keys::streams).filter(filters::xread).parser(replies::xread),
-    command("XREADGROUP").keys(keys::streams).filter(filters::xreadgroup).parser(replies::map_to_pairs),
-    Definition::new("Predis\\Command\\Redis\\XREADGROUP_CLAIM", "XREADGROUP").keys(keys::streams).filter(filters::xreadgroup_claim).parser(replies::map_to_pairs),
-    Definition::new("Predis\\Command\\Redis\\XREAD_V4", "XREAD").keys(keys::streams).filter(filters::xread_v4).parser(replies::xread),
-    command("XREVRANGE").keys(keys::first).filter(filters::xrange).both_parsers(replies::xrange),
+    command("XPENDING")
+        .keys(keys::first)
+        .filter(filters::xpending)
+        .both_parsers(replies::xpending),
+    command("XRANGE")
+        .keys(keys::first)
+        .filter(filters::xrange)
+        .both_parsers(replies::xrange),
+    command("XREAD")
+        .keys(keys::streams)
+        .filter(filters::xread)
+        .parser(replies::xread),
+    command("XREADGROUP")
+        .keys(keys::streams)
+        .filter(filters::xreadgroup)
+        .parser(replies::map_to_pairs),
+    Definition::new("Predis\\Command\\Redis\\XREADGROUP_CLAIM", "XREADGROUP")
+        .keys(keys::streams)
+        .filter(filters::xreadgroup_claim)
+        .parser(replies::map_to_pairs),
+    Definition::new("Predis\\Command\\Redis\\XREAD_V4", "XREAD")
+        .keys(keys::streams)
+        .filter(filters::xread_v4)
+        .parser(replies::xread),
+    command("XREVRANGE")
+        .keys(keys::first)
+        .filter(filters::xrange)
+        .both_parsers(replies::xrange),
     command("XSETID").keys(keys::first).filter(filters::xsetid),
     command("XTRIM").keys(keys::first).filter(filters::xtrim),
     command("ZADD").keys(keys::first).filter(filters::zadd),
     command("ZCARD").keys(keys::first),
     command("ZCOUNT").keys(keys::first),
-    command("ZDIFF").keys(keys::numkeys_0).filter(filters::zdiff).parser(replies::with_scores).resp3_parser(replies::with_scores_resp3),
-    command("ZDIFFSTORE").keys(keys::store).filter(filters::keys_1),
+    command("ZDIFF")
+        .keys(keys::numkeys_0)
+        .filter(filters::zdiff)
+        .parser(replies::with_scores)
+        .resp3_parser(replies::with_scores_resp3),
+    command("ZDIFFSTORE")
+        .keys(keys::store)
+        .filter(filters::keys_1),
     command("ZINCRBY").keys(keys::first),
-    command("ZINTER").keys(keys::numkeys_0).filter(filters::zunion).parser(replies::with_scores),
-    command("ZINTERCARD").keys(keys::numkeys_0).filter(filters::sintercard),
-    command("ZINTERSTORE").keys(keys::store).filter(filters::zunionstore),
+    command("ZINTER")
+        .keys(keys::numkeys_0)
+        .filter(filters::zunion)
+        .parser(replies::with_scores),
+    command("ZINTERCARD")
+        .keys(keys::numkeys_0)
+        .filter(filters::sintercard),
+    command("ZINTERSTORE")
+        .keys(keys::store)
+        .filter(filters::zunionstore),
     command("ZLEXCOUNT").keys(keys::first),
-    command("ZMOVE").keys(keys::first_two).filter(filters::zmove).both_parsers(replies::zmove),
-    command("ZMOVEMEMBER").keys(keys::first_two).filter(filters::zmovemember).both_parsers(replies::zmove),
-    command("ZMPOP").keys(keys::numkeys_0).filter(filters::zmpop).both_parsers(replies::zmpop),
+    command("ZMOVE")
+        .keys(keys::first_two)
+        .filter(filters::zmove)
+        .both_parsers(replies::zmove),
+    command("ZMOVEMEMBER")
+        .keys(keys::first_two)
+        .filter(filters::zmovemember)
+        .both_parsers(replies::zmove),
+    command("ZMPOP")
+        .keys(keys::numkeys_0)
+        .filter(filters::zmpop)
+        .both_parsers(replies::zmpop),
     command("ZMSCORE").keys(keys::first),
-    command("ZPOPMAX").keys(keys::first).parser(replies::zpop).resp3_parser(replies::zpop_resp3),
-    command("ZPOPMIN").keys(keys::first).parser(replies::zpop).resp3_parser(replies::zpop_resp3),
-    command("ZRANDMEMBER").keys(keys::first).filter(filters::zrandmember).parser(replies::with_scores),
-    command("ZRANGE").keys(keys::first).filter(filters::zrange).parser(replies::zrange).resp3_parser(replies::zrange_resp3),
-    command("ZRANGEBYLEX").keys(keys::first).filter(filters::zrangebylex),
-    command("ZRANGEBYSCORE").keys(keys::first).filter(filters::zrangebyscore).parser(replies::zrangebyscore).resp3_parser(replies::zrangebyscore_resp3),
-    command("ZRANGESTORE").keys(keys::first_two).filter(filters::zrangestore),
+    command("ZPOPMAX")
+        .keys(keys::first)
+        .parser(replies::zpop)
+        .resp3_parser(replies::zpop_resp3),
+    command("ZPOPMIN")
+        .keys(keys::first)
+        .parser(replies::zpop)
+        .resp3_parser(replies::zpop_resp3),
+    command("ZRANDMEMBER")
+        .keys(keys::first)
+        .filter(filters::zrandmember)
+        .parser(replies::with_scores),
+    command("ZRANGE")
+        .keys(keys::first)
+        .filter(filters::zrange)
+        .parser(replies::zrange)
+        .resp3_parser(replies::zrange_resp3),
+    command("ZRANGEBYLEX")
+        .keys(keys::first)
+        .filter(filters::zrangebylex),
+    command("ZRANGEBYSCORE")
+        .keys(keys::first)
+        .filter(filters::zrangebyscore)
+        .parser(replies::zrangebyscore)
+        .resp3_parser(replies::zrangebyscore_resp3),
+    command("ZRANGESTORE")
+        .keys(keys::first_two)
+        .filter(filters::zrangestore),
     command("ZRANK").keys(keys::first),
-    command("ZREM").keys(keys::first).filter(filters::normalize_variadic),
+    command("ZREM")
+        .keys(keys::first)
+        .filter(filters::normalize_variadic),
     command("ZREMRANGEBYLEX").keys(keys::first),
     command("ZREMRANGEBYRANK").keys(keys::first),
     command("ZREMRANGEBYSCORE").keys(keys::first),
-    command("ZREVRANGE").keys(keys::first).filter(filters::zrange).parser(replies::zrange).resp3_parser(replies::zrange_resp3),
-    command("ZREVRANGEBYLEX").keys(keys::first).filter(filters::zrangebylex),
-    command("ZREVRANGEBYSCORE").keys(keys::first).filter(filters::zrangebyscore).parser(replies::zrangebyscore).resp3_parser(replies::zrangebyscore_resp3),
+    command("ZREVRANGE")
+        .keys(keys::first)
+        .filter(filters::zrange)
+        .parser(replies::zrange)
+        .resp3_parser(replies::zrange_resp3),
+    command("ZREVRANGEBYLEX")
+        .keys(keys::first)
+        .filter(filters::zrangebylex),
+    command("ZREVRANGEBYSCORE")
+        .keys(keys::first)
+        .filter(filters::zrangebyscore)
+        .parser(replies::zrangebyscore)
+        .resp3_parser(replies::zrangebyscore_resp3),
     command("ZREVRANK").keys(keys::first),
-    command("ZSCAN").keys(keys::first).filter(filters::scan_key).both_parsers(replies::zscan),
+    command("ZSCAN")
+        .keys(keys::first)
+        .filter(filters::scan_key)
+        .both_parsers(replies::zscan),
     command("ZSCORE").keys(keys::first),
-    command("ZUNION").keys(keys::numkeys_0).filter(filters::zunion).parser(replies::with_scores),
-    command("ZUNIONSTORE").keys(keys::store).filter(filters::zunionstore),
+    command("ZUNION")
+        .keys(keys::numkeys_0)
+        .filter(filters::zunion)
+        .parser(replies::with_scores),
+    command("ZUNIONSTORE")
+        .keys(keys::store)
+        .filter(filters::zunionstore),
     // the modules
     command("BF.ADD").keys(keys::first),
     command("BF.EXISTS").keys(keys::first),
-    command("BF.INFO").keys(keys::first).filter(filters::bf_info).parser(replies::filter_info),
-    command("BF.INSERT").keys(keys::first).filter(filters::bf_insert),
+    command("BF.INFO")
+        .keys(keys::first)
+        .filter(filters::bf_info)
+        .parser(replies::filter_info),
+    command("BF.INSERT")
+        .keys(keys::first)
+        .filter(filters::bf_insert),
     command("BF.LOADCHUNK").keys(keys::first),
     command("BF.MADD").keys(keys::first),
     command("BF.MEXISTS").keys(keys::first),
-    command("BF.RESERVE").keys(keys::first).filter(filters::bf_reserve),
+    command("BF.RESERVE")
+        .keys(keys::first)
+        .filter(filters::bf_reserve),
     command("BF.SCANDUMP").keys(keys::first),
     command("CMS.INCRBY").keys(keys::first),
-    command("CMS.INFO").keys(keys::first).parser(replies::filter_info),
-    command("CMS.INITBYDIM").keys(keys::first).filter(filters::cms_init),
-    command("CMS.INITBYPROB").keys(keys::first).filter(filters::cms_init),
-    command("CMS.MERGE").keys(keys::store).filter(filters::cms_merge),
+    command("CMS.INFO")
+        .keys(keys::first)
+        .parser(replies::filter_info),
+    command("CMS.INITBYDIM")
+        .keys(keys::first)
+        .filter(filters::cms_init),
+    command("CMS.INITBYPROB")
+        .keys(keys::first)
+        .filter(filters::cms_init),
+    command("CMS.MERGE")
+        .keys(keys::store)
+        .filter(filters::cms_merge),
     command("CMS.QUERY").keys(keys::first),
     command("CF.ADD").keys(keys::first),
     command("CF.ADDNX").keys(keys::first),
     command("CF.COUNT").keys(keys::first),
     command("CF.DEL").keys(keys::first),
     command("CF.EXISTS").keys(keys::first),
-    command("CF.INFO").keys(keys::first).parser(replies::filter_info),
-    command("CF.INSERT").keys(keys::first).filter(filters::cf_insert),
-    command("CF.INSERTNX").keys(keys::first).filter(filters::cf_insert),
+    command("CF.INFO")
+        .keys(keys::first)
+        .parser(replies::filter_info),
+    command("CF.INSERT")
+        .keys(keys::first)
+        .filter(filters::cf_insert),
+    command("CF.INSERTNX")
+        .keys(keys::first)
+        .filter(filters::cf_insert),
     command("CF.LOADCHUNK").keys(keys::first),
     command("CF.MEXISTS").keys(keys::first),
-    command("CF.RESERVE").keys(keys::first).filter(filters::cf_reserve),
+    command("CF.RESERVE")
+        .keys(keys::first)
+        .filter(filters::cf_reserve),
     command("CF.SCANDUMP").keys(keys::first),
     command("JSON.ARRAPPEND").keys(keys::first),
     command("JSON.ARRINDEX").keys(keys::first),
@@ -521,85 +867,171 @@ pub(super) const COMMANDS: &[Definition] = &[
     command("JSON.DEBUG").keys(keys::json_debug),
     command("JSON.DEL").keys(keys::first),
     command("JSON.FORGET").keys(keys::first),
-    command("JSON.GET").keys(keys::first).filter(filters::json_get),
+    command("JSON.GET")
+        .keys(keys::first)
+        .filter(filters::json_get),
     command("JSON.MERGE").keys(keys::first),
-    command("JSON.MGET").keys(keys::skipping_last).filter(filters::json_mget),
+    command("JSON.MGET")
+        .keys(keys::skipping_last)
+        .filter(filters::json_mget),
     command("JSON.MSET").keys(keys::triplets),
     command("JSON.NUMINCRBY").keys(keys::first),
     command("JSON.OBJKEYS").keys(keys::first),
     command("JSON.OBJLEN").keys(keys::first),
     command("JSON.RESP").keys(keys::first),
-    command("JSON.SET").keys(keys::first).filter(filters::json_set),
+    command("JSON.SET")
+        .keys(keys::first)
+        .filter(filters::json_set),
     command("JSON.STRAPPEND").keys(keys::first),
     command("JSON.STRLEN").keys(keys::first),
     command("JSON.TOGGLE").keys(keys::first),
     command("JSON.TYPE").keys(keys::first),
-    command("FT.AGGREGATE").keys(keys::first).filter(filters::ft_query),
+    command("FT.AGGREGATE")
+        .keys(keys::first)
+        .filter(filters::ft_query),
     command("FT.ALIASADD").keys(keys::all),
     command("FT.ALIASDEL").keys(keys::first),
     command("FT.ALIASLIST").keys(keys::first),
     command("FT.ALIASUPDATE").keys(keys::all),
-    command("FT.ALTER").keys(keys::first).filter(filters::ft_alter),
+    command("FT.ALTER")
+        .keys(keys::first)
+        .filter(filters::ft_alter),
     command("FT.CONFIG").parser(replies::map_to_pairs),
-    command("FT.CREATE").keys(keys::first).filter(filters::ft_create),
-    command("FT.CURSOR").keys(keys::first).filter(filters::options_3),
+    command("FT.CREATE")
+        .keys(keys::first)
+        .filter(filters::ft_create),
+    command("FT.CURSOR")
+        .keys(keys::first)
+        .filter(filters::options_3),
     command("FT.DICTADD").keys(keys::first),
     command("FT.DICTDEL").keys(keys::first),
     command("FT.DICTDUMP").keys(keys::first),
-    command("FT.DROPINDEX").keys(keys::first).filter(filters::options_1),
-    command("FT.EXPLAIN").keys(keys::first).filter(filters::ft_query),
-    command("FT.HYBRID").keys(keys::first).filter(filters::ft_hybrid).parser(replies::ft_hybrid),
+    command("FT.DROPINDEX")
+        .keys(keys::first)
+        .filter(filters::options_1),
+    command("FT.EXPLAIN")
+        .keys(keys::first)
+        .filter(filters::ft_query),
+    command("FT.HYBRID")
+        .keys(keys::first)
+        .filter(filters::ft_hybrid)
+        .parser(replies::ft_hybrid),
     command("FT.INFO").keys(keys::first),
-    command("FT.PROFILE").keys(keys::first).filter(filters::ft_profile),
-    command("FT.SEARCH").keys(keys::first).filter(filters::ft_query),
-    command("FT.SPELLCHECK").keys(keys::first).filter(filters::ft_query),
-    command("FT.SUGADD").keys(keys::first).filter(filters::options_3),
+    command("FT.PROFILE")
+        .keys(keys::first)
+        .filter(filters::ft_profile),
+    command("FT.SEARCH")
+        .keys(keys::first)
+        .filter(filters::ft_query),
+    command("FT.SPELLCHECK")
+        .keys(keys::first)
+        .filter(filters::ft_query),
+    command("FT.SUGADD")
+        .keys(keys::first)
+        .filter(filters::options_3),
     command("FT.SUGDEL").keys(keys::first),
-    command("FT.SUGGET").keys(keys::first).filter(filters::options_2),
+    command("FT.SUGGET")
+        .keys(keys::first)
+        .filter(filters::options_2),
     command("FT.SUGLEN").keys(keys::first),
     command("FT.SYNDUMP").keys(keys::first),
-    command("FT.SYNUPDATE").keys(keys::first).filter(filters::ft_synupdate),
+    command("FT.SYNUPDATE")
+        .keys(keys::first)
+        .filter(filters::ft_synupdate),
     command("FT.TAGVALS").keys(keys::first),
     command("FT._LIST"),
     command("TDIGEST.ADD").keys(keys::first),
-    command("TDIGEST.BYRANK").keys(keys::first).parser(replies::tdigest_numbers),
-    command("TDIGEST.BYREVRANK").keys(keys::first).parser(replies::tdigest_numbers),
-    command("TDIGEST.CDF").keys(keys::first).parser(replies::tdigest_numbers),
-    command("TDIGEST.CREATE").keys(keys::first).filter(filters::tdigest_create),
-    command("TDIGEST.INFO").keys(keys::first).parser(replies::sketch_info),
-    command("TDIGEST.MAX").keys(keys::first).parser(replies::tdigest_number),
-    command("TDIGEST.MERGE").keys(keys::store).filter(filters::tdigest_merge),
-    command("TDIGEST.MIN").keys(keys::first).parser(replies::tdigest_number),
-    command("TDIGEST.QUANTILE").keys(keys::first).parser(replies::tdigest_numbers),
+    command("TDIGEST.BYRANK")
+        .keys(keys::first)
+        .parser(replies::tdigest_numbers),
+    command("TDIGEST.BYREVRANK")
+        .keys(keys::first)
+        .parser(replies::tdigest_numbers),
+    command("TDIGEST.CDF")
+        .keys(keys::first)
+        .parser(replies::tdigest_numbers),
+    command("TDIGEST.CREATE")
+        .keys(keys::first)
+        .filter(filters::tdigest_create),
+    command("TDIGEST.INFO")
+        .keys(keys::first)
+        .parser(replies::sketch_info),
+    command("TDIGEST.MAX")
+        .keys(keys::first)
+        .parser(replies::tdigest_number),
+    command("TDIGEST.MERGE")
+        .keys(keys::store)
+        .filter(filters::tdigest_merge),
+    command("TDIGEST.MIN")
+        .keys(keys::first)
+        .parser(replies::tdigest_number),
+    command("TDIGEST.QUANTILE")
+        .keys(keys::first)
+        .parser(replies::tdigest_numbers),
     command("TDIGEST.RANK").keys(keys::first),
     command("TDIGEST.RESET").keys(keys::first),
     command("TDIGEST.REVRANK").keys(keys::first),
-    command("TDIGEST.TRIMMED_MEAN").keys(keys::first).parser(replies::tdigest_number),
-    command("TS.ADD").keys(keys::first).filter(filters::options_3),
-    command("TS.ALTER").keys(keys::first).filter(filters::options_1),
-    command("TS.CREATE").keys(keys::first).filter(filters::options_1),
-    command("TS.CREATERULE").keys(keys::first_two).filter(filters::ts_createrule),
-    command("TS.DECRBY").keys(keys::first).filter(filters::options_2),
+    command("TDIGEST.TRIMMED_MEAN")
+        .keys(keys::first)
+        .parser(replies::tdigest_number),
+    command("TS.ADD")
+        .keys(keys::first)
+        .filter(filters::options_3),
+    command("TS.ALTER")
+        .keys(keys::first)
+        .filter(filters::options_1),
+    command("TS.CREATE")
+        .keys(keys::first)
+        .filter(filters::options_1),
+    command("TS.CREATERULE")
+        .keys(keys::first_two)
+        .filter(filters::ts_createrule),
+    command("TS.DECRBY")
+        .keys(keys::first)
+        .filter(filters::options_2),
     command("TS.DEL").keys(keys::first),
     command("TS.DELETERULE").keys(keys::first),
-    command("TS.GET").keys(keys::first).filter(filters::options_1),
-    command("TS.INCRBY").keys(keys::first).filter(filters::options_2),
-    command("TS.INFO").keys(keys::first).filter(filters::options_1),
+    command("TS.GET")
+        .keys(keys::first)
+        .filter(filters::options_1),
+    command("TS.INCRBY")
+        .keys(keys::first)
+        .filter(filters::options_2),
+    command("TS.INFO")
+        .keys(keys::first)
+        .filter(filters::options_1),
     command("TS.MADD").keys(keys::triplets),
     command("TS.MGET").filter(filters::ts_mget),
     command("TS.MRANGE").filter(filters::ts_mrange),
     command("TS.MREVRANGE").filter(filters::ts_mrange),
-    command("TS.NRANGE").keys(keys::numkeys_0).filter(filters::ts_nrange),
-    command("TS.NREVRANGE").keys(keys::numkeys_0).filter(filters::ts_nrange),
+    command("TS.NRANGE")
+        .keys(keys::numkeys_0)
+        .filter(filters::ts_nrange),
+    command("TS.NREVRANGE")
+        .keys(keys::numkeys_0)
+        .filter(filters::ts_nrange),
     command("TS.QUERYINDEX"),
     command("TS.QUERYLABELS").filter(filters::ts_querylabels),
-    command("TS.RANGE").keys(keys::first).filter(filters::options_3),
-    command("TS.READ").keys(keys::first).filter(filters::ts_read),
-    command("TS.REVRANGE").keys(keys::first).filter(filters::options_3),
+    command("TS.RANGE")
+        .keys(keys::first)
+        .filter(filters::options_3),
+    command("TS.READ")
+        .keys(keys::first)
+        .filter(filters::ts_read),
+    command("TS.REVRANGE")
+        .keys(keys::first)
+        .filter(filters::options_3),
     command("TOPK.ADD").keys(keys::first),
     command("TOPK.INCRBY").keys(keys::first),
-    command("TOPK.INFO").keys(keys::first).parser(replies::sketch_info),
-    command("TOPK.LIST").keys(keys::first).filter(filters::topk_list).both_parsers(replies::topk_list),
+    command("TOPK.INFO")
+        .keys(keys::first)
+        .parser(replies::sketch_info),
+    command("TOPK.LIST")
+        .keys(keys::first)
+        .filter(filters::topk_list)
+        .both_parsers(replies::topk_list),
     command("TOPK.QUERY").keys(keys::first),
-    command("TOPK.RESERVE").keys(keys::first).filter(filters::topk_reserve),
+    command("TOPK.RESERVE")
+        .keys(keys::first)
+        .filter(filters::topk_reserve),
 ];

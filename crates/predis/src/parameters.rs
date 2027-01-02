@@ -9,6 +9,7 @@ use std::fmt;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, net, url, vars};
 
 use crate::exception::{Exception, ExceptionClass};
+use crate::retry::{NoBackoff, Retry};
 
 /// `Parameters::$defaults`.
 fn defaults() -> PhpArray {
@@ -16,6 +17,9 @@ fn defaults() -> PhpArray {
     defaults.insert("scheme", Value::from("tcp"));
     defaults.insert("host", Value::from("127.0.0.1"));
     defaults.insert("port", Value::Int(6379));
+    defaults.insert("protocol", Value::Int(2));
+    // Without the parameter, a failed operation is not done again.
+    defaults.insert("retry", Value::new_object(Retry::new(NoBackoff, 0)));
     defaults
 }
 
@@ -34,6 +38,7 @@ pub(crate) fn union(a: &PhpArray, b: &PhpArray) -> PhpArray {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Parameters {
     parameters: PhpArray,
+    is_retry_disabled: bool,
 }
 
 impl Default for Parameters {
@@ -54,6 +59,7 @@ impl Parameters {
         }
         Self {
             parameters: filtered,
+            is_retry_disabled: !parameters.contains_key(&Key::from("retry")),
         }
     }
 
@@ -77,7 +83,7 @@ impl Parameters {
     /// # Errors
     ///
     /// `InvalidArgumentException("Invalid parameters URI: $uri")` when
-    /// `parse_url()` refuses it.
+    /// `parse_url()` refuses it, with `***` for the credentials.
     pub fn parse(uri: &[u8]) -> Result<PhpArray, Exception> {
         let uri = if starts_with_ignore_case(uri, b"unix://") {
             replace_ignore_case(uri, b"unix://", b"unix:")
@@ -87,7 +93,10 @@ impl Parameters {
         let invalid = || {
             Exception::new(
                 ExceptionClass::InvalidArgument,
-                format!("Invalid parameters URI: {}", String::from_utf8_lossy(&uri)),
+                format!(
+                    "Invalid parameters URI: {}",
+                    String::from_utf8_lossy(&without_credentials(&uri))
+                ),
             )
         };
         let mut parsed = url::parse_url(&uri).ok_or_else(invalid)?.to_array();
@@ -106,21 +115,34 @@ impl Parameters {
             parsed.insert("host", Value::String(PhpString::from(inner.to_vec())));
         }
 
+        // The credentials of the URI are before those of the query string,
+        // and have percent signs.
+        let is_redis = starts_with_ignore_case(&uri, b"redis");
+        let mut user_info = PhpArray::new();
+        for name in ["user", "pass"] {
+            if is_redis && let Some(value) = parsed.remove(&Key::from(name)) {
+                user_info.insert(name, value);
+            }
+        }
+
         if let Some(query) = parsed.remove(&Key::from("query")) {
             let query = vars::parse_str(query.to_php_string().unwrap_or_default().as_bytes());
             parsed = array_merge(&parsed, &query);
         }
 
-        if starts_with_ignore_case(&uri, b"redis") {
-            if let Some(user) = parsed.remove(&Key::from("user"))
-                && !is_null_or_empty(&user)
-            {
-                parsed.insert("username", user);
-            }
-            if let Some(pass) = parsed.remove(&Key::from("pass"))
-                && !is_null_or_empty(&pass)
-            {
-                parsed.insert("password", pass);
+        if is_redis {
+            for (name, parameter) in [("user", "username"), ("pass", "password")] {
+                let of_query = parsed.remove(&Key::from(name));
+                match (user_info.get(&Key::from(name)), of_query) {
+                    (Some(Value::String(value)), _) if !value.is_empty() => {
+                        let value = url::rawurldecode(value.as_bytes());
+                        parsed.insert(parameter, Value::String(PhpString::from(value)));
+                    }
+                    (_, Some(Value::String(value))) if !value.is_empty() => {
+                        parsed.insert(parameter, Value::String(value));
+                    }
+                    _ => {}
+                }
             }
             if let Some(Value::String(path)) = parsed.get(&Key::from("path")).cloned()
                 && let Some((database, rest)) = database_path(path.as_bytes())
@@ -154,6 +176,32 @@ impl Parameters {
         self.get(name).map(string_of)
     }
 
+    /// `$parameters->retry`.
+    pub fn retry(&self) -> Option<&Retry> {
+        self.get("retry")?.as_object()?.downcast_ref()
+    }
+
+    /// `$parameters->retry`, to call a method of it.
+    pub(crate) fn required_retry(&self) -> Result<&Retry, Exception> {
+        self.retry().ok_or_else(|| {
+            let value = self
+                .get("retry")
+                .map_or_else(|| "null".to_owned(), Value::value_name);
+            let message = format!("Call to a member function callWithRetry() on {value}");
+            Exception::new(ExceptionClass::Error, message)
+        })
+    }
+
+    /// `isDisabledRetry()`: whether the parameter `retry` was not given.
+    pub const fn is_retry_disabled(&self) -> bool {
+        self.is_retry_disabled
+    }
+
+    /// `$parameters->protocol === 2`.
+    pub(crate) fn is_resp2(&self) -> bool {
+        self.get("protocol") == Some(&Value::Int(2))
+    }
+
     /// `$parameters->$name = $value`.
     pub fn set(&mut self, name: &str, value: Value) {
         self.parameters.insert(name, value);
@@ -184,6 +232,25 @@ pub(crate) fn string_of(value: &Value) -> String {
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned()
+}
+
+/// The URI with `***` for all before the last `@`, after the scheme.
+fn without_credentials(uri: &[u8]) -> Vec<u8> {
+    let Some(at) = uri.iter().rposition(|&c| c == b'@') else {
+        return uri.to_vec();
+    };
+    let (before, host) = uri.split_at(at);
+    let scheme = before.windows(3).position(|part| part == b"://");
+    let scheme = scheme
+        .and_then(|end| before.get(..end + 3))
+        .filter(|scheme| {
+            let name = scheme.strip_suffix(b"://").unwrap_or_default();
+            name.first().is_some_and(u8::is_ascii_alphabetic)
+                && name
+                    .iter()
+                    .all(|c| c.is_ascii_alphanumeric() || b"+.-".contains(c))
+        });
+    [scheme.unwrap_or_default(), b"***", host].concat()
 }
 
 fn is_null_or_empty(value: &Value) -> bool {

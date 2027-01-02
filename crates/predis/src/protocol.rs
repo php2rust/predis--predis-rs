@@ -2,6 +2,7 @@
 //!
 //! Upstream: predis/predis src/Protocol/ProtocolProcessorInterface.php src/Protocol/RequestSerializerInterface.php src/Protocol/ResponseReaderInterface.php
 
+pub mod parser;
 pub mod text;
 
 use std::cell::Cell;

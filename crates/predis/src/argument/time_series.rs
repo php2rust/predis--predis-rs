@@ -329,7 +329,9 @@ impl<K: Kind> Arguments<K> {
 
     /// Whether an option was added.
     fn has(&self, name: &str) -> bool {
-        self.to_array().values().any(|value| *value == Value::from(name))
+        self.to_array()
+            .values()
+            .any(|value| *value == Value::from(name))
     }
 }
 

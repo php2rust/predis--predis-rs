@@ -37,11 +37,7 @@ fn client_list(arguments: &PhpArray) -> Arguments {
     let mut processed = php_array![at(arguments, 0)];
     let kind = at(arguments, 1);
     if !kind.is_null() {
-        push_value(
-            &mut processed,
-            "TYPE",
-            Value::String(strtoupper(&kind)?),
-        );
+        push_value(&mut processed, "TYPE", Value::String(strtoupper(&kind)?));
     }
     if exists(arguments, 2) {
         push(&mut processed, "ID");

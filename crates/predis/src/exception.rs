@@ -44,6 +44,8 @@ pub enum ExceptionClass {
     EmptyRing,
     /// `\UnexpectedValueException`.
     UnexpectedValue,
+    /// `\RuntimeException`.
+    Runtime,
     /// `\TypeError`.
     TypeError,
     /// `\ValueError`.
@@ -64,9 +66,7 @@ impl ExceptionClass {
             Self::NotSupported => "Predis\\NotSupportedException",
             Self::Connection => "Predis\\Connection\\ConnectionException",
             Self::Timeout => "Predis\\TimeoutException",
-            Self::StreamInit => {
-                "Predis\\Connection\\Resource\\Exception\\StreamInitException"
-            }
+            Self::StreamInit => "Predis\\Connection\\Resource\\Exception\\StreamInitException",
             Self::UnexpectedType => "Predis\\Protocol\\Parser\\UnexpectedTypeException",
             Self::FieldsetNotPrepared => "Predis\\Himport\\FieldsetNotPreparedException",
             Self::PushNotification => "Predis\\Consumer\\Push\\PushNotificationException",
@@ -80,6 +80,7 @@ impl ExceptionClass {
             Self::OutOfBounds => "OutOfBoundsException",
             Self::EmptyRing => "Predis\\Cluster\\Distributor\\EmptyRingException",
             Self::UnexpectedValue => "UnexpectedValueException",
+            Self::Runtime => "RuntimeException",
             Self::TypeError => "TypeError",
             Self::Error => "Error",
             Self::AbortedMultiExec => "Predis\\Transaction\\AbortedMultiExecException",
@@ -112,7 +113,11 @@ impl ExceptionClass {
             Self::InvalidArgument => &["LogicException"],
             Self::OutOfBounds | Self::UnexpectedValue => &["RuntimeException"],
             Self::TypeError | Self::ValueError => &["Error"],
-            Self::EmptyRing | Self::PushNotification | Self::Transaction | Self::Error => &[],
+            Self::EmptyRing
+            | Self::PushNotification
+            | Self::Transaction
+            | Self::Runtime
+            | Self::Error => &[],
         };
         let is_error = matches!(self, Self::TypeError | Self::ValueError | Self::Error);
         class == self.name()

@@ -25,6 +25,7 @@ pub use self::table::Definition;
 use self::traits::unexpected;
 use crate::exception::{Exception, ExceptionClass};
 use crate::php::{at, count};
+use crate::response::Response;
 
 /// A command: its id and arguments (`CommandInterface`).
 #[derive(Debug, Clone)]
@@ -215,6 +216,17 @@ impl Command {
         }
     }
 
+    /// The reply of a server for the one who sent the command: parsed, unless
+    /// it is a response object.
+    pub(crate) fn parse(&self, response: Response, is_resp2: bool) -> Result<Response, Exception> {
+        match response {
+            response if response.is_response() => Ok(response),
+            Response::Value(value) if is_resp2 => self.parse_response(value).map(Response::Value),
+            Response::Value(value) => self.parse_resp3_response(value).map(Response::Value),
+            response => Ok(response),
+        }
+    }
+
     /// `serializeCommand()`: the command as the protocol sends it.
     pub fn serialize_command(&self) -> Vec<u8> {
         let mut buffer = format!("*{}\r\n", self.arguments.len() + 1).into_bytes();
@@ -236,8 +248,8 @@ impl Command {
     /// An `UnexpectedValueException` for another text, and an `Error` for
     /// an id that no class has.
     pub fn deserialize_command(serialized: &[u8]) -> Result<Self, Exception> {
-        let items = multibulk(serialized)
-            .ok_or_else(|| unexpected("Invalid serializing format"))?;
+        let items =
+            multibulk(serialized).ok_or_else(|| unexpected("Invalid serializing format"))?;
         let (id, arguments): (&[u8], &[&[u8]]) = match items.as_slice() {
             [id, arguments @ ..] => (id, arguments),
             [] => (&[], &[]),

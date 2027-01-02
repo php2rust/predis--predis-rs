@@ -152,7 +152,11 @@ fn collected(tokens: &Value) -> search::CollectArguments {
             "SORTBY" => {
                 let count = list(&Value::from(1)).remove(0);
                 let fields = list(&count);
-                options.sort_by(fields.chunks(2).map(|pair| (text(pair[0].clone()), pair[1].clone())))
+                options.sort_by(
+                    fields
+                        .chunks(2)
+                        .map(|pair| (text(pair[0].clone()), pair[1].clone())),
+                )
             }
             "LIMIT" => {
                 let limit = list(&Value::from(2));
