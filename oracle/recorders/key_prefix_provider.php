@@ -1,7 +1,8 @@
 <?php
-// Records KeyPrefixProcessorTest::commandArgumentsDataProvider() and what
-// upstream's KeyPrefixProcessor gives for each case, as JSON:
-// [[commandId, arguments, expected, actual], ...].
+// Records KeyPrefixProcessorTest::commandArgumentsDataProvider(): checks
+// what upstream's KeyPrefixProcessor gives for each case, and writes
+// [[commandId, arguments, arguments with the prefix], ...], one case a
+// line, with values as command_tests.php writes them.
 //
 // Run from the repository root:
 //   docker run --rm -v $PWD:/w:ro -w /w php:8.4.27-cli-bookworm \
@@ -10,39 +11,27 @@
 
 declare(strict_types=1);
 
-$root = 'upstream/predis/predis';
-spl_autoload_register(static function (string $class) use ($root): void {
-    if (str_starts_with($class, 'Predis\\')) {
-        $file = $root . '/src/' . str_replace('\\', '/', substr($class, 7)) . '.php';
-        if (is_file($file)) {
-            require $file;
-        }
-    }
-});
+namespace Recorder;
 
-$source = file_get_contents($root . '/tests/Predis/Command/Processor/KeyPrefixProcessorTest.php');
-if (!preg_match('/function commandArgumentsDataProvider\(\): array\s*\{(.*?)\n    \}/s', $source, $m)) {
-    fwrite(STDERR, "provider not found\n");
-    exit(1);
+require __DIR__ . '/lib/recorder.php';
+
+$source = file_get_contents(ROOT . '/tests/Predis/Command/Processor/KeyPrefixProcessorTest.php');
+if (!preg_match('/function commandArgumentsDataProvider\(\): array\s*\{(.*?)\n    \}/s', $source, $provider)) {
+    throw new \LogicException('provider not found');
 }
-$cases = eval($m[1]);
+preg_match_all('/^use Predis\\\\.*;$/m', $source, $uses);
+$cases = eval('namespace Provider; ' . implode(' ', $uses[0]) . $provider[1]);
 
-$processor = new Predis\Command\Processor\KeyPrefixProcessor('prefix:');
-$out = [];
+$processor = new \Predis\Command\Processor\KeyPrefixProcessor('prefix:');
+$factory = new \Predis\Command\RedisFactory();
+$lines = [];
 foreach ($cases as [$id, $arguments, $expected]) {
-    $command = new Predis\Command\RawCommand($id);
-    $command->setRawArguments($arguments);
+    $given = encode($arguments);
+    $command = $factory->create($id, $arguments);
     $processor->process($command);
-    $out[] = [$id, $arguments, $expected, $command->getArguments()];
+    if ($command->getArguments() !== $expected) {
+        throw new \LogicException("$id: another result than the expected one");
+    }
+    $lines[] = json([$id, $given, encode($expected)]);
 }
-// A string that is not UTF-8 is written as {"hex": "<bytes>"}.
-$encode = static function (mixed $value) use (&$encode): mixed {
-    if (is_array($value)) {
-        return array_map($encode, $value);
-    }
-    if (is_string($value) && !mb_check_encoding($value, 'UTF-8')) {
-        return ['hex' => bin2hex($value)];
-    }
-    return $value;
-};
-echo json_encode($encode($out), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+echo "[\n", implode(",\n", $lines), "\n]\n";

@@ -193,15 +193,14 @@ namespace Recorder {
         $methods = '';
         foreach ((new \ReflectionClass("$namespace\\Upstream$name"))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
             $isStatic = $method->isStatic();
-            $returns = in_array((string) $method->getReturnType(), ['self', 'array', 'string', 'bool'], true)
-                ? ": {$method->getReturnType()}"
-                : '';
+            $returns = returnType($method);
+            $isVoid = $returns === ': void';
             $method = $method->getName();
             if ($isStatic || (str_starts_with($method, '__') && $method !== '__construct')) {
                 continue;
             }
             $methods .= "#[\\ReturnTypeWillChange] public function $method(...\$arguments)$returns {"
-                . " return \\Recorder\\Trace::$trace '$method', \$arguments, fn () => parent::$method(...\$arguments)); }\n";
+                . ($isVoid ? '' : ' return') . " \\Recorder\\Trace::$trace '$method', \$arguments, fn () => parent::$method(...\$arguments)); }\n";
         }
         eval("namespace $namespace; class $name extends Upstream$name { $methods $more }");
     }

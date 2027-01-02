@@ -3,12 +3,16 @@
 //!
 //! Upstream: predis/predis src/Command/Container/AbstractContainer.php src/Command/Container/ACL.php src/Command/Container/CLUSTER.php src/Command/Container/ContainerFactory.php src/Command/Container/ContainerInterface.php src/Command/Container/FUNCTIONS.php src/Command/Container/Json/JSONDEBUG.php src/Command/Container/Search/FTCONFIG.php src/Command/Container/Search/FTCURSOR.php
 
+mod himport;
+
 use php2rs_compatibility_tools::value::Value;
 
 use super::modules;
 use crate::client::ClientInterface;
 use crate::exception::{Exception, ExceptionClass};
 use crate::response::Response;
+
+pub use himport::Himport;
 
 /// The container classes, below `Predis\Command\Container`: the name that
 /// the factory has for each, the class and `getContainerCommandId()`.
@@ -86,6 +90,11 @@ impl<'a, C: ClientInterface + ?Sized> Container<'a, C> {
     ///
     /// As the client's `executeCommand()`.
     pub fn call(&self, subcommand_id: &str, arguments: Vec<Value>) -> Result<Response, Exception> {
+        if self.class.ends_with("\\HIMPORT")
+            && let Some(response) = Himport::new(self.client).call(subcommand_id, &arguments)
+        {
+            return response;
+        }
         let mut all = vec![Value::from(subcommand_id.to_ascii_uppercase())];
         all.extend(arguments);
         let command = self.client.create_command(&self.command_id, all)?;

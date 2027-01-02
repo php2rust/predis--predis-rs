@@ -32,6 +32,7 @@ if (($argv[1] ?? '') === 'serve') {
     exit;
 }
 
+require __DIR__ . '/lib/psr.php';
 require 'upstream/predis/predis/autoload.php';
 
 use Predis\Command\RawCommand;
