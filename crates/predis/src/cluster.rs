@@ -709,6 +709,14 @@ impl RedisStrategy {
         self.commands.ids()
     }
 
+    /// How the keys of the command are found; `None` for a command that
+    /// redis-cluster does not route. Upstream's `$commands` is protected.
+    #[must_use]
+    pub fn command_handler(&self, command_id: &str) -> Option<Handler> {
+        let id = command_id.to_ascii_uppercase();
+        self.commands.handlers.get(&id).copied()
+    }
+
     /// `setCommandHandler($commandID, $callback)`: `None` removes the
     /// command's handler.
     pub fn set_command_handler(&mut self, command_id: &str, handler: Option<Handler>) {

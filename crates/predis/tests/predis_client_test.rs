@@ -464,6 +464,23 @@ fn testExecuteCommandReturnsParsedResponses() {
     assert_eq!(vec!["PING", "HGETALL"], node.commands("executeCommand"));
 }
 
+#[test]
+fn testExecuteCommandReturnsResp3ParsedResponses() {
+    let node = FakeNode::with_parameters(Parameters::new(&assoc(&[("protocol", 3.into())])));
+    node.on_execute_replies(vec![
+        Response::Status(Status::new("PONG")),
+        Response::Value(list(Vec::new())),
+    ]);
+    let client = client_of(&node, &[]);
+    let execute = |id: &str| {
+        let command = RedisFactory::new().create(id, Vec::new()).unwrap();
+        client.execute_command(&command).unwrap().to_value()
+    };
+    assert_eq!(Value::from("PONG"), execute("ping"));
+    assert_eq!(list(Vec::new()), execute("get"));
+    assert_eq!(2, node.count("executeCommand"));
+}
+
 const WRONG_KIND: &str = "ERR Operation against a key holding the wrong kind of value";
 
 fn failing(options: &[(&str, Value)]) -> (Shared<FakeNode>, Client) {

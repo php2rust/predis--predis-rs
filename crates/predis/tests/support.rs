@@ -237,6 +237,16 @@ pub enum Server {
 impl Server {
     /// A client for each master of the cluster; none for another server.
     pub fn masters(&self) -> Vec<Client> {
+        self.nodes(1)
+    }
+
+    /// As [`Self::masters`], with the replicas.
+    pub fn masters_and_replicas(&self) -> Vec<Client> {
+        self.nodes(usize::MAX)
+    }
+
+    /// A client for the first nodes, `count` at most, of each slot range.
+    fn nodes(&self, count: usize) -> Vec<Client> {
         let Self::Cluster(nodes) = self else {
             return Vec::new();
         };
@@ -244,18 +254,19 @@ impl Server {
         let slots = client(nodes[0].clone()).execute_raw(&["CLUSTER".into(), "SLOTS".into()]);
         let (slots, _) = slots.expect("the command failed");
         // [first slot, last slot, [host, port, ...] of the master, ...]
-        let masters: BTreeSet<String> = array(&slots)
-            .values()
-            .map(|range| {
-                let master = array(array(range).get(&Key::Int(2)).expect("a master"));
+        let ranges = array(&slots).values().map(array);
+        let nodes = ranges.flat_map(|range| range.values().skip(2).take(count));
+        let addresses: BTreeSet<String> = nodes
+            .map(|node| {
                 let part = |index| {
-                    let part = master.get(&Key::Int(index)).and_then(Value::to_php_string);
+                    let part = array(node).get(&Key::Int(index));
+                    let part = part.and_then(Value::to_php_string);
                     part.expect("host and port").to_string_lossy().into_owned()
                 };
                 format!("{}:{}", part(0), part(1))
             })
             .collect();
-        masters.into_iter().map(client).collect()
+        addresses.into_iter().map(client).collect()
     }
 
     /// `createClient($parameters)` without its `FLUSHDB`: a connected

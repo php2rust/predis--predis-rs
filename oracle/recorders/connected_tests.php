@@ -51,6 +51,7 @@ const NOT_RECORDED = [
     'COMMAND_Test::testReturnsListOfCommandInfoWithNoArguments',
     'CONFIG_Test::testReturnsListOfConfigurationValues',
     'CONFIG_Test::testReturnsListOfConfigurationValuesResp3',
+    'FTHYBRID_Test::testHybridSearchQueryWithVsimRange',
     'FTPROFILE_Test::testProfileReturnsPerformanceInformationAboutGivenQuery',
     'FTSEARCH_Test::testSearchQueryWithTimeoutFailPolicyThrowsException',
     'FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyCarriesWarningResp3',
@@ -87,6 +88,10 @@ const NOT_RECORDED = [
     'SUNSUBSCRIBE_Test::testUnsubscribesFromAllSubscribedChannels',
     'TIME_Test::testReturnsServerTime',
     'UNSUBSCRIBE_Test::testUnsubscribesFromAllSubscribedChannels',
+    'VINFO_Test::testReturnsInfoAboutVectorSet',
+    'VINFO_Test::testReturnsInfoAboutVectorSetResp3',
+    'VLINKS_Test::testReturnsLinksOfGivenVectorSetElement',
+    'VLINKS_Test::testReturnsLinksOfGivenVectorSetElementResp3',
     'VRANDMEMBER_Test::testReturnsRandomMember',
     'VRANDMEMBER_Test::testReturnsRandomMemberResp3',
 ];

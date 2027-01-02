@@ -467,31 +467,31 @@ tests/Predis/Command/CommandTest.php	CommandTest::testSerializeCommand	ported	cr
 tests/Predis/Command/CommandTest.php	CommandTest::testSetAndGetSlot	ported	crates/predis/tests/command_test.rs::testSetAndGetSlot
 tests/Predis/Command/CommandTest.php	CommandTest::testSetArguments	ported	crates/predis/tests/command_test.rs::testSetArguments
 tests/Predis/Command/CommandTest.php	CommandTest::testSetRawArguments	ported	crates/predis/tests/command_test.rs::testSetRawArguments
-tests/Predis/Command/Container/AbstractContainerTest.php	AbstractContainerTest::testCallReturnsValidCommandResponse	pending	
-tests/Predis/Command/Container/AbstractContainerTest.php	AbstractContainerTest::testGetContainerId	pending	
-tests/Predis/Command/Container/CLUSTER_Test.php	CLUSTER_Test::testGetContainerCommandId	pending	
-tests/Predis/Command/Container/ContainerFactoryTest.php	ContainerFactoryTest::testCreatesReturnsExistingCommandContainerClass	pending	
-tests/Predis/Command/Container/ContainerFactoryTest.php	ContainerFactoryTest::testThrowsExceptionOnNonExistingCommand	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testDiscardAllFanOutReturnsMaxAndClearsRegistry	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testDiscardFanOutReturnsMaxAndClearsRegistry	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testDiscardKeepsRegistryWhenServerRejectsIt	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testGetContainerCommandId	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareDoesNotRecordWhenStandaloneServerRejectsIt	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareExecutesAndRecordsRegistry	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareFailsFastWhenClusterHasNoMasters	pending	
+tests/Predis/Command/Container/AbstractContainerTest.php	AbstractContainerTest::testCallReturnsValidCommandResponse	ported	crates/predis/tests/abstract_container_test.rs::testCallReturnsValidCommandResponse
+tests/Predis/Command/Container/AbstractContainerTest.php	AbstractContainerTest::testGetContainerId	ported	crates/predis/tests/abstract_container_test.rs::testGetContainerId
+tests/Predis/Command/Container/CLUSTER_Test.php	CLUSTER_Test::testGetContainerCommandId	ported	crates/predis/tests/cluster_container_test.rs::testGetContainerCommandId
+tests/Predis/Command/Container/ContainerFactoryTest.php	ContainerFactoryTest::testCreatesReturnsExistingCommandContainerClass	ported	crates/predis/tests/container_factory_test.rs::testCreatesReturnsExistingCommandContainerClass
+tests/Predis/Command/Container/ContainerFactoryTest.php	ContainerFactoryTest::testThrowsExceptionOnNonExistingCommand	ported	crates/predis/tests/container_factory_test.rs::testThrowsExceptionOnNonExistingCommand
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testDiscardAllFanOutReturnsMaxAndClearsRegistry	ported	crates/predis/tests/himport_container_test.rs::testDiscardAllFanOutReturnsMaxAndClearsRegistry
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testDiscardFanOutReturnsMaxAndClearsRegistry	ported	crates/predis/tests/himport_container_test.rs::testDiscardFanOutReturnsMaxAndClearsRegistry
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testDiscardKeepsRegistryWhenServerRejectsIt	ported	crates/predis/tests/himport_container_test.rs::testDiscardKeepsRegistryWhenServerRejectsIt
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testGetContainerCommandId	ported	crates/predis/tests/himport_container_test.rs::testGetContainerCommandId
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareDoesNotRecordWhenStandaloneServerRejectsIt	ported	crates/predis/tests/himport_container_test.rs::testPrepareDoesNotRecordWhenStandaloneServerRejectsIt
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareExecutesAndRecordsRegistry	ported	crates/predis/tests/himport_container_test.rs::testPrepareExecutesAndRecordsRegistry
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareFailsFastWhenClusterHasNoMasters	ported	crates/predis/tests/himport_container_test.rs::testPrepareFailsFastWhenClusterHasNoMasters
 tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareFailsFastWhenClusterIsNotIterable	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareFanOutSurfacesFirstErrorAndDoesNotRecord	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareFansOutToAllMasters	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareRejectsEmptyFields	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetDoesNotRecoverWhenAutoPrepareDisabled	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetDoesNotRecoverWithoutRegistryEntry	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetDoesNotRetryWhenRetriesAreDisabled	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRecoversFromErrorResponseWhenExceptionsDisabled	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRecoversFromNoSuchFieldsetAndRetriesOnce	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRecoveryIsBoundedByTheConfiguredRetryCount	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRejectsEmptyValues	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetReturnsErrorWhenReprepareFailsAndExceptionsDisabled	pending	
-tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetThrowsWhenReprepareFailsAndExceptionsEnabled	pending	
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareFanOutSurfacesFirstErrorAndDoesNotRecord	ported	crates/predis/tests/himport_container_test.rs::testPrepareFanOutSurfacesFirstErrorAndDoesNotRecord
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareFansOutToAllMasters	ported	crates/predis/tests/himport_container_test.rs::testPrepareFansOutToAllMasters
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testPrepareRejectsEmptyFields	ported	crates/predis/tests/himport_container_test.rs::testPrepareRejectsEmptyFields
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetDoesNotRecoverWhenAutoPrepareDisabled	ported	crates/predis/tests/himport_container_test.rs::testSetDoesNotRecoverWhenAutoPrepareDisabled
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetDoesNotRecoverWithoutRegistryEntry	ported	crates/predis/tests/himport_container_test.rs::throws_the_error_of_set
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetDoesNotRetryWhenRetriesAreDisabled	ported	crates/predis/tests/himport_container_test.rs::throws_the_error_of_set
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRecoversFromErrorResponseWhenExceptionsDisabled	ported	crates/predis/tests/himport_container_test.rs::testSetRecoversFromErrorResponseWhenExceptionsDisabled
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRecoversFromNoSuchFieldsetAndRetriesOnce	ported	crates/predis/tests/himport_container_test.rs::testSetRecoversFromNoSuchFieldsetAndRetriesOnce
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRecoveryIsBoundedByTheConfiguredRetryCount	ported	crates/predis/tests/himport_container_test.rs::throws_the_error_of_set
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetRejectsEmptyValues	ported	crates/predis/tests/himport_container_test.rs::testSetRejectsEmptyValues
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetReturnsErrorWhenReprepareFailsAndExceptionsDisabled	ported	crates/predis/tests/himport_container_test.rs::testSetReturnsErrorWhenReprepareFailsAndExceptionsDisabled
+tests/Predis/Command/Container/HIMPORT_Test.php	HIMPORT_Test::testSetThrowsWhenReprepareFailsAndExceptionsEnabled	ported	crates/predis/tests/himport_container_test.rs::throws_the_error_of_set
 tests/Predis/Command/PrefixableCommandTest.php	PrefixableCommandTest::testApplyPrefixForAllArguments	ported	crates/predis/tests/prefixable_command_test.rs::testApplyPrefixForAllArguments
 tests/Predis/Command/PrefixableCommandTest.php	PrefixableCommandTest::testApplyPrefixForFirstArgument	ported	crates/predis/tests/prefixable_command_test.rs::testApplyPrefixForFirstArgument
 tests/Predis/Command/PrefixableCommandTest.php	PrefixableCommandTest::testApplyPrefixForFirstTwoArguments	ported	crates/predis/tests/prefixable_command_test.rs::testApplyPrefixForFirstTwoArguments
@@ -847,8 +847,8 @@ tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testFilterArguments	ported
 tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testPrefixKeys	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testSetGetScanAndClearFlags	pending	
-tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testSetGetScanAndClearFlagsResp3	pending	
+tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testSetGetScanAndClearFlags	ported	crates/predis/tests/bless_test.rs::testSetGetScanAndClearFlags
+tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testSetGetScanAndClearFlagsResp3	ported	crates/predis/tests/bless_test.rs::testSetGetScanAndClearFlags
 tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testThrowsExceptionOnMissingKey	pending	
 tests/Predis/Command/Redis/BLESS_Test.php	BLESS_Test::testThrowsExceptionOnUnknownFlag	pending	
 tests/Predis/Command/Redis/BLMOVEM_Test.php	BLMOVEM_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -1014,8 +1014,8 @@ tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testParseResponseOfClien
 tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testParseResponseOfClientListKeepsEqualsSignsAndDefaultsMissingValues	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testReturnsListOfConnectedClients	ported	crates/predis/tests/client_test.rs::testReturnsListOfConnectedClients
-tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testReturnsListOfConnectedClientsResp3	pending	
-tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testSetInfoToCurrentClientConnection	pending	
+tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testReturnsListOfConnectedClientsResp3	ported	crates/predis/tests/client_test.rs::testReturnsListOfConnectedClients
+tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testSetInfoToCurrentClientConnection	ported	crates/predis/tests/client_test.rs::testSetInfoToCurrentClientConnection
 tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testSetNoEvictModeForCurrentConnection	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testSetsNameOfConnection	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CLIENT_Test.php	CLIENT_Test::testThrowsExceptionWhenKillingUnknownClient	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
@@ -1046,7 +1046,7 @@ tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testParseResponseOfConfi
 tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testReturnsEmptyListOnUnknownConfigurationEntry	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testReturnsListOfConfigurationValues	ported	crates/predis/tests/config_test.rs::testReturnsListOfConfigurationValues
-tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testReturnsListOfConfigurationValuesResp3	pending	
+tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testReturnsListOfConfigurationValuesResp3	ported	crates/predis/tests/config_test.rs::testReturnsListOfConfigurationValues
 tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testReturnsListOfOneConfigurationEntry	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testReturnsTrueOnResetstat	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/CONFIG_Test.php	CONFIG_Test::testReturnsTrueOnResetstatResp3	pending	
@@ -1618,13 +1618,13 @@ tests/Predis/Command/Redis/HGET_Test.php	HGET_Test::testReturnsValueOfSpecifiedF
 tests/Predis/Command/Redis/HGET_Test.php	HGET_Test::testThrowsExceptionOnWrongType	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/HGET_Test.php	HGET_Test::testThrowsExceptionOnWrongTypeUsingCluster	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testAutoPrepareDisabledPropagatesErrorWithoutRecovering	pending	
-tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterAutoPrepareRecoversOnNodeMissingFieldset	pending	
+tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterAutoPrepareRecoversOnNodeMissingFieldset	ported	crates/predis/tests/himport_cluster_test.rs::testClusterAutoPrepareRecoversOnNodeMissingFieldset
 tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterConfiguredFieldsetPreparedOnDemandAcrossShards	pending	
-tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterContainerSetUsesFieldsetPreloadedOnOwningNode	pending	
-tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterFansOutPrepareToEveryMasterAndPinsPerNode	pending	
+tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterContainerSetUsesFieldsetPreloadedOnOwningNode	ported	crates/predis/tests/himport_cluster_test.rs::testClusterContainerSetUsesFieldsetPreloadedOnOwningNode
+tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterFansOutPrepareToEveryMasterAndPinsPerNode	ported	crates/predis/tests/himport_cluster_test.rs::testClusterFansOutPrepareToEveryMasterAndPinsPerNode
 tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterFieldsetLifecycleAcrossShards	pending	
-tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterMultiplePreparesAndDiscardManageStatePerNode	pending	
-tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterPerNodeStateWithoutAutoPrepareErrorsOnlyWhereMissing	pending	
+tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterMultiplePreparesAndDiscardManageStatePerNode	ported	crates/predis/tests/himport_cluster_test.rs::testClusterMultiplePreparesAndDiscardManageStatePerNode
+tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterPerNodeStateWithoutAutoPrepareErrorsOnlyWhereMissing	ported	crates/predis/tests/himport_cluster_test.rs::testClusterPerNodeStateWithoutAutoPrepareErrorsOnlyWhereMissing
 tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testClusterRoutesSetByKeySlotAcrossShards	pending	
 tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/HIMPORT_Test.php	HIMPORT_Test::testConfiguredFieldsetIsPreparedOnDemandWithoutExplicitPrepare	pending	
@@ -1759,7 +1759,7 @@ tests/Predis/Command/Redis/HRANDFIELD_Test.php	HRANDFIELD_Test::testParseRespons
 tests/Predis/Command/Redis/HRANDFIELD_Test.php	HRANDFIELD_Test::testPrefixKeys	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/HRANDFIELD_Test.php	HRANDFIELD_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/HRANDFIELD_Test.php	HRANDFIELD_Test::testReturnsRandomFieldsFromHash	ported	crates/predis/tests/hrandfield_test.rs::testReturnsRandomFieldsFromHash
-tests/Predis/Command/Redis/HRANDFIELD_Test.php	HRANDFIELD_Test::testReturnsRandomFieldsFromHashResp3	pending	
+tests/Predis/Command/Redis/HRANDFIELD_Test.php	HRANDFIELD_Test::testReturnsRandomFieldsFromHashResp3	ported	crates/predis/tests/hrandfield_test.rs::testReturnsRandomFieldsFromHashResp3
 tests/Predis/Command/Redis/HRANDFIELD_Test.php	HRANDFIELD_Test::testThrowsExceptionOnWrongType	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/HSCAN_Test.php	HSCAN_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/HSCAN_Test.php	HSCAN_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -1890,7 +1890,7 @@ tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testFilterArguments	ported	c
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testReturnsAnArrayOfInfo	ported	crates/predis/tests/info_test.rs::testReturnsAnArrayOfInfo
 tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testReturnsAnArrayOfInfoOnOlderRedisVersions	n/a: upstream runs it only with Redis before 2.6.0	
-tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testReturnsAnArrayOfInfoResp3	pending	
+tests/Predis/Command/Redis/INFO_Test.php	INFO_Test::testReturnsAnArrayOfInfoResp3	ported	crates/predis/tests/info_test.rs::testReturnsAnArrayOfInfo
 tests/Predis/Command/Redis/Json/JSONARRAPPEND_Test.php	JSONARRAPPEND_Test::testAppendItemsToGivenJsonArray	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/Json/JSONARRAPPEND_Test.php	JSONARRAPPEND_Test::testAppendItemsToGivenJsonArrayResp3	pending	
 tests/Predis/Command/Redis/Json/JSONARRAPPEND_Test.php	JSONARRAPPEND_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -2415,7 +2415,7 @@ tests/Predis/Command/Redis/RANDOMKEY_Test.php	RANDOMKEY_Test::testParseResponse	
 tests/Predis/Command/Redis/RANDOMKEY_Test.php	RANDOMKEY_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/RANDOMKEY_Test.php	RANDOMKEY_Test::testReturnsNullOnEmptyDatabase	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/RANDOMKEY_Test.php	RANDOMKEY_Test::testReturnsZeroOnNonExpiringKeys	ported	crates/predis/tests/randomkey_test.rs::testReturnsZeroOnNonExpiringKeys
-tests/Predis/Command/Redis/RANDOMKEY_Test.php	RANDOMKEY_Test::testReturnsZeroOnNonExpiringKeysResp3	pending	
+tests/Predis/Command/Redis/RANDOMKEY_Test.php	RANDOMKEY_Test::testReturnsZeroOnNonExpiringKeysResp3	ported	crates/predis/tests/randomkey_test.rs::testReturnsZeroOnNonExpiringKeys
 tests/Predis/Command/Redis/RENAMENX_Test.php	RENAMENX_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/RENAMENX_Test.php	RENAMENX_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/RENAMENX_Test.php	RENAMENX_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -2801,7 +2801,7 @@ tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testFilterArguments	ported	c
 tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testPopsMoreRandomMembersFromSet	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testPopsRandomMemberFromSet	ported	crates/predis/tests/spop_test.rs::testPopsRandomMemberFromSet
-tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testPopsRandomMemberFromSetResp3	pending	
+tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testPopsRandomMemberFromSetResp3	ported	crates/predis/tests/spop_test.rs::testPopsRandomMemberFromSet
 tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testPrefixKeys	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SPOP_Test.php	SPOP_Test::testThrowsExceptionOnWrongType	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
@@ -2823,7 +2823,7 @@ tests/Predis/Command/Redis/SRANDMEMBER_Test.php	SRANDMEMBER_Test::testPrefixKeys
 tests/Predis/Command/Redis/SRANDMEMBER_Test.php	SRANDMEMBER_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SRANDMEMBER_Test.php	SRANDMEMBER_Test::testReturnsNullOnNonExistingSet	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SRANDMEMBER_Test.php	SRANDMEMBER_Test::testReturnsRandomMemberFromSet	ported	crates/predis/tests/srandmember_test.rs::testReturnsRandomMemberFromSet
-tests/Predis/Command/Redis/SRANDMEMBER_Test.php	SRANDMEMBER_Test::testReturnsRandomMemberFromSetResp3	pending	
+tests/Predis/Command/Redis/SRANDMEMBER_Test.php	SRANDMEMBER_Test::testReturnsRandomMemberFromSetResp3	ported	crates/predis/tests/srandmember_test.rs::testReturnsRandomMemberFromSet
 tests/Predis/Command/Redis/SRANDMEMBER_Test.php	SRANDMEMBER_Test::testThrowsExceptionOnWrongType	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SREM_Test.php	SREM_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SREM_Test.php	SREM_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -2922,7 +2922,7 @@ tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php	SUNSUBSCRIBE_Test::testCommandI
 tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php	SUNSUBSCRIBE_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php	SUNSUBSCRIBE_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php	SUNSUBSCRIBE_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php	SUNSUBSCRIBE_Test::testUnsubscribesFromAllSubscribedChannels	pending	
+tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php	SUNSUBSCRIBE_Test::testUnsubscribesFromAllSubscribedChannels	ported	crates/predis/tests/unsubscribe_test.rs::testUnsubscribesFromAllSubscribedChannels
 tests/Predis/Command/Redis/SUNSUBSCRIBE_Test.php	SUNSUBSCRIBE_Test::testUnsubscribesFromGivenShardedChannels	pending	
 tests/Predis/Command/Redis/Search/FTAGGREGATE_Test.php	FTAGGREGATE_Test::testAggregatesWithCollectReducer	pending	
 tests/Predis/Command/Redis/Search/FTAGGREGATE_Test.php	FTAGGREGATE_Test::testAggregatesWithCollectReducerResp3	pending	
@@ -3105,10 +3105,10 @@ tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testRawArgume
 tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchHashEmptyValues	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchJsonEmptyValues	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithDifferentDialects	pending	
-tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutFailPolicyThrowsException	pending	
-tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyCarriesWarningResp3	pending	
-tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyReturnsPartialResults	pending	
-tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutReturnStrictPolicyReturnsPartialResults	pending	
+tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutFailPolicyThrowsException	ported	crates/predis/tests/ftsearch_timeout_test.rs::testSearchQueryWithTimeoutFailPolicyThrowsException
+tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyCarriesWarningResp3	ported	crates/predis/tests/ftsearch_timeout_test.rs::testSearchQueryWithTimeoutReturnPolicyCarriesWarningResp3
+tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutReturnPolicyReturnsPartialResults	ported	crates/predis/tests/ftsearch_timeout_test.rs::testSearchQueryWithTimeoutReturnPolicyReturnsPartialResults
+tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchQueryWithTimeoutReturnStrictPolicyReturnsPartialResults	ported	crates/predis/tests/ftsearch_timeout_test.rs::testSearchQueryWithTimeoutReturnStrictPolicyReturnsPartialResults
 tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchValuesByHashIndex	ported	crates/predis/tests/connected_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchValuesByHashIndexResp3	pending	
 tests/Predis/Command/Redis/Search/FTSEARCH_Test.php	FTSEARCH_Test::testSearchValuesByIndonesianLanguage	pending	
@@ -3660,8 +3660,8 @@ tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testFilterArgu
 tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testPrefixKeys	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testRawArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
-tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMember	pending	
-tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMemberResp3	pending	
+tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMember	ported	crates/predis/tests/vrandmember_test.rs::testReturnsRandomMember
+tests/Predis/Command/Redis/VRANDMEMBER_Test.php	VRANDMEMBER_Test::testReturnsRandomMemberResp3	ported	crates/predis/tests/vrandmember_test.rs::testReturnsRandomMember
 tests/Predis/Command/Redis/VRANGE_Test.php	VRANGE_Test::testCommandId	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANGE_Test.php	VRANGE_Test::testFilterArguments	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
 tests/Predis/Command/Redis/VRANGE_Test.php	VRANGE_Test::testParseResponse	ported	crates/predis/tests/recorded_command_test.rs::replays_upstreams_calls
@@ -4902,7 +4902,7 @@ tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testHands
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testHasDataToRead	ported	crates/predis/tests/stream_connection_test.rs::testHasDataToRead
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testHasDataToReadChecksEofOfOtherStreams	ported	crates/predis/tests/stream_connection_test.rs::testHasDataToReadChecksEofOfOtherStreams
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining	ported	crates/predis/tests/stream_connection_test.rs::testIsAbleToWriteMultipleCommandsAndReadThemBackForPipelining
-tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testPeerNameIsReadOnConnectWhenMetricsAreEnabled	pending	
+tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testPeerNameIsReadOnConnectWhenMetricsAreEnabled	ported	crates/predis/tests/connection_metrics_test.rs::testPeerNameIsReadOnConnectWhenMetricsAreEnabled
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testPersistentConnectionStartsClean	ported	crates/predis/tests/stream_connection_test.rs::testPersistentConnectionStartsClean
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testPersistentConnectionsToSameNodeDoNotShareResourceUsingDifferentPersistentID	ported	crates/predis/tests/stream_connection_test.rs::testPersistentConnectionsToSameNodeDoNotShareResourceUsingDifferentPersistentID
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testPersistentConnectionsToSameNodeShareResource	ported	crates/predis/tests/stream_connection_test.rs::testPersistentConnectionsToSameNodeShareResource
@@ -4951,48 +4951,48 @@ tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testWrite
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testWriteThrowsExceptionOnNonSuccessfulStreamWrite	ported	crates/predis/tests/stream_connection_test.rs::testWriteThrowsExceptionOnNonSuccessfulStreamWrite
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testWriteWholeBufferAtOnce	ported	crates/predis/tests/stream_connection_test.rs::testWriteWholeBufferAtOnce
 tests/Predis/Connection/StreamConnectionTest.php	StreamConnectionTest::testWritesCommandToServer	ported	crates/predis/tests/stream_connection_test.rs::testWritesCommandToServer
-tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testCurrentReturnsCurrentPayload	pending	
-tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testGetClient	pending	
-tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testKeyReturnsCurrentPosition	pending	
-tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testNextIncrementPositionOnValidState	pending	
-tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testStopWithConnectionDrop	pending	
-tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testStopWithoutConnectionDrop	pending	
-tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testValidReturnConsumerState	pending	
-tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testAttachCallback	pending	
-tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testDetachCallback	pending	
-tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testGetConsumer	pending	
-tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testSetDefaultCallback	pending	
-tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testStop	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testConstructorWithSubscriptionsStartsConsumer	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testConstructorWithoutSubscriptionsDoesNotStartConsumer	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testGetSubscriptionContext	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testGetUnderlyingClientInstance	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testHandlesPongMessages	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testHandlesPongMessagesWithPayload	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testIsNotValidWhenNotSubscribed	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubAgainstRedisServer	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubAgainstRedisServerBlocking	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubConsumerAllowsClusterConnectionOnShardedContext	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubConsumerRequirePubSubRelatedCommand	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubSupportsSubkeyNotificationSubscription	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsMessageFromConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsPmessageFromConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsSSubscriptionMessageFromConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsSUnsubscriptionMessageFromConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsShardedMessageFromConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsSubscriptionMessageFromConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsUnsubscriptionMessageFromConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testStoppingConsumerWithFalseSendsUnsubscriptions	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testStoppingConsumerWithTrueClosesConnection	pending	
-tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testUnsubscriptionMessageWithZeroChannelCountInvalidatesConsumer	pending	
-tests/Predis/Consumer/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatcherLoopAgainstRedisServer	pending	
-tests/Predis/Consumer/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatcherLoopAgainstRedisServerWithPrefix	pending	
-tests/Predis/Consumer/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatchesShardedMessageToChannelCallback	pending	
+tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testCurrentReturnsCurrentPayload	ported	crates/predis/tests/push_consumer_test.rs::testCurrentReturnsCurrentPayload
+tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testGetClient	ported	crates/predis/tests/push_consumer_test.rs::testGetClient
+tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testKeyReturnsCurrentPosition	ported	crates/predis/tests/push_consumer_test.rs::testKeyReturnsCurrentPosition
+tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testNextIncrementPositionOnValidState	ported	crates/predis/tests/push_consumer_test.rs::testNextIncrementPositionOnValidState
+tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testStopWithConnectionDrop	ported	crates/predis/tests/push_consumer_test.rs::testStopWithConnectionDrop
+tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testStopWithoutConnectionDrop	ported	crates/predis/tests/push_consumer_test.rs::testStopWithoutConnectionDrop
+tests/Predis/Consumer/AbstractConsumerTest.php	AbstractConsumerTest::testValidReturnConsumerState	ported	crates/predis/tests/push_consumer_test.rs::testValidReturnConsumerState
+tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testAttachCallback	ported	crates/predis/tests/push_consumer_test.rs::testAttachCallback
+tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testDetachCallback	ported	crates/predis/tests/push_consumer_test.rs::testDetachCallback
+tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testGetConsumer	ported	crates/predis/tests/push_consumer_test.rs::testGetConsumer
+tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testSetDefaultCallback	ported	crates/predis/tests/push_consumer_test.rs::testSetDefaultCallback
+tests/Predis/Consumer/AbstractDispatcherLoopTest.php	AbstractDispatcherLoopTest::testStop	ported	crates/predis/tests/push_consumer_test.rs::testStop
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testConstructorWithSubscriptionsStartsConsumer	ported	crates/predis/tests/pub_sub_consumer_test.rs::testConstructorWithSubscriptionsStartsConsumer
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testConstructorWithoutSubscriptionsDoesNotStartConsumer	ported	crates/predis/tests/pub_sub_consumer_test.rs::testConstructorWithoutSubscriptionsDoesNotStartConsumer
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testGetSubscriptionContext	ported	crates/predis/tests/pub_sub_consumer_test.rs::testGetSubscriptionContext
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testGetUnderlyingClientInstance	ported	crates/predis/tests/pub_sub_consumer_test.rs::testGetUnderlyingClientInstance
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testHandlesPongMessages	ported	crates/predis/tests/pub_sub_consumer_test.rs::testHandlesPongMessages
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testHandlesPongMessagesWithPayload	ported	crates/predis/tests/pub_sub_consumer_test.rs::testHandlesPongMessagesWithPayload
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testIsNotValidWhenNotSubscribed	ported	crates/predis/tests/pub_sub_consumer_test.rs::testIsNotValidWhenNotSubscribed
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubAgainstRedisServer	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubAgainstRedisServer
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubAgainstRedisServerBlocking	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubAgainstRedisServerBlocking
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubConsumerAllowsClusterConnectionOnShardedContext	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubConsumerAllowsClusterConnectionOnShardedContext
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubConsumerRequirePubSubRelatedCommand	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubConsumerRequirePubSubRelatedCommand
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testPubSubSupportsSubkeyNotificationSubscription	ported	crates/predis/tests/pub_sub_consumer_test.rs::testPubSubSupportsSubkeyNotificationSubscription
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsMessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::testReadsMessageFromConnection
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsPmessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::testReadsPmessageFromConnection
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsSSubscriptionMessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::reads_sharded_messages
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsSUnsubscriptionMessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::reads_sharded_messages
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsShardedMessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::reads_sharded_messages
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsSubscriptionMessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::testReadsSubscriptionMessageFromConnection
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testReadsUnsubscriptionMessageFromConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::testReadsUnsubscriptionMessageFromConnection
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testStoppingConsumerWithFalseSendsUnsubscriptions	ported	crates/predis/tests/pub_sub_consumer_test.rs::testStoppingConsumerWithFalseSendsUnsubscriptions
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testStoppingConsumerWithTrueClosesConnection	ported	crates/predis/tests/pub_sub_consumer_test.rs::testStoppingConsumerWithTrueClosesConnection
+tests/Predis/Consumer/PubSub/ConsumerTest.php	ConsumerTest::testUnsubscriptionMessageWithZeroChannelCountInvalidatesConsumer	ported	crates/predis/tests/pub_sub_consumer_test.rs::testUnsubscriptionMessageWithZeroChannelCountInvalidatesConsumer
+tests/Predis/Consumer/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatcherLoopAgainstRedisServer	ported	crates/predis/tests/dispatcher_loop_test.rs::testDispatcherLoopAgainstRedisServer
+tests/Predis/Consumer/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatcherLoopAgainstRedisServerWithPrefix	ported	crates/predis/tests/dispatcher_loop_test.rs::testDispatcherLoopAgainstRedisServerWithPrefix
+tests/Predis/Consumer/PubSub/DispatcherLoopTest.php	DispatcherLoopTest::testDispatchesShardedMessageToChannelCallback	ported	crates/predis/tests/dispatcher_loop_test.rs::testDispatchesShardedMessageToChannelCallback
 tests/Predis/Consumer/PubSub/RelayConsumerTest.php	RelayConsumerTest::testPsubscribeAppliesPrefixToPatternsOnly	pending	
 tests/Predis/Consumer/PubSub/RelayConsumerTest.php	RelayConsumerTest::testSubscribeAcceptsCallbackAndDispatchesMessages	pending	
 tests/Predis/Consumer/PubSub/RelayConsumerTest.php	RelayConsumerTest::testSubscribeAppliesPrefixToChannelsOnly	pending	
-tests/Predis/Consumer/Push/ConsumerTest.php	ConsumerTest::testConstructCallsGivenCallbackOnObjectInstantiation	pending	
-tests/Predis/Consumer/Push/ConsumerTest.php	ConsumerTest::testCurrentReturnsResponseFromServer	pending	
+tests/Predis/Consumer/Push/ConsumerTest.php	ConsumerTest::testConstructCallsGivenCallbackOnObjectInstantiation	ported	crates/predis/tests/push_consumer_test.rs::testConstructCallsGivenCallbackOnObjectInstantiation
+tests/Predis/Consumer/Push/ConsumerTest.php	ConsumerTest::testCurrentReturnsResponseFromServer	ported	crates/predis/tests/push_consumer_test.rs::testCurrentReturnsResponseFromServer
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testConstructorStartsConsumer	ported	crates/predis/tests/monitor_consumer_test.rs::testConstructorStartsConsumer
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testDoesNotReadMetadataFromArguments	ported	crates/predis/tests/monitor_consumer_test.rs::testDoesNotReadMetadataFromArguments
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testDoesNotScanArgumentsForMetadata	ported	crates/predis/tests/monitor_consumer_test.rs::testDoesNotScanArgumentsForMetadata
@@ -5004,113 +5004,113 @@ tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testMonitorConsumerRequireMo
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testReadsMessageFromConnectionToRedis24	ported	crates/predis/tests/monitor_consumer_test.rs::testReadsMessageFromConnectionToRedis24
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testReadsMessageFromConnectionToRedis26	ported	crates/predis/tests/monitor_consumer_test.rs::testReadsMessageFromConnectionToRedis26
 tests/Predis/Monitor/ConsumerTest.php	ConsumerTest::testStoppingConsumerClosesConnection	ported	crates/predis/tests/monitor_consumer_test.rs::testStoppingConsumerClosesConnection
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testAddsAttributesToMetricsOfClientOnly	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testAttributesOfClientAreDroppedOnceItIsDone	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testAttributesOfClientWinOverTheOnesOfConfigurationAndBuiltInOnes	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testClientDerivedFromAnotherOneSharesItsAttributes	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testClientUsedInsideTransactionOfAnotherOneKeepsItsOwnAttributes	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testClusterRedirectionCarriesAttributesOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConfigurationOfClientDoesNotEnableMetrics	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConnectionOpenedByClientCarriesItsAttributes	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConnectionOpenedBySubscriptionCarriesAttributesOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConnectionOpenedByWatchCarriesAttributesOfItsClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConsumerReadsAttributesOfClientOnce	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testErrorRaisedWhileBuildingFluentTransactionCarriesAttributesOfItsClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testErrorsReturnedAndRetriedCarryAttributesOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testMessageReceivedByPushConsumerCarriesAttributesOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testPipelineCarriesAttributesOfItsClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testPublishedAndReceivedMessagesCarryAttributesOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testReadsAttributesFromOptionsOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testReadsOnlyCustomAttributesFromConfigurationOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testStreamLagCarriesAttributesOfClient	pending	
-tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testTransactionCarriesAttributesOfItsClient	pending	
-tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testCreatesHistogramOnlyWhenConnectionBasicGroupIsEnabled	pending	
-tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testIgnoresConnectionThatFailedToOpen	pending	
-tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testIgnoresConnectionsWhenGroupIsDisabled	pending	
-tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testRecordingFailureDoesNotBreakConnection	pending	
-tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testRecordsCreateTimeEachTimeConnectionIsOpened	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testClassifiesCommandRejectedWhileQueuedInTransactionByItsReply	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testClassifiesErrorsLikeRedisPy	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsClusterRedirectionAsInternalError	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorOfCommandExecutedWhileAnotherOperationIsMeasured	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorRaisedInTransactionCallbackOnce	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorRaisedWhileBuildingFluentTransaction	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorReturnedAsResponseAndIgnoresCommandFilters	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsFailureOfScriptCommandThatFallsBackToEvalOnce	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsFinalErrorAfterRetriesAreExhausted	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRedirectionThatMakesClusterTransactionRetry	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsReplyThatAbortsClusterTransactionWithoutRetriesLeft	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRetriedFailureThatIsNotCommunicationErrorWithItsNode	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRetriedFailuresAsInternalErrors	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRetriesOfEachFluentTransactionCommandFromZero	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsServerErrorReturnedToApplication	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCreatesCounterOnlyWhenResiliencyGroupIsEnabled	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testDoesNotCountRetriesMadeOutsideOfOperation	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testDoesNotCountSuccessfulOperations	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testDoesNotResolveNodeOfSuccessfulOperationWhenDurationIsNotTracked	pending	
-tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testRecordingFailureDoesNotBreakCommand	pending	
-tests/Predis/Observability/MetricsCollectorTest.php	MetricsCollectorTest::testBuildAttributesAddsBaseAttributes	pending	
-tests/Predis/Observability/MetricsCollectorTest.php	MetricsCollectorTest::testCustomAttributesWinOverBuiltInOnes	pending	
-tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testDefaults	pending	
-tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testExcludeCommands	pending	
-tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testIncludeCommandsIsCaseInsensitiveAndWinsOverExclude	pending	
-tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testOverridesDefaults	pending	
-tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testThrowsOnUnknownMetricGroup	pending	
-tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testThrowsOnUnknownOption	pending	
-tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsConnectionMetricsThroughCollector	pending	
-tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsCustomAttributesOfClientThroughCollector	pending	
-tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsOperationDurationThroughCollector	pending	
-tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsPubSubAndStreamMetricsThroughCollector	pending	
-tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsRetryAttemptsThroughCollector	pending	
-tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitCreatesCollectorFromGivenMeterProvider	pending	
-tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitFallsBackToGlobalMeterProvider	pending	
-tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitReplacesPreviousConfiguration	pending	
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testAddsAttributesToMetricsOfClientOnly	ported	crates/predis/tests/client_attributes_test.rs::testAddsAttributesToMetricsOfClientOnly
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testAttributesOfClientAreDroppedOnceItIsDone	ported	crates/predis/tests/client_attributes_test.rs::testAttributesOfClientAreDroppedOnceItIsDone
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testAttributesOfClientWinOverTheOnesOfConfigurationAndBuiltInOnes	ported	crates/predis/tests/client_attributes_test.rs::testAttributesOfClientWinOverTheOnesOfConfigurationAndBuiltInOnes
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testClientDerivedFromAnotherOneSharesItsAttributes	ported	crates/predis/tests/client_attributes_test.rs::testClientDerivedFromAnotherOneSharesItsAttributes
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testClientUsedInsideTransactionOfAnotherOneKeepsItsOwnAttributes	ported	crates/predis/tests/client_attributes_test.rs::testClientUsedInsideTransactionOfAnotherOneKeepsItsOwnAttributes
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testClusterRedirectionCarriesAttributesOfClient	ported	crates/predis/tests/client_attributes_test.rs::testClusterRedirectionCarriesAttributesOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConfigurationOfClientDoesNotEnableMetrics	ported	crates/predis/tests/client_attributes_test.rs::testConfigurationOfClientDoesNotEnableMetrics
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConnectionOpenedByClientCarriesItsAttributes	ported	crates/predis/tests/client_attributes_test.rs::testConnectionOpenedByClientCarriesItsAttributes
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConnectionOpenedBySubscriptionCarriesAttributesOfClient	ported	crates/predis/tests/client_attributes_test.rs::testConnectionOpenedBySubscriptionCarriesAttributesOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConnectionOpenedByWatchCarriesAttributesOfItsClient	ported	crates/predis/tests/client_attributes_test.rs::testConnectionOpenedByWatchCarriesAttributesOfItsClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testConsumerReadsAttributesOfClientOnce	ported	crates/predis/tests/client_attributes_test.rs::testConsumerReadsAttributesOfClientOnce
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testErrorRaisedWhileBuildingFluentTransactionCarriesAttributesOfItsClient	ported	crates/predis/tests/client_attributes_test.rs::testErrorRaisedWhileBuildingFluentTransactionCarriesAttributesOfItsClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testErrorsReturnedAndRetriedCarryAttributesOfClient	ported	crates/predis/tests/client_attributes_test.rs::testErrorsReturnedAndRetriedCarryAttributesOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testMessageReceivedByPushConsumerCarriesAttributesOfClient	ported	crates/predis/tests/client_attributes_test.rs::testMessageReceivedByPushConsumerCarriesAttributesOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testPipelineCarriesAttributesOfItsClient	ported	crates/predis/tests/client_attributes_test.rs::testPipelineCarriesAttributesOfItsClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testPublishedAndReceivedMessagesCarryAttributesOfClient	ported	crates/predis/tests/client_attributes_test.rs::testPublishedAndReceivedMessagesCarryAttributesOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testReadsAttributesFromOptionsOfClient	ported	crates/predis/tests/client_attributes_test.rs::testReadsAttributesFromOptionsOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testReadsOnlyCustomAttributesFromConfigurationOfClient	ported	crates/predis/tests/client_attributes_test.rs::testReadsOnlyCustomAttributesFromConfigurationOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testStreamLagCarriesAttributesOfClient	ported	crates/predis/tests/client_attributes_test.rs::testStreamLagCarriesAttributesOfClient
+tests/Predis/Observability/ClientAttributesTest.php	ClientAttributesTest::testTransactionCarriesAttributesOfItsClient	ported	crates/predis/tests/client_attributes_test.rs::testTransactionCarriesAttributesOfItsClient
+tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testCreatesHistogramOnlyWhenConnectionBasicGroupIsEnabled	ported	crates/predis/tests/connection_metrics_test.rs::testCreatesHistogramOnlyWhenConnectionBasicGroupIsEnabled
+tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testIgnoresConnectionThatFailedToOpen	ported	crates/predis/tests/connection_metrics_test.rs::testIgnoresConnectionThatFailedToOpen
+tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testIgnoresConnectionsWhenGroupIsDisabled	ported	crates/predis/tests/connection_metrics_test.rs::testIgnoresConnectionsWhenGroupIsDisabled
+tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testRecordingFailureDoesNotBreakConnection	ported	crates/predis/tests/connection_metrics_test.rs::testRecordingFailureDoesNotBreakConnection
+tests/Predis/Observability/ConnectionMetricsTest.php	ConnectionMetricsTest::testRecordsCreateTimeEachTimeConnectionIsOpened	ported	crates/predis/tests/connection_metrics_test.rs::testRecordsCreateTimeEachTimeConnectionIsOpened
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testClassifiesCommandRejectedWhileQueuedInTransactionByItsReply	ported	crates/predis/tests/error_counter_test.rs::testClassifiesCommandRejectedWhileQueuedInTransactionByItsReply
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testClassifiesErrorsLikeRedisPy	ported	crates/predis/tests/error_counter_test.rs::testClassifiesErrorsLikeRedisPy
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsClusterRedirectionAsInternalError	ported	crates/predis/tests/error_counter_test.rs::testCountsClusterRedirectionAsInternalError
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorOfCommandExecutedWhileAnotherOperationIsMeasured	ported	crates/predis/tests/error_counter_test.rs::testCountsErrorOfCommandExecutedWhileAnotherOperationIsMeasured
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorRaisedInTransactionCallbackOnce	ported	crates/predis/tests/error_counter_test.rs::testCountsErrorRaisedInTransactionCallbackOnce
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorRaisedWhileBuildingFluentTransaction	ported	crates/predis/tests/error_counter_test.rs::testCountsErrorRaisedWhileBuildingFluentTransaction
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsErrorReturnedAsResponseAndIgnoresCommandFilters	ported	crates/predis/tests/error_counter_test.rs::testCountsErrorReturnedAsResponseAndIgnoresCommandFilters
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsFailureOfScriptCommandThatFallsBackToEvalOnce	ported	crates/predis/tests/error_counter_test.rs::testCountsFailureOfScriptCommandThatFallsBackToEvalOnce
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsFinalErrorAfterRetriesAreExhausted	ported	crates/predis/tests/error_counter_test.rs::testCountsFinalErrorAfterRetriesAreExhausted
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRedirectionThatMakesClusterTransactionRetry	ported	crates/predis/tests/error_counter_test.rs::testCountsRedirectionThatMakesClusterTransactionRetry
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsReplyThatAbortsClusterTransactionWithoutRetriesLeft	ported	crates/predis/tests/error_counter_test.rs::testCountsReplyThatAbortsClusterTransactionWithoutRetriesLeft
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRetriedFailureThatIsNotCommunicationErrorWithItsNode	ported	crates/predis/tests/error_counter_test.rs::testCountsRetriedFailureThatIsNotCommunicationErrorWithItsNode
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRetriedFailuresAsInternalErrors	ported	crates/predis/tests/error_counter_test.rs::testCountsRetriedFailuresAsInternalErrors
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsRetriesOfEachFluentTransactionCommandFromZero	ported	crates/predis/tests/error_counter_test.rs::testCountsRetriesOfEachFluentTransactionCommandFromZero
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCountsServerErrorReturnedToApplication	ported	crates/predis/tests/error_counter_test.rs::testCountsServerErrorReturnedToApplication
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testCreatesCounterOnlyWhenResiliencyGroupIsEnabled	ported	crates/predis/tests/error_counter_test.rs::testCreatesCounterOnlyWhenResiliencyGroupIsEnabled
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testDoesNotCountRetriesMadeOutsideOfOperation	ported	crates/predis/tests/error_counter_test.rs::testDoesNotCountRetriesMadeOutsideOfOperation
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testDoesNotCountSuccessfulOperations	ported	crates/predis/tests/error_counter_test.rs::testDoesNotCountSuccessfulOperations
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testDoesNotResolveNodeOfSuccessfulOperationWhenDurationIsNotTracked	ported	crates/predis/tests/error_counter_test.rs::testDoesNotResolveNodeOfSuccessfulOperationWhenDurationIsNotTracked
+tests/Predis/Observability/ErrorCounterTest.php	ErrorCounterTest::testRecordingFailureDoesNotBreakCommand	ported	crates/predis/tests/error_counter_test.rs::testRecordingFailureDoesNotBreakCommand
+tests/Predis/Observability/MetricsCollectorTest.php	MetricsCollectorTest::testBuildAttributesAddsBaseAttributes	ported	crates/predis/tests/metrics_config_test.rs::testBuildAttributesAddsBaseAttributes
+tests/Predis/Observability/MetricsCollectorTest.php	MetricsCollectorTest::testCustomAttributesWinOverBuiltInOnes	ported	crates/predis/tests/metrics_config_test.rs::testCustomAttributesWinOverBuiltInOnes
+tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testDefaults	ported	crates/predis/tests/metrics_config_test.rs::testDefaults
+tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testExcludeCommands	ported	crates/predis/tests/metrics_config_test.rs::testExcludeCommands
+tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testIncludeCommandsIsCaseInsensitiveAndWinsOverExclude	ported	crates/predis/tests/metrics_config_test.rs::testIncludeCommandsIsCaseInsensitiveAndWinsOverExclude
+tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testOverridesDefaults	ported	crates/predis/tests/metrics_config_test.rs::testOverridesDefaults
+tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testThrowsOnUnknownMetricGroup	ported	crates/predis/tests/metrics_config_test.rs::refuses_what_it_does_not_know
+tests/Predis/Observability/MetricsConfigTest.php	MetricsConfigTest::testThrowsOnUnknownOption	ported	crates/predis/tests/metrics_config_test.rs::refuses_what_it_does_not_know
+tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsConnectionMetricsThroughCollector	ported	crates/predis/tests/otel_integration_test.rs::testExportsConnectionMetricsThroughCollector
+tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsCustomAttributesOfClientThroughCollector	ported	crates/predis/tests/otel_integration_test.rs::testExportsCustomAttributesOfClientThroughCollector
+tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsOperationDurationThroughCollector	ported	crates/predis/tests/otel_integration_test.rs::testExportsOperationDurationThroughCollector
+tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsPubSubAndStreamMetricsThroughCollector	ported	crates/predis/tests/otel_integration_test.rs::testExportsPubSubAndStreamMetricsThroughCollector
+tests/Predis/Observability/OTelIntegrationTest.php	OTelIntegrationTest::testExportsRetryAttemptsThroughCollector	ported	crates/predis/tests/otel_integration_test.rs::testExportsRetryAttemptsThroughCollector
+tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitCreatesCollectorFromGivenMeterProvider	ported	crates/predis/tests/metrics_config_test.rs::testInitCreatesCollectorFromGivenMeterProvider
+tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitFallsBackToGlobalMeterProvider	ported	crates/predis/tests/metrics_config_test.rs::testInitFallsBackToGlobalMeterProvider
+tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitReplacesPreviousConfiguration	ported	crates/predis/tests/metrics_config_test.rs::testInitReplacesPreviousConfiguration
 tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitThrowsWhenOpenTelemetryApiIsMissing	pending	
-tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitWithDisabledMetricsKeepsObservabilityDisabled	pending	
-tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testIsSingletonAndDisabledByDefault	pending	
-tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testShutdownFlushesProviderAndDisablesObservability	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testCreatesHistogramWithConfiguredBuckets	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testDoesNotCreateHistogramWhenCommandGroupIsDisabled	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testDoesNotRecordWhenInstrumentIsDisabled	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testHonorsCommandFilters	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testKeepsRetryAttemptsOfScriptCommandThatFallsBackToEval	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordingFailureDoesNotBreakCommand	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsConfiguredAddressAsPeerUntilPeerNameIsKnown	pending	
+tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testInitWithDisabledMetricsKeepsObservabilityDisabled	ported	crates/predis/tests/metrics_config_test.rs::testInitWithDisabledMetricsKeepsObservabilityDisabled
+tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testIsSingletonAndDisabledByDefault	ported	crates/predis/tests/metrics_config_test.rs::testIsSingletonAndDisabledByDefault
+tests/Predis/Observability/ObservabilityInstanceTest.php	ObservabilityInstanceTest::testShutdownFlushesProviderAndDisablesObservability	ported	crates/predis/tests/metrics_config_test.rs::testShutdownFlushesProviderAndDisablesObservability
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testCreatesHistogramWithConfiguredBuckets	ported	crates/predis/tests/operation_duration_test.rs::testCreatesHistogramWithConfiguredBuckets
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testDoesNotCreateHistogramWhenCommandGroupIsDisabled	ported	crates/predis/tests/operation_duration_test.rs::testDoesNotCreateHistogramWhenCommandGroupIsDisabled
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testDoesNotRecordWhenInstrumentIsDisabled	ported	crates/predis/tests/operation_duration_test.rs::testDoesNotRecordWhenInstrumentIsDisabled
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testHonorsCommandFilters	ported	crates/predis/tests/operation_duration_test.rs::testHonorsCommandFilters
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testKeepsRetryAttemptsOfScriptCommandThatFallsBackToEval	ported	crates/predis/tests/operation_duration_test.rs::testKeepsRetryAttemptsOfScriptCommandThatFallsBackToEval
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordingFailureDoesNotBreakCommand	ported	crates/predis/tests/operation_duration_test.rs::testRecordingFailureDoesNotBreakCommand
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsConfiguredAddressAsPeerUntilPeerNameIsKnown	ported	crates/predis/tests/operation_duration_test.rs::testRecordsConfiguredAddressAsPeerUntilPeerNameIsKnown
 tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsConfiguredAddressAsPeerWithRelay	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsDurationOfSuccessfulCommand	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNetworkErrorAndResetsRetryAttemptsBetweenOperations	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNodeOfClusterCommandThatGotErrorReply	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNodeOfClusterTransaction	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNodeThatServedCommandAfterAskRedirect	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsOtherErrors	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsPipelineAsSingleOperation	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsRawCommand	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsRetryAttemptsOfCommandThatEventuallySucceeds	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsRetryAttemptsOfTransactionAbortedByServer	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsServerErrorReturnedAsResponse	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsServerErrorThatRefusedConnection	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsServerErrorThrownAsException	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsTransactionAsSingleOperation	pending	
-tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsUnixSocketAndPeerAddress	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCountsMessagesReceivedByPushConsumer	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCountsPublishedMessages	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCountsReceivedMessages	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCreatesCounterOnlyWhenPubSubGroupIsEnabled	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testHidesChannelNames	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testIgnoresMessagesWhenGroupIsDisabled	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testIgnoresPublishThatFailed	pending	
-tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testRecordingFailureDoesNotBreakCommand	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testCreatesHistogramOnlyWhenStreamingGroupIsEnabled	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testHidesStreamNames	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testIgnoresEntryWithoutTimeInItsId	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testIgnoresReadThatReturnedNothing	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testIgnoresStreamsWhenGroupIsDisabled	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testNeverRecordsNegativeLag	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testReadsIdOfEntryReturnedAsMapFromItsKey	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testReadsStreamsReturnedAsMap	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testRecordingFailureDoesNotBreakCommand	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testRecordsConsumerGroup	pending	
-tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testRecordsLagOfEachEntryReadFromStreams	pending	
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsDurationOfSuccessfulCommand	ported	crates/predis/tests/operation_duration_test.rs::testRecordsDurationOfSuccessfulCommand
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNetworkErrorAndResetsRetryAttemptsBetweenOperations	ported	crates/predis/tests/operation_duration_test.rs::testRecordsNetworkErrorAndResetsRetryAttemptsBetweenOperations
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNodeOfClusterCommandThatGotErrorReply	ported	crates/predis/tests/operation_duration_test.rs::testRecordsNodeOfClusterCommandThatGotErrorReply
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNodeOfClusterTransaction	ported	crates/predis/tests/operation_duration_test.rs::testRecordsNodeOfClusterTransaction
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsNodeThatServedCommandAfterAskRedirect	ported	crates/predis/tests/operation_duration_test.rs::testRecordsNodeThatServedCommandAfterAskRedirect
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsOtherErrors	ported	crates/predis/tests/operation_duration_test.rs::testRecordsOtherErrors
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsPipelineAsSingleOperation	ported	crates/predis/tests/operation_duration_test.rs::testRecordsPipelineAsSingleOperation
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsRawCommand	ported	crates/predis/tests/operation_duration_test.rs::testRecordsRawCommand
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsRetryAttemptsOfCommandThatEventuallySucceeds	ported	crates/predis/tests/operation_duration_test.rs::testRecordsRetryAttemptsOfCommandThatEventuallySucceeds
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsRetryAttemptsOfTransactionAbortedByServer	ported	crates/predis/tests/operation_duration_test.rs::testRecordsRetryAttemptsOfTransactionAbortedByServer
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsServerErrorReturnedAsResponse	ported	crates/predis/tests/operation_duration_test.rs::testRecordsServerErrorReturnedAsResponse
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsServerErrorThatRefusedConnection	ported	crates/predis/tests/operation_duration_test.rs::testRecordsServerErrorThatRefusedConnection
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsServerErrorThrownAsException	ported	crates/predis/tests/operation_duration_test.rs::testRecordsServerErrorThrownAsException
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsTransactionAsSingleOperation	ported	crates/predis/tests/operation_duration_test.rs::testRecordsTransactionAsSingleOperation
+tests/Predis/Observability/OperationDurationTest.php	OperationDurationTest::testRecordsUnixSocketAndPeerAddress	ported	crates/predis/tests/operation_duration_test.rs::testRecordsUnixSocketAndPeerAddress
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCountsMessagesReceivedByPushConsumer	ported	crates/predis/tests/pub_sub_metrics_test.rs::testCountsMessagesReceivedByPushConsumer
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCountsPublishedMessages	ported	crates/predis/tests/pub_sub_metrics_test.rs::testCountsPublishedMessages
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCountsReceivedMessages	ported	crates/predis/tests/pub_sub_metrics_test.rs::testCountsReceivedMessages
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testCreatesCounterOnlyWhenPubSubGroupIsEnabled	ported	crates/predis/tests/pub_sub_metrics_test.rs::testCreatesCounterOnlyWhenPubSubGroupIsEnabled
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testHidesChannelNames	ported	crates/predis/tests/pub_sub_metrics_test.rs::testHidesChannelNames
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testIgnoresMessagesWhenGroupIsDisabled	ported	crates/predis/tests/pub_sub_metrics_test.rs::testIgnoresMessagesWhenGroupIsDisabled
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testIgnoresPublishThatFailed	ported	crates/predis/tests/pub_sub_metrics_test.rs::testIgnoresPublishThatFailed
+tests/Predis/Observability/PubSubMetricsTest.php	PubSubMetricsTest::testRecordingFailureDoesNotBreakCommand	ported	crates/predis/tests/pub_sub_metrics_test.rs::testRecordingFailureDoesNotBreakCommand
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testCreatesHistogramOnlyWhenStreamingGroupIsEnabled	ported	crates/predis/tests/stream_metrics_test.rs::testCreatesHistogramOnlyWhenStreamingGroupIsEnabled
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testHidesStreamNames	ported	crates/predis/tests/stream_metrics_test.rs::testHidesStreamNames
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testIgnoresEntryWithoutTimeInItsId	ported	crates/predis/tests/stream_metrics_test.rs::testIgnoresEntryWithoutTimeInItsId
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testIgnoresReadThatReturnedNothing	ported	crates/predis/tests/stream_metrics_test.rs::testIgnoresReadThatReturnedNothing
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testIgnoresStreamsWhenGroupIsDisabled	ported	crates/predis/tests/stream_metrics_test.rs::testIgnoresStreamsWhenGroupIsDisabled
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testNeverRecordsNegativeLag	ported	crates/predis/tests/stream_metrics_test.rs::testNeverRecordsNegativeLag
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testReadsIdOfEntryReturnedAsMapFromItsKey	ported	crates/predis/tests/stream_metrics_test.rs::testReadsIdOfEntryReturnedAsMapFromItsKey
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testReadsStreamsReturnedAsMap	ported	crates/predis/tests/stream_metrics_test.rs::testReadsStreamsReturnedAsMap
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testRecordingFailureDoesNotBreakCommand	ported	crates/predis/tests/stream_metrics_test.rs::testRecordingFailureDoesNotBreakCommand
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testRecordsConsumerGroup	ported	crates/predis/tests/stream_metrics_test.rs::testRecordsConsumerGroup
+tests/Predis/Observability/StreamMetricsTest.php	StreamMetricsTest::testRecordsLagOfEachEntryReadFromStreams	ported	crates/predis/tests/stream_metrics_test.rs::testRecordsLagOfEachEntryReadFromStreams
 tests/Predis/Pipeline/AtomicTest.php	AtomicTest::testDiscardFailureDuringQueueErrorDoesNotRetryPipeline	ported	crates/predis/tests/atomic_test.rs::testDiscardFailureDuringQueueErrorDoesNotRetryPipeline
 tests/Predis/Pipeline/AtomicTest.php	AtomicTest::testDoesNotRetryExecOnConnectionError	ported	crates/predis/tests/atomic_test.rs::testDoesNotRetryExecOnConnectionError
 tests/Predis/Pipeline/AtomicTest.php	AtomicTest::testExecutorWithAggregateConnection	ported	crates/predis/tests/atomic_test.rs::testExecutorWithAggregateConnection

@@ -403,6 +403,11 @@ impl NoFactory {
         Self(node.shared())
     }
 
+    /// As [`Self::giving`], for any connection.
+    pub fn making(node: &SharedNode) -> Self {
+        Self(Some(SharedNode::clone(node)))
+    }
+
     fn made(&self) -> SharedNode {
         self.0.clone().expect("the cluster has its nodes")
     }
