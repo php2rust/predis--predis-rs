@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use php2rs_compatibility_tools::value;
 use php2rs_compatibility_tools::value::json::decode_assoc;
+use php2rs_compatibility_tools::value::object::StdClass;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 use php2rs_predis_predis::argument::{
     ByBox, ByRadius, FromLonLat, FromMember, LimitOffsetCount, To,
@@ -75,6 +76,10 @@ pub fn decoded(value: &Value) -> Value {
         let calls = member(json, "then").map(array);
         return object(&text(json, "new"), &arguments, calls);
     }
+    if member(json, "float").is_some() {
+        // "INF", "-INF" and "NAN" are names of Rust too.
+        return Value::Float(text(json, "float").parse().unwrap());
+    }
     if member(json, "hex").is_some() {
         let bytes: Vec<u8> = text(json, "hex")
             .as_bytes()
@@ -89,6 +94,9 @@ pub fn decoded(value: &Value) -> Value {
 /// `new $class(...$arguments)`, and the calls `[$method, $arguments]` on a
 /// builder.
 fn object(class: &str, arguments: &[Value], calls: Option<&PhpArray>) -> Value {
+    if class == "stdClass" {
+        return Value::new_object(StdClass::from_array(PhpArray::new()));
+    }
     if let Some(class) = class.strip_prefix("Predis\\Command\\Argument\\") {
         if let Some(mut builder) = builder(class) {
             for call in calls.into_iter().flat_map(PhpArray::values) {

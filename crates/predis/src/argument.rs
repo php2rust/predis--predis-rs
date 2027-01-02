@@ -5,8 +5,10 @@
 //! Upstream: predis/predis src/Command/Argument/ArrayableArgument.php src/Command/Argument/Geospatial/AbstractBy.php src/Command/Argument/Geospatial/ByBox.php src/Command/Argument/Geospatial/ByInterface.php src/Command/Argument/Geospatial/ByRadius.php src/Command/Argument/Geospatial/FromInterface.php src/Command/Argument/Geospatial/FromLonLat.php src/Command/Argument/Geospatial/FromMember.php src/Command/Argument/Server/LimitInterface.php src/Command/Argument/Server/LimitOffsetCount.php src/Command/Argument/Server/To.php
 
 pub mod builder;
+pub mod hybrid_search;
 pub mod schema_fields;
 pub mod search;
+pub mod stream;
 pub mod time_series;
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, php_array};
@@ -20,6 +22,16 @@ pub(crate) const BY: &str = "Predis\\Command\\Argument\\Geospatial\\ByInterface"
 pub(crate) const FROM: &str = "Predis\\Command\\Argument\\Geospatial\\FromInterface";
 /// `LimitInterface`.
 pub(crate) const LIMIT: &str = "Predis\\Command\\Argument\\Server\\LimitInterface";
+
+/// `$argument->toArray()` of an `ArrayableArgument`; `None` for another
+/// value.
+pub(crate) fn to_array_if_arrayable(argument: &Value) -> Result<Option<PhpArray>, Exception> {
+    let object = argument.as_object();
+    if object.is_some_and(|object| object.instance_of(ARRAYABLE)) {
+        return to_array(argument).map(Some);
+    }
+    Ok(None)
+}
 
 /// `$argument->toArray()`.
 pub(crate) fn to_array(argument: &Value) -> Result<PhpArray, Exception> {
@@ -42,8 +54,7 @@ pub(crate) fn to_array(argument: &Value) -> Result<PhpArray, Exception> {
                 other.value_name()
             ),
         )),
-        // An argument class of the caller: its exception as an `Error`.
-        Some(Err(thrown)) => Err(Exception::new(ExceptionClass::Error, thrown.to_string())),
+        Some(Err(thrown)) => Err(thrown.into()),
         None => Err(Exception::new(
             ExceptionClass::Error,
             format!("Call to undefined method {}::toArray()", object.class()),

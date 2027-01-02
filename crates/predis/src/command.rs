@@ -2,25 +2,28 @@
 //! (`createCommand()`), and each command's `setArguments()` and
 //! `parseResponse()`, which the module `table` lists.
 //!
-//! Upstream: predis/predis src/Command/Command.php src/Command/CommandInterface.php src/Command/RawCommand.php src/Command/ScriptCommand.php
+//! Upstream: predis/predis src/ClientConfiguration.php src/Command/Command.php src/Command/CommandInterface.php src/Command/RawCommand.php src/Command/ScriptCommand.php
 
 pub mod container;
 pub mod factory;
 mod filters;
+pub mod keys;
 mod modules;
 mod replies;
-pub mod strategy;
 mod table;
 pub mod traits;
+pub mod utility;
 
 use std::fmt::Write as _;
+use std::iter;
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, php_array};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops, php_array};
 use sha1::{Digest as _, Sha1};
 
 pub use self::modules::MODULES;
 pub use self::table::Definition;
-use crate::exception::Exception;
+use self::traits::unexpected;
+use crate::exception::{Exception, ExceptionClass};
 use crate::php::{at, count};
 
 /// A command: its id and arguments (`CommandInterface`).
@@ -31,6 +34,8 @@ pub struct Command {
     slot: Option<i64>,
     /// The command class; `None` for a `RawCommand`.
     definition: Option<Definition>,
+    /// What `setArguments()` kept for `parseResponse()`.
+    flag: bool,
 }
 
 impl PartialEq for Command {
@@ -51,6 +56,7 @@ impl Command {
             arguments: PhpArray::new(),
             slot: None,
             definition: Some(class),
+            flag: false,
         }
     }
 
@@ -87,6 +93,7 @@ impl Command {
             arguments: PhpArray::list(arguments),
             slot: None,
             definition: None,
+            flag: false,
         }
     }
 
@@ -112,7 +119,12 @@ impl Command {
     /// `UnexpectedValueException`; the arguments stay as they were.
     pub fn set_arguments(&mut self, arguments: PhpArray) -> Result<(), Exception> {
         let arguments = match self.definition {
-            Some(definition) => (definition.filter)(arguments)?,
+            Some(definition) => {
+                let flag = definition.flag.and_then(|(flag, _)| flag(&arguments));
+                let arguments = (definition.filter)(arguments)?;
+                self.flag = flag.unwrap_or(self.flag);
+                arguments
+            }
             None => arguments,
         };
         self.set_raw_arguments(self.with_script(arguments));
@@ -162,16 +174,98 @@ impl Command {
         self.slot = Some(slot);
     }
 
+    /// `prefixKeys($prefix)` of a `PrefixableCommandInterface`; `false`
+    /// for another command, which keeps its arguments.
+    pub fn prefix_keys(&mut self, prefix: &[u8]) -> bool {
+        let Some(keys) = self.definition.and_then(|definition| definition.keys) else {
+            return false;
+        };
+        keys(self.arguments_mut(), prefix);
+        true
+    }
+
     /// `parseResponse($data)`.
     ///
     /// # Errors
     ///
     /// The `TypeError` of a reply that the command cannot read.
     pub fn parse_response(&self, data: Value) -> Result<Value, Exception> {
+        let Some(definition) = self.definition else {
+            return Ok(data);
+        };
+        let parser = match definition.flag {
+            Some((_, parser)) if self.flag => parser,
+            _ => definition.parser,
+        };
+        parser(&self.arguments, data)
+    }
+
+    /// `parseResp3Response($data)`: as [`Self::parse_response`], for a
+    /// connection with the protocol 3.
+    ///
+    /// # Errors
+    ///
+    /// The `TypeError` of a reply that the command cannot read.
+    pub fn parse_resp3_response(&self, data: Value) -> Result<Value, Exception> {
         match self.definition {
-            Some(definition) => (definition.parser)(&self.arguments, data),
-            None => Ok(data),
+            // VGETATTR, the only one of these with a parser for RESP3,
+            // gives its JSON as it is.
+            Some(definition) if !self.flag => (definition.resp3_parser)(&self.arguments, data),
+            _ => Ok(data),
         }
+    }
+
+    /// `serializeCommand()`: the command as the protocol sends it.
+    pub fn serialize_command(&self) -> Vec<u8> {
+        let mut buffer = format!("*{}\r\n", self.arguments.len() + 1).into_bytes();
+        let arguments = self.argument_bytes();
+        let id = self.id.as_bytes();
+        for item in iter::once(id).chain(arguments.iter().map(Vec::as_slice)) {
+            buffer.extend_from_slice(format!("${}\r\n", item.len()).as_bytes());
+            buffer.extend_from_slice(item);
+            buffer.extend_from_slice(b"\r\n");
+        }
+        buffer
+    }
+
+    /// `deserializeCommand($serializedCommand)`: the command of Predis
+    /// with the id, its arguments through `setArguments()` again.
+    ///
+    /// # Errors
+    ///
+    /// An `UnexpectedValueException` for another text, and an `Error` for
+    /// an id that no class has.
+    pub fn deserialize_command(serialized: &[u8]) -> Result<Self, Exception> {
+        let items = multibulk(serialized)
+            .ok_or_else(|| unexpected("Invalid serializing format"))?;
+        let (id, arguments): (&[u8], &[&[u8]]) = match items.as_slice() {
+            [id, arguments @ ..] => (id, arguments),
+            [] => (&[], &[]),
+        };
+        let id = String::from_utf8_lossy(id);
+        let class = match id.split_once('.') {
+            Some((prefix, name)) => {
+                let name = name.split('.').next().unwrap_or_default();
+                let module = MODULES.iter().find(|(_, other)| *other == prefix);
+                let module = module.map_or("", |(name, _)| name);
+                format!("{module}\\{prefix}{name}").to_ascii_uppercase()
+            }
+            None => id.into_owned(),
+        };
+        let class = format!("Predis\\Command\\Redis\\{class}");
+        let definition = Definition::by_class(&class).ok_or_else(|| {
+            Exception::new(
+                ExceptionClass::Error,
+                format!("Class \"{class}\" not found"),
+            )
+        })?;
+        let mut command = Self::new(definition);
+        command.set_arguments(PhpArray::list(
+            arguments
+                .iter()
+                .map(|&argument| Value::String(PhpString::from(argument))),
+        ))?;
+        Ok(command)
     }
 
     /// `getScriptHash()`: the SHA-1 of the script of an `EVAL` or of a
@@ -255,6 +349,30 @@ impl Command {
             _ => arguments,
         }
     }
+}
+
+/// `parseMultibulk($buffer)`: the items of a serialized command; `None`
+/// for another text.
+fn multibulk(buffer: &[u8]) -> Option<Vec<&[u8]>> {
+    /// The number of a line that starts with `mark`, and what is after it.
+    fn line(buffer: &[u8], mark: u8) -> Option<(usize, &[u8])> {
+        let rest = buffer.strip_prefix(&[mark])?;
+        let end = rest.windows(2).position(|pair| pair == b"\r\n")?;
+        let (number, rest) = rest.split_at_checked(end)?;
+        let number = ops::to_int(&Value::String(PhpString::from(number)));
+        Some((usize::try_from(number).unwrap_or(0), rest.get(2..)?))
+    }
+
+    let (count, mut rest) = line(buffer, b'*')?;
+    let mut items = Vec::new();
+    for _ in 0..count {
+        let (length, data) = line(rest, b'$')?;
+        // A value that ends too early is taken as far as it goes.
+        let (item, after) = data.split_at_checked(length).unwrap_or((data, &[]));
+        items.push(item);
+        rest = after.get(2..).unwrap_or_default();
+    }
+    Some(items)
 }
 
 /// `sha1($text)`.

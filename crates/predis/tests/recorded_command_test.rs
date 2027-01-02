@@ -34,7 +34,6 @@
 //! Upstream: predis/predis tests/Predis/Command/Strategy/ContainerCommands/Functions/DeleteStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/DumpStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/FlushStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/KillStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/ListStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/LoadStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/RestoreStrategyTest.php tests/Predis/Command/Strategy/ContainerCommands/Functions/StatsStrategyTest.php
 
 use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
-use php2rs_predis_predis::command::strategy::FunctionsStrategy;
 use php2rs_predis_predis::command::traits::{self, Arguments};
 use php2rs_predis_predis::{Command, Exception};
 use rstest::rstest;
@@ -57,7 +56,6 @@ const RECORDINGS: &[&str] = &[
     "json",
     "redis",
     "search",
-    "strategy",
     "tdigest",
     "time_series",
     "top_k",
@@ -73,8 +71,6 @@ enum Subject {
     Builder(Box<dyn Builder>),
     /// A field: the class, and `toArray()` when it is constructed.
     Field(String, PhpArray),
-    /// A strategy of `FUNCTION`.
-    Strategy(FunctionsStrategy),
 }
 
 impl Subject {
@@ -88,9 +84,6 @@ impl Subject {
                 || Self::Field(name.to_owned(), PhpArray::new()),
                 Self::Builder,
             );
-        }
-        if let Some(name) = class.strip_prefix("Strategy\\ContainerCommands\\") {
-            return Self::Strategy(strategy(name));
         }
         let name = match class.rsplit('\\').next().unwrap() {
             // abstract: the mock has the methods of this class
@@ -111,6 +104,13 @@ impl Subject {
             (Self::Command(command), "parseResponse") => {
                 return command.parse_response(with[0].clone());
             }
+            (Self::Command(command), "parseResp3Response") => {
+                return command.parse_resp3_response(with[0].clone());
+            }
+            (Self::Command(command), "prefixKeys") => {
+                let prefix = with[0].to_php_string().unwrap();
+                assert!(command.prefix_keys(prefix.as_bytes()), "no prefixKeys()");
+            }
             (Self::Command(command), "getArguments") => {
                 return Ok(Value::Array(command.arguments().clone()));
             }
@@ -130,33 +130,15 @@ impl Subject {
                 let offset = usize::try_from(ops::to_int(&with[0])).unwrap();
                 return traits::min_max_modifier(arguments(1), offset).map(Value::Array);
             }
-            (Self::Builder(_) | Self::Strategy(_), "__construct") => {}
+            (Self::Builder(_), "__construct") => {}
             (Self::Builder(builder), "toArray") => return Ok(Value::Array(builder.to_array())),
             (Self::Builder(builder), _) => builder.call(method, &Given(with))?,
             (Self::Field(class, own), "__construct") => {
                 (_, *own) = field(class, &Given(with)).expect("a field");
             }
-            (Self::Strategy(strategy), "processArguments") => {
-                return strategy.process_arguments(arguments(0)).map(Value::Array);
-            }
             (_, other) => panic!("an unknown method {other}"),
         }
         Ok(Value::Null)
-    }
-}
-
-/// The strategy of a class below `Strategy\ContainerCommands`.
-fn strategy(class: &str) -> FunctionsStrategy {
-    match class {
-        "Functions\\DeleteStrategy" => FunctionsStrategy::Delete,
-        "Functions\\DumpStrategy" => FunctionsStrategy::Dump,
-        "Functions\\FlushStrategy" => FunctionsStrategy::Flush,
-        "Functions\\KillStrategy" => FunctionsStrategy::Kill,
-        "Functions\\ListStrategy" => FunctionsStrategy::List,
-        "Functions\\LoadStrategy" => FunctionsStrategy::Load,
-        "Functions\\RestoreStrategy" => FunctionsStrategy::Restore,
-        "Functions\\StatsStrategy" => FunctionsStrategy::Stats,
-        other => panic!("an unknown strategy {other}"),
     }
 }
 
@@ -237,7 +219,6 @@ fn replay(case: &PhpArray) -> Result<(), String> {
 #[case::json("json")]
 #[case::redis("redis")]
 #[case::search("search")]
-#[case::strategy("strategy")]
 #[case::tdigest("tdigest")]
 #[case::time_series("time_series")]
 #[case::top_k("top_k")]

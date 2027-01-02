@@ -1,7 +1,7 @@
 //! Port of the containers: objects with a method for each subcommand of a
 //! command (`$client->acl->whoami()`).
 //!
-//! Upstream: predis/predis src/Command/Redis/Container/AbstractContainer.php src/Command/Redis/Container/ACL.php src/Command/Redis/Container/CLUSTER.php src/Command/Redis/Container/ContainerFactory.php src/Command/Redis/Container/ContainerInterface.php src/Command/Redis/Container/FunctionContainer.php src/Command/Redis/Container/Json/JSONDEBUG.php src/Command/Redis/Container/Search/FTCONFIG.php src/Command/Redis/Container/Search/FTCURSOR.php
+//! Upstream: predis/predis src/Command/Container/AbstractContainer.php src/Command/Container/ACL.php src/Command/Container/CLUSTER.php src/Command/Container/ContainerFactory.php src/Command/Container/ContainerInterface.php src/Command/Container/FUNCTIONS.php src/Command/Container/Json/JSONDEBUG.php src/Command/Container/Search/FTCONFIG.php src/Command/Container/Search/FTCURSOR.php
 
 use php2rs_compatibility_tools::value::Value;
 
@@ -10,12 +10,19 @@ use crate::client::ClientInterface;
 use crate::exception::{Exception, ExceptionClass};
 use crate::response::Response;
 
-/// The container classes, below `Predis\Command\Redis\Container`: the name
-/// that the factory has for each, the class and `getContainerCommandId()`.
+/// The container classes, below `Predis\Command\Container`: the name that
+/// the factory has for each, the class and `getContainerCommandId()`.
 const CONTAINERS: &[(&str, &str, &str)] = &[
     ("ACL", "ACL", "acl"),
+    ("BLESS", "BLESS", "BLESS"),
+    ("CLIENT", "CLIENT", "CLIENT"),
     ("CLUSTER", "CLUSTER", "CLUSTER"),
-    ("FUNCTION", "FunctionContainer", "FUNCTIONS"),
+    ("FUNCTION", "FUNCTIONS", "FUNCTIONS"),
+    ("FUNCTIONS", "FUNCTIONS", "FUNCTIONS"),
+    ("HIMPORT", "HIMPORT", "HIMPORT"),
+    ("HOTKEYS", "HOTKEYS", "HOTKEYS"),
+    ("XGROUP", "XGROUP", "xgroup"),
+    ("XINFO", "XINFO", "XINFO"),
     ("JSONDEBUG", "Json\\JSONDEBUG", "JSONDEBUG"),
     ("FTCONFIG", "Search\\FTCONFIG", "FTCONFIG"),
     ("FTCURSOR", "Search\\FTCURSOR", "FTCURSOR"),
@@ -51,14 +58,14 @@ impl<'a, C: ClientInterface + ?Sized> Container<'a, C> {
             .iter()
             .find(|(container, ..)| *container == name)
             .map(|(_, class, id)| {
-                let class = format!("Predis\\Command\\Redis\\Container\\{class}");
+                let class = format!("Predis\\Command\\Container\\{class}");
                 Self::new(client, class, *id)
             })
             .ok_or_else(|| {
                 let kind = modules::of(&name).map_or("", |_| "module ");
                 Exception::new(
                     ExceptionClass::UnexpectedValue,
-                    format!("Given {kind}container command is not supported."),
+                    format!("Given {kind}container command '{name}' is not supported."),
                 )
             })
     }

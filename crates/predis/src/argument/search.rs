@@ -1,11 +1,12 @@
 //! Port of the argument builders of the Search commands (`FT.*`).
 //!
-//! Upstream: predis/predis src/Command/Argument/Search/AggregateArguments.php src/Command/Argument/Search/AlterArguments.php src/Command/Argument/Search/CommonArguments.php src/Command/Argument/Search/CreateArguments.php src/Command/Argument/Search/CursorArguments.php src/Command/Argument/Search/DropArguments.php src/Command/Argument/Search/ExplainArguments.php src/Command/Argument/Search/ProfileArguments.php src/Command/Argument/Search/SearchArguments.php src/Command/Argument/Search/SpellcheckArguments.php src/Command/Argument/Search/SugAddArguments.php src/Command/Argument/Search/SugGetArguments.php src/Command/Argument/Search/SynUpdateArguments.php
+//! Upstream: predis/predis src/Command/Argument/Search/AggregateArguments.php src/Command/Argument/Search/AlterArguments.php src/Command/Argument/Search/CollectArguments.php src/Command/Argument/Search/CommonArguments.php src/Command/Argument/Search/CreateArguments.php src/Command/Argument/Search/CursorArguments.php src/Command/Argument/Search/DropArguments.php src/Command/Argument/Search/ExplainArguments.php src/Command/Argument/Search/ProfileArguments.php src/Command/Argument/Search/SearchArguments.php src/Command/Argument/Search/SpellcheckArguments.php src/Command/Argument/Search/SugAddArguments.php src/Command/Argument/Search/SugGetArguments.php src/Command/Argument/Search/SynUpdateArguments.php
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use super::builder::{Arguments, Kind, kinds};
 use crate::exception::{Exception, ExceptionClass};
+use crate::php::count;
 
 /// The kinds whose class is `CommonArguments` or extends it.
 pub trait CommonKind: Kind {}
@@ -15,6 +16,8 @@ kinds! { "Predis\\Command\\Argument\\Search\\":
     Aggregate = "AggregateArguments" ["CommonArguments"]: CommonKind;
     /// The marker of [`AlterArguments`].
     Alter = "AlterArguments" ["CommonArguments"]: CommonKind;
+    /// The marker of [`CollectArguments`].
+    Collect = "CollectArguments";
     /// The marker of [`CommonArguments`].
     Common = "CommonArguments": CommonKind;
     /// The marker of [`CreateArguments`].
@@ -43,6 +46,9 @@ kinds! { "Predis\\Command\\Argument\\Search\\":
 pub type AggregateArguments = Arguments<Aggregate>;
 /// The options of `FT.ALTER`.
 pub type AlterArguments = Arguments<Alter>;
+/// The options of the reducer `COLLECT`
+/// ([`AggregateArguments::reduce_collect`]).
+pub type CollectArguments = Arguments<Collect>;
 /// The options that several commands share.
 pub type CommonArguments = Arguments<Common>;
 /// The options of `FT.CREATE`.
@@ -194,6 +200,20 @@ impl AggregateArguments {
             .with(arguments)
     }
 
+    /// `reduceCollect($arguments, $alias)`.
+    #[must_use]
+    pub fn reduce_collect(self, arguments: &CollectArguments, alias: Option<&str>) -> Self {
+        let tokens = arguments.to_array();
+        let reduced = self
+            .with_option("REDUCE", ["COLLECT"])
+            .with([Value::from(count(&tokens))])
+            .with(tokens.values().cloned());
+        match alias {
+            Some(alias) => reduced.with_option("AS", [alias]),
+            None => reduced,
+        }
+    }
+
     /// `sortBy($max, ...$properties)`: 0 for no maximum; a property may
     /// have `ASC` or `DESC` after it.
     #[must_use]
@@ -228,6 +248,58 @@ impl AggregateArguments {
             }
         }
         cursor
+    }
+}
+
+/// The name of a field, with one `@` in front.
+fn at_prefixed(name: &PhpString) -> Value {
+    if name.as_bytes().starts_with(b"@") {
+        return Value::String(name.clone());
+    }
+    Value::String(PhpString::from([b"@", name.as_bytes()].concat()))
+}
+
+impl CollectArguments {
+    /// `CollectArguments::SORT_ASC`.
+    pub const SORT_ASC: &str = "ASC";
+    /// `CollectArguments::SORT_DESC`.
+    pub const SORT_DESC: &str = "DESC";
+
+    /// `allFields()`.
+    #[must_use]
+    pub fn all_fields(self) -> Self {
+        self.with_option("FIELDS", ["*"])
+    }
+
+    /// `fields(...$fields)`.
+    #[must_use]
+    pub fn fields(self, fields: impl IntoIterator<Item: Into<PhpString>>) -> Self {
+        let fields = fields.into_iter().map(|field| at_prefixed(&field.into()));
+        self.with_list("FIELDS", fields)
+    }
+
+    /// `distinct()`.
+    #[must_use]
+    pub fn distinct(self) -> Self {
+        self.with(["DISTINCT".into()])
+    }
+
+    /// `sortBy($sortByFields)`: each field with its direction.
+    #[must_use]
+    pub fn sort_by<F: Into<PhpString>, D: Into<Value>>(
+        self,
+        fields: impl IntoIterator<Item = (F, D)>,
+    ) -> Self {
+        let tokens = fields
+            .into_iter()
+            .flat_map(|(field, direction)| [at_prefixed(&field.into()), direction.into()]);
+        self.with_list("SORTBY", tokens)
+    }
+
+    /// `limit($offset, $count)`.
+    #[must_use]
+    pub fn limit(self, offset: i64, count: i64) -> Self {
+        self.with_option("LIMIT", [offset, count])
     }
 }
 

@@ -203,12 +203,18 @@ final class MockBuilder
             $methods = '';
             foreach ($type->getMethods() as $method) {
                 $method = $method->getName();
-                $returns = $method === '__toString' ? ': string' : '';
+                [$parameters, $returns, $collect] = match ($method) {
+                    '__toString' => ['', ': string', '$arguments = [];'],
+                    '__get', '__isset' => ['$property', '', '$arguments = [$property];'],
+                    '__call' => ['$name, $values', '', '$arguments = [$name, $values];'],
+                    default => ['...$arguments', '', ''],
+                };
                 $result = "\$this->mocked('$method', \$arguments)";
                 $result = $returns === '' ? $result : "(string) $result";
-                $methods .= "public function $method(" . ($returns === '' ? '...$arguments' : '') . ")$returns {"
-                    . ($returns === '' ? '' : ' $arguments = [];')
-                    . " return \\Recorder\\Trace::event(\$this, '$method', \$arguments, fn () => $result); }\n";
+                if (class_exists(Trace::class, false)) {
+                    $result = "\\Recorder\\Trace::event(\$this, '$method', \$arguments, fn () => $result)";
+                }
+                $methods .= "public function $method($parameters)$returns { $collect return $result; }\n";
             }
             eval("class $name implements \\$this->type { use \\Recorder\\Mock;\n$methods }");
         }

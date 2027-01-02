@@ -22,7 +22,7 @@ final class Builder implements \Predis\Command\Argument\Search\SchemaFields\Fiel
     public function __call(string $method, array $arguments): mixed
     {
         $result = Log::build($this, $method, $arguments, function () use ($method, $arguments) {
-            $result = $this->object->$method(...$arguments);
+            $result = $this->object->$method(...unwrapped(new \ReflectionMethod($this->object, $method), $arguments));
 
             return $result === $this->object ? null : $result;
         });
@@ -40,10 +40,26 @@ final class Builder implements \Predis\Command\Argument\Search\SchemaFields\Fiel
     }
 }
 
+/** The object of a builder, for a parameter whose type is a class that is no interface. */
+function unwrapped(\ReflectionMethod $method, array $arguments): array
+{
+    $parameters = $method->getParameters();
+    foreach ($arguments as $i => $argument) {
+        $type = ($parameters[$i] ?? null)?->getType();
+        if ($argument instanceof Builder && $type instanceof \ReflectionNamedType && class_exists($type->getName())) {
+            $arguments[$i] = $argument->object;
+        }
+    }
+
+    return $arguments;
+}
+
 /** `new $class(...$arguments)`, recorded. */
 function build(string $class, mixed ...$arguments): Builder
 {
-    $builder = new Builder(new $class(...$arguments), encode($arguments));
+    $constructor = (new \ReflectionClass($class))->getConstructor();
+    $object = new $class(...($constructor === null ? $arguments : unwrapped($constructor, $arguments)));
+    $builder = new Builder($object, encode($arguments));
     Log::build($builder, '__construct', $arguments, static fn () => null);
 
     return $builder;

@@ -56,4 +56,19 @@ final class CommandProxy implements \Predis\Command\CommandInterface
     {
         return $this->__call('parseResponse', [$data]);
     }
+
+    public function parseResp3Response($data)
+    {
+        return $this->__call('parseResp3Response', [$data]);
+    }
+
+    public function serializeCommand(): string
+    {
+        return $this->__call('serializeCommand', []);
+    }
+
+    public static function deserializeCommand(string $serializedCommand): \Predis\Command\CommandInterface
+    {
+        throw new \LogicException('a static call is not recorded');
+    }
 }

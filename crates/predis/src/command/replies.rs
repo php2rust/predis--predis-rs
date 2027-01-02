@@ -4,6 +4,7 @@
 //!
 //! Upstream: predis/predis src/Command/Redis/ACL.php src/Command/Redis/BGREWRITEAOF.php src/Command/Redis/BGSAVE.php src/Command/Redis/CLIENT.php src/Command/Redis/CONFIG.php src/Command/Redis/GEOSEARCH.php src/Command/Redis/HGETALL.php src/Command/Redis/HRANDFIELD.php src/Command/Redis/HSCAN.php src/Command/Redis/INFO.php src/Command/Redis/LCS.php src/Command/Redis/LMPOP.php src/Command/Redis/PUBSUB.php src/Command/Redis/RANDOMKEY.php src/Command/Redis/SENTINEL.php src/Command/Redis/SLOWLOG.php src/Command/Redis/TYPE.php src/Command/Redis/XRANGE.php src/Command/Redis/XREAD.php src/Command/Redis/ZMPOP.php src/Command/Redis/ZPOPMAX.php src/Command/Redis/ZPOPMIN.php src/Command/Redis/ZRANGE.php src/Command/Redis/ZRANGEBYSCORE.php src/Command/Redis/ZSCAN.php src/Command/Redis/AbstractCommand/BZPOPBase.php
 //! Upstream: predis/predis src/Command/Redis/BloomFilter/BFINFO.php src/Command/Redis/CuckooFilter/CFINFO.php src/Command/Redis/CountMinSketch/CMSINFO.php src/Command/Redis/TopK/TOPKINFO.php src/Command/Redis/TopK/TOPKLIST.php src/Command/Redis/TDigest/TDIGESTBYRANK.php src/Command/Redis/TDigest/TDIGESTBYREVRANK.php src/Command/Redis/TDigest/TDIGESTCDF.php src/Command/Redis/TDigest/TDIGESTINFO.php src/Command/Redis/TDigest/TDIGESTMAX.php src/Command/Redis/TDigest/TDIGESTMIN.php src/Command/Redis/TDigest/TDIGESTQUANTILE.php src/Command/Redis/TDigest/TDIGESTTRIMMED_MEAN.php
+//! Upstream: predis/predis src/Command/Redis/ARINFO.php src/Command/Redis/COMMAND.php src/Command/Redis/FUNCTIONS.php src/Command/Redis/HOTKEYS.php src/Command/Redis/INCREX.php src/Command/Redis/VADD.php src/Command/Redis/VEMB.php src/Command/Redis/VGETATTR.php src/Command/Redis/VINFO.php src/Command/Redis/VLINKS.php src/Command/Redis/VREM.php src/Command/Redis/VSETATTR.php src/Command/Redis/VSIM.php src/Command/Redis/XCLAIM.php src/Command/Redis/XINFO.php src/Command/Redis/XPENDING.php src/Command/Redis/XREADGROUP.php src/Command/Redis/XREADGROUP_CLAIM.php src/Command/Redis/XREAD_V4.php src/Command/Redis/ZMOVE.php src/Command/Redis/Search/FTCONFIG.php src/Command/Redis/Search/FTHYBRID.php
 
 #![expect(clippy::doc_markdown, reason = "the upstream paths are not code")]
 #![expect(
@@ -14,11 +15,14 @@
 
 use php2rs_compatibility_tools::value::compare::loose_equals;
 use php2rs_compatibility_tools::value::functions::{strtolower, strtoupper};
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, numeric, ops, php_array};
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpString, Value, json, numeric, ops, php_array,
+};
 
+use super::utility::{self, array_to_dictionary};
 use super::traits;
 use crate::exception::Exception;
-use crate::php::{array_of, at, count, countable, exists, is, item, key, push};
+use crate::php::{array_of, at, count, countable, exists, is, item, key, named, push};
 
 /// What `parseResponse()` gives, or throws.
 pub(super) type Reply = Result<Value, Exception>;
@@ -120,7 +124,7 @@ pub(super) fn client(arguments: &PhpArray, data: Value) -> Reply {
     let clients = lines.into_iter().map(|line| {
         let mut client = PhpArray::new();
         for pair in line.split(|&c| c == b' ') {
-            let mut parts = pair.split(|&c| c == b'=');
+            let mut parts = pair.splitn(2, |&c| c == b'=');
             let name = parts.next().unwrap_or_default();
             client.insert(
                 Key::from_bytes(name),
@@ -201,16 +205,18 @@ pub(super) fn hrandfield(_: &PhpArray, data: Value) -> Reply {
     Ok(Value::Array(leaves))
 }
 
-/// `HSCAN`: the cursor, and the fields with their values. The arguments
-/// are those of the command (upstream keeps a copy of those given to
-/// `setArguments()`).
+/// `HSCAN`: the cursor, and the fields with their values.
 pub(super) fn hscan(arguments: &PhpArray, data: Value) -> Reply {
-    if arguments.values().any(|a| is(a, "NOVALUES")) {
-        return Ok(data);
-    }
     let Value::Array(mut data) = data else {
         return Ok(data);
     };
+    // After the key and the cursor, MATCH and COUNT each have one value.
+    for i in (2..count(arguments)).step_by(2) {
+        let option = bytes_of(&at(arguments, i));
+        if option.as_bytes().eq_ignore_ascii_case(b"NOVALUES") {
+            return Ok(Value::Array(data));
+        }
+    }
     let fields = pairs(countable(&at(&data, 1))?)?;
     data.insert(1_i64, Value::Array(fields));
     Ok(Value::Array(data))
@@ -334,6 +340,9 @@ pub(super) fn xrange(_: &PhpArray, data: Value) -> Reply {
 pub(super) fn xread(_: &PhpArray, data: Value) -> Reply {
     let mut result = PhpArray::new();
     if let Value::Array(streams) = data {
+        if !streams.is_list() {
+            return Ok(Value::Array(streams));
+        }
         for stream in streams.values() {
             result.insert(key(&item(stream, 0))?, item(stream, 1));
         }
@@ -374,12 +383,50 @@ pub(super) fn zpop(_: &PhpArray, data: Value) -> Reply {
     Ok(Value::Array(pairs_or_rows(countable(&data)?)?))
 }
 
+/// `ZPOPMIN` and `ZPOPMAX` with RESP3: a pair, or a list of pairs.
+pub(super) fn zpop_resp3(arguments: &PhpArray, data: Value) -> Reply {
+    let rows = countable(&data)?;
+    if rows.values().any(|row| row.as_array().is_none()) {
+        return zpop(arguments, data);
+    }
+    each(arguments, rows, zpop)
+}
+
+/// The list of each element as `parser` gives it.
+fn each(arguments: &PhpArray, data: &PhpArray, parser: fn(&PhpArray, Value) -> Reply) -> Reply {
+    let elements = data.values().map(|element| parser(arguments, element.clone()));
+    Ok(Value::Array(PhpArray::list(
+        elements.collect::<Result<Vec<_>, _>>()?,
+    )))
+}
+
 /// `ZRANGE` and `ZREVRANGE`.
 pub(super) fn zrange(arguments: &PhpArray, data: Value) -> Reply {
-    if arguments.len() >= 4 && strtoupper(&at(arguments, 3))?.as_bytes() == b"WITHSCORES" {
+    if arguments.len() >= 4 && arguments.values().any(|a| is(a, "WITHSCORES")) {
         return zpop(arguments, data);
     }
     Ok(data)
+}
+
+/// `ZRANGE` and `ZREVRANGE` with RESP3: a list of pairs.
+pub(super) fn zrange_resp3(arguments: &PhpArray, data: Value) -> Reply {
+    match &data {
+        Value::Array(rows) => each(arguments, rows, zrange),
+        _ => Ok(data),
+    }
+}
+
+/// `ZRANGEBYSCORE` and `ZREVRANGEBYSCORE` with RESP3.
+pub(super) fn zrangebyscore_resp3(arguments: &PhpArray, data: Value) -> Reply {
+    match &data {
+        Value::Array(rows) => each(arguments, rows, zrangebyscore),
+        _ => Ok(data),
+    }
+}
+
+/// `ZDIFF` with RESP3.
+pub(super) fn with_scores_resp3(arguments: &PhpArray, data: Value) -> Reply {
+    each(arguments, data.as_array().unwrap_or(&PhpArray::new()), with_scores)
 }
 
 /// `ZRANGEBYSCORE` and `ZREVRANGEBYSCORE`.
@@ -443,6 +490,277 @@ pub(super) fn tdigest_numbers(arguments: &PhpArray, data: Value) -> Reply {
     Ok(Value::Array(numbers))
 }
 
+/// `COMMAND` and `FUNCTION`: a map as the flat list that RESP2 gives.
+pub(super) fn flat_lists(arguments: &PhpArray, data: Value) -> Reply {
+    let Value::Array(array) = data else {
+        return Ok(data);
+    };
+    let is_list = array.is_list();
+    let mut result = PhpArray::new();
+    for (key, value) in &array {
+        if !is_list {
+            push(&mut result, key.to_value());
+        }
+        push(&mut result, flat_lists(arguments, value.clone())?);
+    }
+    Ok(Value::Array(result))
+}
+
+/// `FT.CONFIG` and `XREADGROUP`.
+pub(super) fn map_to_pairs(_: &PhpArray, data: Value) -> Reply {
+    Ok(utility::map_to_pairs(data))
+}
+
+/// `(bool) $data`.
+pub(super) fn boolean(_: &PhpArray, data: Value) -> Reply {
+    Ok(Value::Bool(data.is_truthy()))
+}
+
+/// `ARINFO` and `VINFO`: a list of names and values as a map.
+pub(super) fn dictionary(_: &PhpArray, data: Value) -> Reply {
+    match &data {
+        Value::Array(list) if list.is_list() => {
+            Ok(Value::Array(array_to_dictionary(list, None, true)?))
+        }
+        _ => Ok(data),
+    }
+}
+
+/// The values of a list that `parse` changes; the keys stay.
+fn mapped(
+    list: &PhpArray,
+    parse: impl Fn(&Value) -> Result<Value, Exception>,
+) -> Result<PhpArray, Exception> {
+    list.iter()
+        .map(|(key, value)| Ok((key.clone(), parse(value)?)))
+        .collect()
+}
+
+/// A list of names and values as a map, the nested lists as they are; a
+/// map stays.
+fn shallow(value: &Value) -> Result<Value, Exception> {
+    let list = countable(value)?;
+    if list.is_list() {
+        return Ok(Value::Array(array_to_dictionary(list, None, false)?));
+    }
+    Ok(value.clone())
+}
+
+pub(super) fn hotkeys(_: &PhpArray, data: Value) -> Reply {
+    let Value::Array(nodes) = &data else {
+        return Ok(data);
+    };
+    let nodes = mapped(nodes, |node| {
+        let node = countable(node)?;
+        Ok(Value::Array(array_to_dictionary(node, None, false)?))
+    })?;
+    Ok(Value::Array(nodes))
+}
+
+/// `INCREX`: the numbers that RESP2 gives as strings.
+pub(super) fn increx(_: &PhpArray, data: Value) -> Reply {
+    let Value::Array(numbers) = &data else {
+        return Ok(data);
+    };
+    let numbers = mapped(numbers, |value| {
+        Ok(match value {
+            Value::String(text) if numeric::is_numeric(text.as_bytes()) => {
+                if text.as_bytes().iter().any(|c| b".eE".contains(c)) {
+                    Value::Float(ops::to_float(value))
+                } else {
+                    Value::Int(ops::to_int(value))
+                }
+            }
+            other => other.clone(),
+        })
+    })?;
+    Ok(Value::Array(numbers))
+}
+
+pub(super) fn ft_hybrid(_: &PhpArray, data: Value) -> Reply {
+    let mut response = array_to_dictionary(countable(&data)?, None, false)?;
+    if let Value::Array(results) = named(&response, "results") {
+        let results = mapped(&results, |result| {
+            let result = countable(result)?;
+            Ok(Value::Array(array_to_dictionary(result, None, true)?))
+        })?;
+        response.insert("results", Value::Array(results));
+    }
+    Ok(Value::Array(response))
+}
+
+/// `VEMB`: the components as floats.
+pub(super) fn vemb(_: &PhpArray, data: Value) -> Reply {
+    let vector = array_of("array_map", "#2 ($array)", &data)?;
+    let vector = mapped(vector, |value| Ok(Value::Float(ops::to_float(value))))?;
+    Ok(Value::Array(vector))
+}
+
+/// `VEMB ... RAW`: the kind and the blob, then numbers.
+pub(super) fn vemb_raw(_: &PhpArray, data: Value) -> Reply {
+    let data = countable(&data)?;
+    let parsed = (0..count(data)).map(|i| match at(data, i) {
+        value if i > 1 => Value::Float(ops::to_float(&value)),
+        value => value,
+    });
+    Ok(Value::Array(PhpArray::list(parsed)))
+}
+
+/// `VGETATTR`: the attributes, decoded from their JSON.
+pub(super) fn vgetattr(_: &PhpArray, data: Value) -> Reply {
+    if data.is_null() {
+        return Ok(data);
+    }
+    Ok(json::decode_assoc(bytes_of(&data).as_bytes(), 512, false).unwrap_or_default())
+}
+
+/// `VSIM ... WITHSCORES`, and each layer of `VLINKS ... WITHSCORES`.
+fn scores(value: &Value) -> Result<Value, Exception> {
+    let list = array_of("array_values", "#1 ($array)", value)?;
+    if list.is_list() {
+        let pairs = array_to_dictionary(list, Some(utility::float_pair), true)?;
+        return Ok(Value::Array(pairs));
+    }
+    Ok(value.clone())
+}
+
+pub(super) fn vsim_scores(_: &PhpArray, data: Value) -> Reply {
+    scores(&data)
+}
+
+pub(super) fn vlinks_scores(_: &PhpArray, data: Value) -> Reply {
+    match &data {
+        Value::Array(layers) => Ok(Value::Array(mapped(layers, scores)?)),
+        _ => Ok(data),
+    }
+}
+
+/// `XCLAIM`: the entries by id, or the ids with `JUSTID`.
+pub(super) fn xclaim(_: &PhpArray, data: Value) -> Reply {
+    let Value::Array(entries) = &data else {
+        return Ok(Value::Array(PhpArray::new()));
+    };
+    if !matches!(at(entries, 0), Value::Null | Value::Array(_)) {
+        return Ok(data);
+    }
+    let mut result = PhpArray::new();
+    for entry in entries.values() {
+        let fields = item(entry, 1);
+        let fields = array_to_dictionary(countable(&fields)?, None, true)?;
+        result.insert(key(&item(entry, 0))?, Value::Array(fields));
+    }
+    Ok(Value::Array(result))
+}
+
+/// `XPENDING`: the summary with the number of entries by consumer, or the
+/// list of a range as it is.
+pub(super) fn xpending(arguments: &PhpArray, data: Value) -> Reply {
+    if !at(arguments, 2).is_null() {
+        return Ok(data);
+    }
+    let consumers = match item(&data, 3) {
+        Value::Array(rows) => {
+            let mut consumers = PhpArray::new();
+            for row in rows.values() {
+                let number = Value::Int(ops::to_int(&item(row, 1)));
+                consumers.insert(key(&item(row, 0))?, number);
+            }
+            Value::Array(consumers)
+        }
+        other => other,
+    };
+    let [pending, first, last] = [0, 1, 2].map(|i| item(&data, i));
+    Ok(php_array![pending, first, last, consumers].into())
+}
+
+/// `XINFO::parseDict()`: the nested lists of names and values as maps.
+fn nested_dictionaries(data: &PhpArray) -> Result<PhpArray, Exception> {
+    if !data.is_list() {
+        return Ok(data.clone());
+    }
+    let mut result = PhpArray::new();
+    let mut i = 0;
+    while i < count(data) {
+        let name = at(data, i);
+        if let Value::Array(nested) = &name {
+            result.insert(i, Value::Array(nested_dictionaries(nested)?));
+        } else if exists(data, i + 1) {
+            i += 1;
+            let value = match at(data, i) {
+                Value::Array(nested) => Value::Array(nested_dictionaries(&nested)?),
+                value => value,
+            };
+            result.insert(key(&name)?, value);
+        }
+        i += 1;
+    }
+    Ok(result)
+}
+
+/// The `entries` of an `XINFO STREAM ... FULL`.
+fn stream_entries(stream: &mut PhpArray) -> Result<(), Exception> {
+    if let Value::Array(entries) = named(stream, "entries") {
+        stream.insert("entries", Value::Array(nested_dictionaries(&entries)?));
+    }
+    Ok(())
+}
+
+pub(super) fn xinfo(arguments: &PhpArray, data: Value) -> Reply {
+    let list = countable(&data)?;
+    if !is(&at(arguments, 0), "STREAM") {
+        return Ok(Value::Array(nested_dictionaries(list)?));
+    }
+    let mut stream = match shallow(&data)? {
+        Value::Array(stream) => stream,
+        other => return Ok(other),
+    };
+    stream_entries(&mut stream)?;
+    if let Value::Array(groups) = named(&stream, "groups") {
+        let groups = mapped(&groups, |group| {
+            let Value::Array(mut group) = shallow(group)? else {
+                return Ok(group.clone());
+            };
+            if let Value::Array(consumers) = named(&group, "consumers") {
+                group.insert("consumers", Value::Array(mapped(&consumers, shallow)?));
+            }
+            Ok(Value::Array(group))
+        })?;
+        stream.insert("groups", Value::Array(groups));
+    }
+    Ok(Value::Array(stream))
+}
+
+pub(super) fn xinfo_resp3(_: &PhpArray, data: Value) -> Reply {
+    let Value::Array(mut stream) = data else {
+        return Ok(data);
+    };
+    stream_entries(&mut stream)?;
+    Ok(Value::Array(stream))
+}
+
+/// `ZMOVE`: the members that moved, with their scores.
+pub(super) fn zmove(_: &PhpArray, data: Value) -> Reply {
+    let Value::Array(rows) = &data else {
+        return Ok(data);
+    };
+    let mut result = PhpArray::new();
+    for row in rows.values() {
+        let score = match item(row, 1) {
+            // `inf` and `-inf`
+            Value::String(text) if !numeric::is_numeric(text.as_bytes()) => {
+                if text.as_bytes().starts_with(b"-") {
+                    f64::NEG_INFINITY
+                } else {
+                    f64::INFINITY
+                }
+            }
+            score => ops::to_float(&score),
+        };
+        result.insert(key(&item(row, 0))?, Value::Float(score));
+    }
+    Ok(Value::Array(result))
+}
+
 /// `INFO::parseResponse()`: the sections of the new format (`# Server`)
 /// as nested arrays, or the flat old format.
 pub(super) fn info(_: &PhpArray, data: Value) -> Reply {
@@ -463,11 +781,13 @@ pub(super) fn info(_: &PhpArray, data: Value) -> Reply {
             }
             if let Some(name) = row.strip_prefix(b"# ")
                 && !name.is_empty()
-                && name.iter().all(|&c| c.is_ascii_alphanumeric() || c == b'_')
             {
-                let key = Key::from(String::from_utf8_lossy(name).as_ref());
+                let key = Key::from_bytes(name);
                 info.insert(key.clone(), Value::Array(PhpArray::new()));
                 current = Some(key);
+                continue;
+            }
+            if !row.contains(&b':') {
                 continue;
             }
             let (k, v) = parse_row(row);

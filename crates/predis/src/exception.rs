@@ -18,14 +18,24 @@ pub enum ExceptionClass {
     NotSupported,
     /// `Predis\Connection\ConnectionException`.
     Connection,
+    /// `Predis\TimeoutException`.
+    Timeout,
+    /// `Predis\Connection\Resource\Exception\StreamInitException`.
+    StreamInit,
     /// `Predis\Protocol\ProtocolException`.
     Protocol,
+    /// `Predis\Protocol\Parser\UnexpectedTypeException`.
+    UnexpectedType,
     /// `Predis\Replication\RoleException`.
     Role,
     /// `Predis\Replication\MissingMasterException`.
     MissingMaster,
     /// `Predis\Response\ServerException`.
     Server,
+    /// `Predis\Himport\FieldsetNotPreparedException`.
+    FieldsetNotPrepared,
+    /// `Predis\Consumer\Push\PushNotificationException`.
+    PushNotification,
     /// `\InvalidArgumentException`.
     InvalidArgument,
     /// `\OutOfBoundsException`.
@@ -36,10 +46,14 @@ pub enum ExceptionClass {
     UnexpectedValue,
     /// `\TypeError`.
     TypeError,
+    /// `\ValueError`.
+    ValueError,
     /// `\Error`.
     Error,
     /// `Predis\Transaction\AbortedMultiExecException`.
     AbortedMultiExec,
+    /// `Predis\Transaction\Exception\TransactionException`.
+    Transaction,
 }
 
 impl ExceptionClass {
@@ -49,6 +63,15 @@ impl ExceptionClass {
             Self::Client => "Predis\\ClientException",
             Self::NotSupported => "Predis\\NotSupportedException",
             Self::Connection => "Predis\\Connection\\ConnectionException",
+            Self::Timeout => "Predis\\TimeoutException",
+            Self::StreamInit => {
+                "Predis\\Connection\\Resource\\Exception\\StreamInitException"
+            }
+            Self::UnexpectedType => "Predis\\Protocol\\Parser\\UnexpectedTypeException",
+            Self::FieldsetNotPrepared => "Predis\\Himport\\FieldsetNotPreparedException",
+            Self::PushNotification => "Predis\\Consumer\\Push\\PushNotificationException",
+            Self::Transaction => "Predis\\Transaction\\Exception\\TransactionException",
+            Self::ValueError => "ValueError",
             Self::Protocol => "Predis\\Protocol\\ProtocolException",
             Self::Role => "Predis\\Replication\\RoleException",
             Self::MissingMaster => "Predis\\Replication\\MissingMasterException",
@@ -67,11 +90,11 @@ impl ExceptionClass {
     /// hierarchy.
     pub fn is_a(self, class: &str) -> bool {
         let parents: &[&str] = match self {
-            Self::Client | Self::NotSupported | Self::AbortedMultiExec => {
+            Self::Client | Self::NotSupported | Self::AbortedMultiExec | Self::StreamInit => {
                 &["Predis\\PredisException"]
             }
             Self::MissingMaster => &["Predis\\ClientException", "Predis\\PredisException"],
-            Self::Connection | Self::Protocol | Self::Role => {
+            Self::Connection | Self::Timeout | Self::Protocol | Self::Role => {
                 &["Predis\\CommunicationException", "Predis\\PredisException"]
             }
             Self::Server => &[
@@ -79,12 +102,19 @@ impl ExceptionClass {
                 "Predis\\Response\\ErrorInterface",
                 "Predis\\Response\\ResponseInterface",
             ],
+            Self::FieldsetNotPrepared => &[
+                "Predis\\Response\\ServerException",
+                "Predis\\PredisException",
+                "Predis\\Response\\ErrorInterface",
+                "Predis\\Response\\ResponseInterface",
+            ],
+            Self::UnexpectedType => &["UnexpectedValueException", "RuntimeException"],
             Self::InvalidArgument => &["LogicException"],
             Self::OutOfBounds | Self::UnexpectedValue => &["RuntimeException"],
-            Self::TypeError => &["Error"],
-            Self::EmptyRing | Self::Error => &[],
+            Self::TypeError | Self::ValueError => &["Error"],
+            Self::EmptyRing | Self::PushNotification | Self::Transaction | Self::Error => &[],
         };
-        let is_error = matches!(self, Self::TypeError | Self::Error);
+        let is_error = matches!(self, Self::TypeError | Self::ValueError | Self::Error);
         class == self.name()
             || class == "Throwable"
             || (class == "Exception" && !is_error)
@@ -104,6 +134,8 @@ pub struct Exception {
     /// `CommunicationException::getConnection()`: the connection that
     /// failed.
     pub connection: Option<SharedNode>,
+    /// `getPrevious()`.
+    pub previous: Option<Box<Self>>,
 }
 
 /// Whether two handles are the same connection, as `===` compares objects.
@@ -137,6 +169,7 @@ impl Exception {
             message: message.into(),
             code: 0,
             connection: None,
+            previous: None,
         }
     }
 
@@ -153,6 +186,16 @@ impl Exception {
             message: message.into(),
             code,
             connection: connection.shared(),
+            previous: None,
+        }
+    }
+
+    /// The exception with `$previous` as its `getPrevious()`.
+    #[must_use]
+    pub fn with_previous(self, previous: Self) -> Self {
+        Self {
+            previous: Some(Box::new(previous)),
+            ..self
         }
     }
 
@@ -160,7 +203,10 @@ impl Exception {
     pub const fn is_communication(&self) -> bool {
         matches!(
             self.class,
-            ExceptionClass::Connection | ExceptionClass::Protocol | ExceptionClass::Role
+            ExceptionClass::Connection
+                | ExceptionClass::Timeout
+                | ExceptionClass::Protocol
+                | ExceptionClass::Role
         )
     }
 
@@ -202,6 +248,7 @@ impl From<Thrown> for Exception {
     fn from(thrown: Thrown) -> Self {
         let class = [
             ExceptionClass::TypeError,
+            ExceptionClass::ValueError,
             ExceptionClass::InvalidArgument,
             ExceptionClass::UnexpectedValue,
         ]

@@ -135,14 +135,20 @@ load(ROOT . '/tests/PHPUnit/PredisCommandTestCase.php', [
     '/new \$command\(\)/' => 'new \Recorder\CommandProxy(new $command())',
 ]);
 
+// crates/predis/tests/hybrid_search_test.rs has the tests of FT.HYBRID: its
+// query is made with callbacks, which a recording cannot hold.
+const LEFT_OUT = '/HybridSearch|FTHYBRID_/';
+
 $lines = [];
 $needServer = [];
-foreach (testFiles($argv[1] ?? '') as $file) {
+foreach (preg_grep(LEFT_OUT, testFiles($argv[1] ?? ''), PREG_GREP_INVERT) as $file) {
     $source = file_get_contents($file);
     $namespace = preg_match('/^namespace (.*);/m', $source, $match) ? $match[1] : '';
     $subject = null;
     load($file, [
-        '/new (\w+(?:Arguments|Field|Strategy))\(/' => '\Recorder\build($1::class, ',
+        // the builders are not of the class that a test names
+        '/\b\w+Arguments (\$\w+[,)])/' => '$1',
+        '/new (\w+(?:Arguments|Field|StreamOptions))\(/' => '\Recorder\build($1::class, ',
         '/^( {12})use (\w+);$/m' => static function (array $match) use ($namespace, $source, &$subject): string {
             $trait = preg_match("/^use (.*\\\\$match[2]);$/m", $source, $import) ? $import[1] : "$namespace\\$match[2]";
             $subject = substr($trait, strlen('Predis\\Command\\'));
@@ -171,7 +177,7 @@ foreach (testFiles($argv[1] ?? '') as $file) {
             } catch (\Throwable $e) {
                 // getClient(): a test that is not in the `connected` group
                 // but needs a server all the same.
-                if ($e->getMessage() === 'Undefined constant "REDIS_SERVER_HOST"' && Log::$calls === []) {
+                if (str_starts_with($e->getMessage(), 'Undefined constant "REDIS_') && Log::$calls === []) {
                     $needServer["$class::$name"] = true;
                     fwrite(STDERR, "left out, it needs a server: $where\n");
                     continue;
