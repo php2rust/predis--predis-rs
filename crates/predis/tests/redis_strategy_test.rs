@@ -1,7 +1,7 @@
 //! Port of tests/Predis/Cluster/RedisStrategyTest.php.
 //!
-//! Upstream's commands come from the command factory; here they are raw
-//! commands with the arguments that the factory would give.
+//! The tests that [`PredisStrategy`](php2rs_predis_predis::cluster) has too
+//! are in `cluster_strategies_test.rs`.
 //!
 //! Upstream: predis/predis tests/Predis/Cluster/RedisStrategyTest.php
 
@@ -10,12 +10,12 @@ use php2rs_predis_predis::cluster::{Handler, RedisStrategy};
 use php2rs_predis_predis::command::Definition;
 use php2rs_predis_predis::{Command, ExceptionClass};
 
-use crate::cluster_commands::{EXPECTED_COMMANDS, expected_commands};
-use crate::support::vals;
+use crate::cluster_commands::{EXPECTED_COMMANDS, expected_commands, first_key_arguments};
+use crate::support::{assoc, list, vals};
 
 /// `$commands->create($id, $arguments)`.
 fn command(id: &str, arguments: &[Value]) -> Command {
-    Command::raw(id, arguments.to_vec())
+    Command::create(id, arguments.to_vec()).unwrap()
 }
 
 fn s(value: &str) -> Value {
@@ -53,7 +53,8 @@ fn testReturnsNullOnUnsupportedCommand() {
 fn testFirstKeyCommands() {
     let strategy = RedisStrategy::new();
     for id in expected_commands("keys-first") {
-        assert!(strategy.slot(&command(id, &[s("key")])).is_some(), "{id}");
+        let arguments = first_key_arguments(id);
+        assert!(strategy.slot(&command(id, &arguments)).is_some(), "{id}");
     }
 }
 
@@ -96,7 +97,8 @@ fn testInterleavedKeysCommandsWithMoreKeys() {
 fn testFakeKeyCommandsWithOneKey() {
     let strategy = RedisStrategy::new();
     for id in expected_commands("keys-fake") {
-        assert!(strategy.slot(&command(id, &[])).is_some(), "{id}");
+        let arguments = [s("1"), s("2")];
+        assert!(strategy.slot(&command(id, &arguments)).is_some(), "{id}");
     }
 }
 
@@ -104,8 +106,8 @@ fn testFakeKeyCommandsWithOneKey() {
 fn testKeysForSortCommand() {
     let strategy = RedisStrategy::new();
     assert!(strategy.slot(&command("SORT", &[s("{key}:1")])).is_some());
-    // the factory gives ['STORE' => '{key}:2'] as STORE {key}:2
-    let arguments = [s("{key}:1"), s("STORE"), s("{key}:2")];
+    let store = assoc(&[("STORE", s("{key}:2"))]);
+    let arguments = [s("{key}:1"), store.into()];
     assert!(strategy.slot(&command("SORT", &arguments)).is_some());
 }
 
@@ -191,9 +193,7 @@ fn testKeysForEvalCommand() {
 fn testKeysForEvalReadOnlyCommand() {
     let strategy = RedisStrategy::new();
     for id in expected_commands("keys-script-ro") {
-        // the factory gives ['%SCRIPT%', ['key:1'], 'value1'] as the
-        // script, the number of keys, the keys and the arguments
-        let arguments = [s("%SCRIPT%"), Value::Int(1), s("key:1"), s("value1")];
+        let arguments = [s("%SCRIPT%"), list(vals!["key:1"]), s("value1")];
         assert!(strategy.slot(&command(id, &arguments)).is_some(), "{id}");
     }
 }

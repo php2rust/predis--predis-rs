@@ -21,6 +21,7 @@ mod client_exception_test;
 mod client_test;
 mod cluster_commands;
 mod cluster_container_test;
+mod cluster_strategies_test;
 mod cluster_test;
 mod command_command_test;
 mod command_test;

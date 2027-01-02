@@ -26,8 +26,6 @@ use crate::mock_connection::Shared;
 
 /// What a command method does.
 type CommandFn = Box<dyn FnMut(&Command) -> Result<Response, Exception> + Send>;
-/// What `writeRequest()` does.
-type WriteFn = Box<dyn FnMut(&Command) -> Result<(), Exception> + Send>;
 /// What `write()` does.
 type SendFn = Box<dyn FnMut(&str) -> Result<(), Exception> + Send>;
 /// What `read()` does.
@@ -58,7 +56,6 @@ pub struct FakeNode {
     parameters: Parameters,
     calls: Mutex<Vec<Call>>,
     execute: Mutex<Option<CommandFn>>,
-    write: Mutex<Option<WriteFn>>,
     read_response: Mutex<Option<CommandFn>>,
     read: Mutex<Option<ReadFn>>,
     connected: AtomicBool,
@@ -89,7 +86,6 @@ impl FakeNode {
             parameters,
             calls: Mutex::default(),
             execute: Mutex::default(),
-            write: Mutex::default(),
             read_response: Mutex::default(),
             read: Mutex::default(),
             connected: AtomicBool::new(false),
@@ -127,15 +123,6 @@ impl FakeNode {
                 .next()
                 .unwrap_or_else(|| panic!("one executeCommand({}) too many", command.id()))
         })
-    }
-
-    /// `->method('writeRequest')->willReturnCallback(...)`.
-    pub fn on_write(
-        &self,
-        f: impl FnMut(&Command) -> Result<(), Exception> + Send + 'static,
-    ) -> &Self {
-        *self.write.lock().unwrap() = Some(Box::new(f));
-        self
     }
 
     /// `->method('write')->willReturnCallback(...)`.
@@ -266,11 +253,7 @@ impl Connection for FakeNode {
 
     fn write_request(&self, command: &Command) -> Result<(), Exception> {
         self.called("writeRequest", Some(command));
-        self.write
-            .lock()
-            .unwrap()
-            .as_mut()
-            .map_or(Ok(()), |write| write(command))
+        Ok(())
     }
 
     fn read_response(&self, command: &Command) -> Result<Response, Exception> {

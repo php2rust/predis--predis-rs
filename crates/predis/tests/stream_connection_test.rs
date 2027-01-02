@@ -158,9 +158,13 @@ fn testSupportsScheme(
 
 #[rstest]
 fn testThrowsExceptionOnInvalidScheme(#[values(Stream, Composite)] class: Class) {
-    let connection = class.with(&[("scheme", "udp".into())]);
+    let connection = class.with(&[("scheme", "udp".into())]).unwrap();
     let message = "Invalid scheme: 'udp'";
-    assert_throws(connection, ExceptionClass::InvalidArgument, message);
+    assert_throws(
+        connection.connect(),
+        ExceptionClass::InvalidArgument,
+        message,
+    );
 }
 
 #[rstest]
@@ -469,7 +473,7 @@ fn testThrowsExceptionOnReadWriteTimeout(#[values(Stream, Composite)] class: Cla
     let (_lock, connection) = connect!(class, [("read_write_timeout", 0.5.into())]);
     initialize(&connection);
     let pop = command("brpop", vals!["foo", 3_i64]);
-    let message = "Error while reading line from the server.";
+    let message = "Operation has timed out";
     assert_throws(connection.execute(&pop), ExceptionClass::Timeout, message);
 }
 
@@ -609,7 +613,8 @@ fn a_persistent_stream_has_one_request_at_a_time() {
 fn testConnectDoNotThrowsExceptionOnClientCommandError(#[case] answer: &str) {
     let answer = match answer {
         "OK" => "+OK\r\n".repeat(2),
-        error => format!("-{error}\r\n").repeat(2),
+        // After an error for the first command the others are sent again.
+        error => format!("-{error}\r\n").repeat(3),
     };
     let server = TestServer::new(answer, Then::Waits, None);
     let connection = Stream.of(&server);
@@ -815,32 +820,34 @@ fn testReadSimpleDataTypes(#[case] payload: &str, #[case] expected: Reply) {
     assert_eq!(vec!["-1"], stream.calls("read"));
 }
 
+/// Upstream's mocks give the whole reply as the first line, of which PHP
+/// reads the length with a cast; here each line ends where it does.
 #[rstest]
-#[case::bulk_string(&["-1", "8"], &["$6\r\nfoobar\r\n", "foobar\r\n"], Reply::Is("foobar".into()))]
+#[case::bulk_string(&["-1", "8"], &["$6\r\n", "foobar\r\n"], Reply::Is("foobar".into()))]
 #[case::array(
     &["-1", "-1", "5", "-1", "5"],
-    &["*2\r\n$3\r\nfoo\r\n$3\r\nbar\r\n", "$3\r\nfoo\r\n", "foo\r\n", "$3\r\nbar\r\n", "bar\r\n"],
+    &["*2\r\n", "$3\r\n", "foo\r\n", "$3\r\n", "bar\r\n"],
     Reply::Is(list(vals!["foo", "bar"]))
 )]
 #[case::verbatim_string(
     &["-1", "17"],
-    &["=15\r\ntxt:Some string\r\n", "txt:Some string\r\n"],
+    &["=15\r\n", "txt:Some string\r\n"],
     Reply::Is("Some string".into())
 )]
 #[case::blob_error(
     &["-1", "23"],
-    &["!21\r\nSYNTAX invalid syntax\r\n", "SYNTAX invalid syntax\r\n"],
+    &["!21\r\n", "SYNTAX invalid syntax\r\n"],
     Reply::Error("SYNTAX invalid syntax")
 )]
 #[case::map(
     &["-1", "-1", "-1", "-1", "-1"],
-    &["%2\r\n+first\r\n:1\r\n+second\r\n:2\r\n", "+first\r\n", ":1\r\n", "+second\r\n", ":2\r\n"],
+    &["%2\r\n", "+first\r\n", ":1\r\n", "+second\r\n", ":2\r\n"],
     Reply::Is(Value::Array(assoc(&[("first", 1_i64.into()), ("second", 2_i64.into())])))
 )]
 #[case::set(
     &["-1", "-1", "-1", "-1", "-1", "-1"],
     &[
-        "~5\r\n+orange\r\n+apple\r\n#t\r\n:100\r\n:999\r\n",
+        "~5\r\n",
         "+orange\r\n",
         "+apple\r\n",
         "#t\r\n",
@@ -851,13 +858,13 @@ fn testReadSimpleDataTypes(#[case] payload: &str, #[case] expected: Reply) {
 )]
 #[case::set_with_duplicates(
     &["-1", "-1", "-1"],
-    &["~2\r\n+orange\r\n+orange\r\n", "+orange\r\n", "+orange\r\n"],
+    &["~2\r\n", "+orange\r\n", "+orange\r\n"],
     Reply::Is(list(vals!["orange", "orange"]))
 )]
 #[case::push(
     &["-1", "-1", "-1", "-1"],
     &[
-        ">3\r\n+message\r\n+somechannel\r\n+this is the message\r\n",
+        ">3\r\n",
         "+message\r\n",
         "+somechannel\r\n",
         "+this is the message\r\n",
@@ -895,7 +902,7 @@ fn testReadAggregateDataTypes(
 
 #[test]
 fn testReadAggregateDataTypesThrowsExceptionOnBrokenChunk() {
-    let stream = MockStream::of(&["$6\r\nfoobar\r\n"]).failing(runtime("Error while reading", 1));
+    let stream = MockStream::of(&["$6\r\n"]).failing(runtime("Error while reading", 1));
     let stream = Shared::new(stream);
     let message = "Error while reading bytes from the server. [tcp://127.0.0.1:6379]";
     assert_throws(resp3(&stream).read(), ExceptionClass::Connection, message);

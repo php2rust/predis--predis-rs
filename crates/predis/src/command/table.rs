@@ -177,6 +177,8 @@ impl Definition {
             "EVAL_" => "EVAL",
             "FUNCTIONS" => "FUNCTION",
             "OBJECT_" => "OBJECT",
+            // the only id with a dot that the factory knows
+            "TS.READ" => "TSREAD",
             name => name,
         };
         COMMANDS

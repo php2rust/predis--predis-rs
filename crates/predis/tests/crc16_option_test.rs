@@ -75,6 +75,6 @@ fn testThrowsExceptionOnInvalidShortNameString() {
     assert_throws(
         options.crc16(),
         ExceptionClass::InvalidArgument,
-        "String value for the crc16 option must be either `predis` or `phpiredis`",
+        "String value for the crc16 option must be either `predis`",
     );
 }

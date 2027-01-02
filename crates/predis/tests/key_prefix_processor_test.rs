@@ -62,7 +62,7 @@ fn testProcessPrefixableCommandInterface() {
 #[test]
 fn testApplyPrefixToCommand() {
     let cases = decode_assoc(PROVIDER.as_bytes(), 512, false).unwrap();
-    assert_eq!(150, array(&cases).len());
+    assert_eq!(213, array(&cases).len());
     let processor = KeyPrefixProcessor::new("prefix:");
     for case in array(&cases).values() {
         let case: Vec<&Value> = array(case).values().collect();

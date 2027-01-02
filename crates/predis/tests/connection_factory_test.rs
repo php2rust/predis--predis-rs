@@ -187,34 +187,51 @@ fn testCreateConnectionWithoutInitializationCommands() {
     assert_eq!(0, connection.count("addConnectCommand"));
 }
 
+/// The commands that the factory gives to a connection with the parameters.
+#[track_caller]
+fn assert_prepares(given: Parameters, hello: &str, select: Option<&str>) {
+    let connection = mock(given);
+    Factory::new().prepare_connection(&*connection);
+    let mut expected = vec![
+        format!("addConnectCommand HELLO 2 {hello}"),
+        "addConnectCommand CLIENT SETINFO LIB-NAME predis".to_owned(),
+        format!("addConnectCommand CLIENT SETINFO LIB-VER {VERSION}"),
+    ];
+    expected.extend(select.map(|database| format!("addConnectCommand SELECT {database}")));
+    assert_eq!(expected, connection.calls());
+}
+
 /// `prepareConnection()`, which upstream's tests call by reflection.
 #[rstest]
 #[case::testCreateConnectionWithInitializationCommands(
     &[("database", "0"), ("password", "foobar")],
-    &["AUTH foobar", "SELECT 0"]
+    "AUTH default foobar SETNAME predis",
+    Some("0")
 )]
 #[case::testCreateConnectionWithPasswordAndNoUsernameAddsInitializationCommandAuthWithOneArgument(
     &[("password", "foobar")],
-    &["AUTH foobar"]
+    "AUTH default foobar SETNAME predis",
+    None
 )]
 #[case::testCreateConnectionWithPasswordAndUsernameAddsInitializationCommandAuthWithTwoArguments(
     &[("username", "myusername"), ("password", "foobar")],
-    &["AUTH myusername foobar"]
+    "AUTH myusername foobar SETNAME predis",
+    None
 )]
 #[case::testCreateConnectionWithUsernameAndNoPasswordDoesNotAddInitializationCommands(
     &[("username", "myusername")],
-    &[]
+    "SETNAME predis",
+    None
 )]
-fn adds_the_connect_commands(#[case] given: &[(&str, &str)], #[case] expected: &[&str]) {
+fn adds_the_connect_commands(
+    #[case] given: &[(&str, &str)],
+    #[case] hello: &str,
+    #[case] select: Option<&str>,
+) {
     let given = given
         .iter()
         .map(|(name, value)| (*name, Value::from(*value)));
-    let connection = mock(parameters(&given.collect::<Vec<_>>()));
-    Factory::new().prepare_connection(&*connection);
-    let expected = expected
-        .iter()
-        .map(|call| format!("addConnectCommand {call}"));
-    assert_eq!(expected.collect::<Vec<_>>(), connection.calls());
+    assert_prepares(parameters(&given.collect::<Vec<_>>()), hello, select);
 }
 
 #[rstest]
@@ -222,9 +239,7 @@ fn testCreateConnectionWithEmptyParametersDoesNotAddInitializationCommands(
     #[values("username", "password", "database")] parameter: &str,
     #[values(Value::from(""), Value::Null)] value: Value,
 ) {
-    let connection = mock(parameters(&[(parameter, value)]));
-    Factory::new().prepare_connection(&*connection);
-    assert_eq!(Vec::<String>::new(), connection.calls());
+    assert_prepares(parameters(&[(parameter, value)]), "SETNAME predis", None);
 }
 
 #[test]
@@ -298,18 +313,96 @@ fn testDefineAndUndefineConnection() {
     assert_throws(created, ExceptionClass::InvalidArgument, message);
 }
 
+/// `getInitCommands()` of the connection that the factory makes.
+#[track_caller]
+fn assert_init_commands(factory: &Factory, given: &[(&str, Value)], expected: &[Vec<Value>]) {
+    let connection = factory.create(&assoc(given).into()).unwrap();
+    let commands = connection.init_commands();
+    assert_eq!(expected.len(), commands.len());
+    for (command, expected) in commands.iter().zip(expected) {
+        assert_eq!("Predis\\Command\\RawCommand", command.class());
+        assert_same(&expected[0], &command.id().into());
+        assert_arguments(&expected[1..], command.arguments());
+    }
+}
+
+/// The commands with the version and the name of the library.
+fn set_info(name: &str) -> [Vec<Value>; 2] {
+    [
+        vals!["CLIENT", "SETINFO", "LIB-NAME", name],
+        vals!["CLIENT", "SETINFO", "LIB-VER", VERSION],
+    ]
+}
+
 #[test]
 fn testSetClientNameAndVersionOnConnection() {
-    let given = assoc(&[("client_info", true.into())]);
-    let connection = Factory::new().create(&given.into()).unwrap();
-    let commands = connection.init_commands();
-    for (command, (name, value)) in commands
-        .iter()
-        .zip([("LIB-NAME", "predis"), ("LIB-VER", VERSION)])
-    {
-        assert_eq!("Predis\\Command\\RawCommand", command.class());
-        assert_eq!("CLIENT", command.id());
-        assert_arguments(&vals!["SETINFO", name, value], command.arguments());
+    let [name, version] = set_info("predis");
+    let expected = [vals!["HELLO", 2, "SETNAME", "predis"], name, version];
+    assert_init_commands(&Factory::new(), &[], &expected);
+}
+
+#[test]
+fn testDoesNotSetClientNameAndVersionOnConnectionWithClientInfoDisabled() {
+    let given = [("client_info", false.into())];
+    let expected = [vals!["HELLO", 2, "SETNAME", "predis"]];
+    assert_init_commands(&Factory::new(), &given, &expected);
+}
+
+#[test]
+fn testSettingUpstreamDriver() {
+    let mut factory = Factory::new();
+    assert_eq!(None, factory.upstream_driver());
+    factory.set_upstream_driver("laravel_v11.0.0".to_owned());
+    assert_eq!(Some("laravel_v11.0.0"), factory.upstream_driver());
+}
+
+/// `buildLibraryName()`, which upstream's tests call by reflection.
+#[rstest]
+#[case::testBuildLibraryNameWithoutUpstreamDriver(None, "predis")]
+#[case::testBuildLibraryNameWithUpstreamDriver(Some("laravel_v11.0.0"), "predis(laravel_v11.0.0)")]
+#[case::testBuildLibraryNameWithMultipleUpstreamDrivers(
+    Some("laravel_v11.0.0;my-app_v1.0.0"),
+    "predis(laravel_v11.0.0;my-app_v1.0.0)"
+)]
+fn builds_the_name_of_the_library(#[case] driver: Option<&str>, #[case] expected: &str) {
+    let mut factory = Factory::new();
+    if let Some(driver) = driver {
+        factory.set_upstream_driver(driver.to_owned());
     }
-    assert_eq!(2, commands.len());
+    let commands = factory.create(&Value::Null).unwrap().init_commands();
+    assert_arguments(
+        &vals!["SETINFO", "LIB-NAME", expected],
+        commands[1].arguments(),
+    );
+}
+
+#[test]
+fn testConnectionUsesUpstreamDriverInClientSetInfo() {
+    let mut factory = Factory::new();
+    factory.set_upstream_driver("laravel_v11.0.0".to_owned());
+    let [name, version] = set_info("predis(laravel_v11.0.0)");
+    let expected = [vals!["HELLO", 2, "SETNAME", "predis"], name, version];
+    assert_init_commands(&factory, &[], &expected);
+}
+
+/// Upstream's provider also names a `SELECT 0`, which the test does not
+/// look at, because the connection has no such command.
+#[rstest]
+#[case::resp_2_no_auth(&[], vals![2, "SETNAME", "predis"])]
+#[case::resp_2_auth(
+    &[("username", "foo".into()), ("password", "bar".into())],
+    vals![2, "AUTH", "foo", "bar", "SETNAME", "predis"]
+)]
+#[case::resp_3_no_auth(&[("protocol", 3_i64.into())], vals![3, "SETNAME", "predis"])]
+#[case::resp_3_auth(
+    &[("protocol", 3_i64.into()), ("username", "foo".into()), ("password", "bar".into())],
+    vals![3, "AUTH", "foo", "bar", "SETNAME", "predis"]
+)]
+fn testCreatesConnectionWithParameters(
+    #[case] given: &[(&str, Value)],
+    #[case] mut hello: Vec<Value>,
+) {
+    hello.insert(0, "HELLO".into());
+    let [name, version] = set_info("predis");
+    assert_init_commands(&Factory::new(), given, &[hello, name, version]);
 }

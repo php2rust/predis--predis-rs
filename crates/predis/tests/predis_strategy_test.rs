@@ -77,8 +77,7 @@ fn testFirstKeyCommands() {
     let strategy = strategy();
     for id in expected_commands("keys-first") {
         if id != "SORT" {
-            let command = Command::raw(id, vals!["key"]);
-            assert!(strategy.slot(&command).unwrap().is_some(), "{id}");
+            assert!(has_slot(&strategy, id, &vals!["key", 10]), "{id}");
         }
     }
 }
@@ -101,7 +100,7 @@ fn testInterleavedKeysCommands() {
 
 #[test]
 fn testFakeKeyCommandsWithOneKey() {
-    assert_have_slot("keys-fake", &[]);
+    assert_have_slot("keys-fake", &vals!["1", "2"]);
 }
 
 #[test]

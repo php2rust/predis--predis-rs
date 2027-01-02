@@ -7,6 +7,7 @@ use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 use std::{env, fs, process};
 
 use pkcs8::{LineEnding, PrivateKeyInfoRef, SecretDocument};
@@ -213,6 +214,10 @@ fn serve(mut client: impl Read + Write, answer: &[u8], then: Then) -> io::Result
     if then == Then::Waits {
         // With TLS the end may come without its closing message.
         let _ = client.read_to_end(&mut received);
+    } else {
+        // Until the client waits for more, as in the recorder: it looks at
+        // the end of the connection before each line.
+        thread::sleep(Duration::from_millis(200));
     }
     Ok(received)
 }

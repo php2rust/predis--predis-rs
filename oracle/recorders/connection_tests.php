@@ -51,6 +51,10 @@ const NOT_RECORDED = [
     'testExposesCommandHashStrategy',
     'testExposesReplicationStrategy',
     'testMethodGetReplicationStrategyReturnsInstance',
+    // They change the private properties of the aggregate.
+    'testUpdateSentinelsInheritsParametersFromQueriedSentinel',
+    'testGetParametersReturnsParametersFromArrayAfterQuerySentinel',
+    'testGetParametersReturnsNullWhenNoConnectionsAvailable',
 ];
 
 require __DIR__ . '/lib/recorder.php';

@@ -115,9 +115,16 @@ fn testToArray() {
         ("scheme", Value::from("tcp")),
         ("host", Value::from("127.0.0.1")),
         ("port", Value::from(7000_i64)),
+        ("protocol", Value::from(2_i64)),
         ("custom", Value::from("foobar")),
     ]);
-    assert_eq!(expected.len(), parameters.to_array().len());
+    assert_eq!(expected.len() + 1, parameters.to_array().len());
+    let retry = parameters
+        .to_array()
+        .get(&Key::from("retry"))
+        .unwrap()
+        .clone();
+    assert_eq!("Predis\\Retry\\Retry", retry.as_object().unwrap().class());
     for (key, value) in expected.iter() {
         assert_same(value, parameters.to_array().get(key).unwrap());
     }

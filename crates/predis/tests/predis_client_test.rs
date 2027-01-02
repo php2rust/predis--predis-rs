@@ -977,17 +977,8 @@ fn client_list_field(client: &Client, field: &str) -> Value {
 }
 
 #[test]
-fn testDoNoSetClientInfoOnConnection() {
+fn testSetClientInfoOnConnection() {
     let Some((_lock, client)) = client_with(&[], &[]) else {
-        return;
-    };
-    assert!(!client_list_field(&client, "lib-name").is_truthy());
-    assert!(!client_list_field(&client, "lib-ver").is_truthy());
-}
-
-#[test]
-fn testSetClientInfoOnConnectionWhenEnabled() {
-    let Some((_lock, client)) = client_with(&[("client_info", Value::Bool(true))], &[]) else {
         return;
     };
     assert_eq!(

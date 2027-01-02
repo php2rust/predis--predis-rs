@@ -4,6 +4,7 @@
 
 use std::io::Write as _;
 use std::net::TcpListener;
+use std::{env, fs, process, thread};
 
 use php2rs_compatibility_tools::value::{Key, Value, stream};
 use php2rs_predis_predis::connection::{
@@ -113,14 +114,21 @@ fn testIsSeekable() {
     assert!(temporary("rb+").is_seekable());
 }
 
-#[rstest]
-#[case::testSeekThrowsExceptionOnIncorrectOffset(1)]
-#[case::testSeekThrowsExceptionOnIncorrectOffsetAndWhence(100)]
-fn throws_on_an_incorrect_seek(#[case] whence: i64) {
+/// PHP 8.4 goes past the end of `php://temp`, so that upstream's
+/// `testSeekThrowsExceptionOnIncorrectOffset` fails there.
+#[test]
+fn seeks_past_the_end() {
+    let stream = temporary("rb+");
+    stream.seek(10, 1).unwrap();
+    assert_eq!(10, stream.tell().unwrap());
+}
+
+#[test]
+fn testSeekThrowsExceptionOnIncorrectOffsetAndWhence() {
     assert_throws(
-        temporary("rb+").seek(10, whence),
+        temporary("rb+").seek(10, 100),
         ExceptionClass::Runtime,
-        &format!("Unable to seek stream from offset 10 to whence {whence}"),
+        "Unable to seek stream from offset 10 to whence 100",
     );
 }
 
@@ -177,7 +185,15 @@ fn testReadReturnsEmptyStringOnZeroLength() {
 #[case::testReadThrowsExceptionOnWriteOnlyStream(|stream: &Stream| stream.read(4))]
 #[case::testGetContentsThrowsExceptionOnWriteOnlyStream(|stream: &Stream| stream.contents())]
 fn throws_on_a_write_only_stream(#[case] operation: fn(&Stream) -> Result<Vec<u8>, Exception>) {
-    let stream = Stream::new(&Value::Resource(open("php://output", "wb"))).unwrap();
+    // Upstream has `php://output`.
+    let file = env::temp_dir().join(format!(
+        "predis-write-only-{}-{:?}",
+        process::id(),
+        thread::current().id()
+    ));
+    let handle = open(file.to_str().unwrap(), "wb");
+    let stream = Stream::new(&Value::Resource(handle)).unwrap();
+    fs::remove_file(&file).unwrap();
     let message = "Cannot read from non-readable stream";
     assert_throws(operation(&stream), ExceptionClass::Runtime, message);
 }

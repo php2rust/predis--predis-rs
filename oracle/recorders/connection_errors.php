@@ -28,6 +28,10 @@ if (($argv[1] ?? '') === 'serve') {
         // Until the client goes.
         while (!feof($client) && fread($client, 100) !== false) {
         }
+    } else {
+        // Until the client waits for more: it looks at the end of the
+        // connection before each line.
+        usleep(200000);
     }
     exit;
 }

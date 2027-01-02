@@ -14,7 +14,7 @@ use php2rs_predis_predis::consumer::pub_sub::Consumer;
 use php2rs_predis_predis::options::OptionValue;
 use php2rs_predis_predis::{Client, ExceptionClass, Options, Response};
 
-use crate::fake_connection::{FakeAggregate, FakeNode, Kind};
+use crate::fake_connection::FakeNode;
 use crate::mock_connection::Shared;
 use crate::scan_client::NoCommands;
 use crate::support::{another_client, assoc, client_with, list, reply, vals};
@@ -52,20 +52,6 @@ fn testPubSubConsumerRequirePubSubRelatedCommand() {
         error
             .message
             .contains("PUB/SUB commands are not supported by the current command factory."),
-        "{error:?}"
-    );
-}
-
-#[test]
-fn testPubSubConsumerDoesNotWorkOnClusters() {
-    let cluster = FakeAggregate::new(Kind::Cluster);
-    let client = Client::from_connection(cluster.connection(), Options::default());
-    let error = Consumer::new(&client, None).unwrap_err();
-    assert_eq!(ExceptionClass::NotSupported, error.class);
-    assert!(
-        error
-            .message
-            .contains("Cannot initialize a PUB/SUB consumer over cluster connections"),
         "{error:?}"
     );
 }
