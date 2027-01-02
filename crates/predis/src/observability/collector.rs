@@ -301,12 +301,10 @@ impl MetricsCollector {
             let at = |index: i64| value.as_array().and_then(|pair| pair.get(&Key::Int(index)));
             let pair = match key {
                 Key::Int(_) => as_text(at(0)),
-                _ => None,
+                Key::Str(_) => None,
             };
-            let (name, entries) = match pair {
-                Some(name) => (name, at(1)),
-                None => (text_of(key), Some(value)),
-            };
+            let (name, entries) =
+                pair.map_or_else(|| (text_of(key), Some(value)), |name| (name, at(1)));
             let mut attributes = shared.clone();
             if !self.config.hides_stream_names() {
                 attributes.insert("redis.client.stream.name", Value::from(name));
@@ -320,7 +318,7 @@ impl MetricsCollector {
                         let id = entry.as_array().and_then(|entry| entry.get(&Key::Int(0)));
                         as_text(id)
                     }
-                    _ => Some(text_of(key)),
+                    Key::Str(_) => Some(text_of(key)),
                 };
                 // An id is "<milliseconds>-<sequence>".
                 let milliseconds = id.map_or(0, |id| ops::to_int(&Value::from(id)));
@@ -604,12 +602,12 @@ fn node_attributes(node: &dyn NodeConnection) -> PhpArray {
     // The database that was selected when connecting.
     let database = parameters.get("database").map(string_of);
     let mut attributes = php_array!["db.namespace" => database.unwrap_or_else(|| "0".to_owned())];
-    let mut address = text("host");
-    let mut port = Some(ops::to_int(&text("port")));
-    if parameters.string("scheme").as_deref() == Some("unix") {
-        address = text("path");
-        port = None;
-    }
+    let is_unix = parameters.string("scheme").as_deref() == Some("unix");
+    let (mut address, mut port) = if is_unix {
+        (text("path"), None)
+    } else {
+        (text("host"), Some(ops::to_int(&text("port"))))
+    };
     attributes.insert("server.address", address.clone());
     if let Some(port) = port {
         attributes.insert("server.port", Value::Int(port));

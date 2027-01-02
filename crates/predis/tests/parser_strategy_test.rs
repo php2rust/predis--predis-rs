@@ -43,7 +43,7 @@ fn testGetTypeReturnsUnexpectedType() {
 
 /// The reply that the line is.
 #[track_caller]
-fn response(strategy: impl ParserStrategy, data: &str) -> Response {
+fn response(strategy: &impl ParserStrategy, data: &str) -> Response {
     match strategy.parse_data(data.as_bytes()).unwrap() {
         Parsed::Response(response) => response,
         other => panic!("not a reply of one line: {other:?}"),
@@ -54,26 +54,26 @@ fn response(strategy: impl ParserStrategy, data: &str) -> Response {
 fn testParseDataReturnsStatusResponseOnSimpleStringTypeStatus(
     #[values("OK", "QUEUED", "NOKEY", "PONG")] status: &str,
 ) {
-    let actual = response(Resp2Strategy, &format!("+{status}\r\n"));
+    let actual = response(&Resp2Strategy, &format!("+{status}\r\n"));
     assert!(matches!(actual, Response::Status(actual) if actual.payload() == status));
 }
 
 #[test]
 fn testParseDataReturnsStringOnSimpleStringTypeNonStatus() {
-    let actual = response(Resp2Strategy, "+string\r\n");
+    let actual = response(&Resp2Strategy, "+string\r\n");
     assert!(matches!(actual, Response::Value(_)));
     assert_same(&"string".into(), &actual.into_value());
 }
 
 #[test]
 fn testParseDataReturnsErrorObjectOnErrorResponse() {
-    let actual = response(Resp2Strategy, "-ERR unknown command 'helloworld'");
+    let actual = response(&Resp2Strategy, "-ERR unknown command 'helloworld'");
     assert!(matches!(actual, Response::Error(_)));
 }
 
 #[test]
 fn testParseDataReturnsIntegerOnIntegerResponse() {
-    let actual = response(Resp2Strategy, ":1000\r\n");
+    let actual = response(&Resp2Strategy, ":1000\r\n");
     assert_same(&1000_i64.into(), &actual.into_value());
 }
 
@@ -85,7 +85,7 @@ fn testParseDataReturnsArrayOnArrayCountResponse() {
 
 #[test]
 fn testParseDataReturnsNullOnArrayCountResponseEqualNegativeOne() {
-    let actual = response(Resp2Strategy, "*-1\r\n:1\r\n:2\r\n:3\r\n");
+    let actual = response(&Resp2Strategy, "*-1\r\n:1\r\n:2\r\n:3\r\n");
     assert_same(&Value::Null, &actual.into_value());
 }
 
@@ -97,7 +97,7 @@ fn testParseDataReturnsArrayOnBulkStringSizeResponse() {
 
 #[test]
 fn testParseDataReturnsNullOnBulkStringSizeResponseEqualNegativeOne() {
-    let actual = response(Resp2Strategy, "$-1\r\nhello\r\n");
+    let actual = response(&Resp2Strategy, "$-1\r\nhello\r\n");
     assert_same(&Value::Null, &actual.into_value());
 }
 
@@ -122,7 +122,7 @@ fn testParseDataThrowsExceptionOnUnexpectedDataTypeGiven() {
 #[case::testParseDataReturnsBooleanOnBooleanType("#t\r\n", true.into())]
 #[case::boolean_false("#f\r\n", false.into())]
 fn reads_the_types_of_resp3(#[case] data: &str, #[case] expected: Value) {
-    assert_same(&expected, &response(Resp3Strategy, data).into_value());
+    assert_same(&expected, &response(&Resp3Strategy, data).into_value());
 }
 
 #[rstest]
@@ -140,7 +140,7 @@ fn reads_the_types_of_resp3(#[case] data: &str, #[case] expected: Value) {
     (-3_492_890_328_409_238_509_324_850_943_850_943_825_024_385.0).into()
 )]
 fn testParseDataReturnsIntegerOrFloatOnBigNumberType(#[case] data: &str, #[case] expected: Value) {
-    assert_same(&expected, &response(Resp3Strategy, data).into_value());
+    assert_same(&expected, &response(&Resp3Strategy, data).into_value());
 }
 
 #[rstest]

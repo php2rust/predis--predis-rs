@@ -150,7 +150,7 @@ fn testClusterMultiplePreparesAndDiscardManageStatePerNode() {
         assert_eq!(vec!["himport:fs2"], commands);
     }
     assert_same(&1.into(), &call(&redis, "discardAll", Vec::new()));
-    assert_eq!(registered(&redis), [] as [std::string::String; 0]);
+    assert_eq!(registered(&redis), [] as [String; 0]);
     assert!(session_commands(&redis).iter().all(Vec::is_empty));
 }
 
@@ -161,7 +161,7 @@ fn testClusterContainerSetUsesFieldsetPreloadedOnOwningNode() {
     };
     let fields = vals!["PREPARE", "shared", "name", "age"];
     himport(&owner(&redis, KEY), fields);
-    assert_eq!(registered(&redis), [] as [std::string::String; 0]);
+    assert_eq!(registered(&redis), [] as [String; 0]);
     set(&redis, KEY, vals!["dave", "44"]);
     assert_name(&redis, KEY, "dave");
 }

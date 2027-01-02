@@ -27,7 +27,7 @@ use crate::consumer::push::{PushResponse, push_response};
 use crate::exception::{Exception, ExceptionClass};
 use crate::observability;
 use crate::parameters::Parameters;
-use crate::php::{Turn, lock};
+use crate::php::{self, Turn, hexadecimal, lock};
 use crate::protocol::parser::{
     Parsed, ParserStrategy, ParserStrategyResolver, ParserStrategyResolverInterface as _,
 };
@@ -322,7 +322,7 @@ fn initialize_persistent_stream(
     let resource = resource(connection)?;
     if !resource.is_at_end()? && !resource.metadata_value("unread_bytes").is_truthy() {
         let nonce = random_bytes(16)?;
-        let nonce: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let nonce = hexadecimal(&nonce);
         let mut all = vec![Command::raw("RESET", Vec::new())];
         all.extend_from_slice(commands);
         all.push(Command::raw("ECHO", vec![Value::from(&*nonce)]));
@@ -355,7 +355,7 @@ fn on_connect_response(
             server.get(&Key::from("id"))
         } else {
             let mut values = server.values();
-            values.find(|value| crate::php::is(value, "id"));
+            values.find(|value| php::is(value, "id"));
             values.next()
         };
         *lock(&connection.stream().client_id) = id.map(ops::to_int);
@@ -373,7 +373,7 @@ fn on_connect_error(
         "CLIENT" => Ok(()),
         "HELLO" => {
             let mut arguments = command.arguments().values();
-            if arguments.any(|argument| crate::php::is(argument, "AUTH")) {
+            if arguments.any(|argument| php::is(argument, "AUTH")) {
                 let password = connection.stream().parameters().get("password");
                 let auth = Command::raw("AUTH", vec![password.cloned().unwrap_or_default()]);
                 if let Response::Error(error) = exchange(connection, &auth)? {

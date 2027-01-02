@@ -2,7 +2,13 @@
 //!
 //! Upstream: predis/predis tests/Predis/Observability/ErrorCounterTest.php
 
+#![expect(
+    clippy::significant_drop_tightening,
+    reason = "the metrics belong to one test until it ends"
+)]
+
 use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::cluster::RedisStrategy;
 use php2rs_predis_predis::command::Definition;
 use php2rs_predis_predis::connection::cluster::RedisCluster;
 use php2rs_predis_predis::connection::{AggregateConnection as _, NodeConnection as _};
@@ -14,9 +20,9 @@ use rstest::rstest;
 
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind, Slots};
 use crate::metrics::{
-    Instruments, Metrics, NoFactory, assert_attributes, attribute, boom, client_of, cluster_of,
-    column, counter, error, in_transaction, instruments_of, library, names, node, retrying_node,
-    without_exceptions,
+    Instruments, Metrics, NoFactory, assert_attributes, attribute, boom, client_of,
+    client_returning, cluster_of, column, counter, error, in_transaction, instruments_of, library,
+    names, node, retrying_node, transactional_node, without_exceptions,
 };
 use crate::mock_connection::Shared;
 use crate::support::{assert_throws, assoc, list, vals};
@@ -198,7 +204,7 @@ fn testClassifiesCommandRejectedWhileQueuedInTransactionByItsReply() {
 #[test]
 fn testCountsRedirectionThatMakesClusterTransactionRetry() {
     let metrics = enable();
-    let slot = php2rs_predis_predis::cluster::RedisStrategy::new().slot_by_key(b"foo");
+    let slot = RedisStrategy::new().slot_by_key(b"foo");
     let seed = node("tcp://127.0.0.1:6379");
     seed.on_execute(move |command| {
         Ok(if command.id() == "GET" {
@@ -271,7 +277,7 @@ fn testCountsErrorOfCommandExecutedWhileAnotherOperationIsMeasured() {
     let metrics = enable();
     let failing = node_replying("WRONGTYPE Operation against a key");
     let other = without_exceptions(&failing);
-    let node = crate::metrics::transactional_node();
+    let node = transactional_node();
     client_of(&node)
         .transaction_with(None, |transaction| {
             get(&other)?;
@@ -284,9 +290,9 @@ fn testCountsErrorOfCommandExecutedWhileAnotherOperationIsMeasured() {
 #[test]
 fn testDoesNotCountSuccessfulOperations() {
     let metrics = enable();
-    let client = crate::metrics::client_returning("bar");
+    let client = client_returning("bar");
     assert_eq!(Value::from("bar"), get(&client).unwrap().into_value());
-    assert_eq!(metrics.recorded(ERRORS), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(ERRORS), [] as [PhpArray; 0]);
 }
 
 #[test]
@@ -378,7 +384,7 @@ fn testDoesNotResolveNodeOfSuccessfulOperationWhenDurationIsNotTracked() {
     let replication = FakeAggregate::holding(Kind::Replication, &node, Slots::unknown());
     let client = Client::from_connection(replication.connection(), Options::default());
     assert_eq!(Value::from("bar"), get(&client).unwrap().into_value());
-    assert_eq!(metrics.recorded(ERRORS), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(ERRORS), [] as [PhpArray; 0]);
 }
 
 #[test]

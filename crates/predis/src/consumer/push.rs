@@ -107,6 +107,7 @@ pub fn push_response(response: &Response) -> Option<&PushResponse> {
 
 /// `Predis\Consumer\Push\Consumer`, also a Rust iterator, which gives
 /// `None` for a reply that is not a notification.
+#[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 pub struct Consumer<'c, C: ClientInterface + ?Sized> {
     client: &'c C,
     is_valid: bool,

@@ -2,6 +2,11 @@
 //!
 //! Upstream: predis/predis tests/Predis/Observability/ClientAttributesTest.php
 
+#![expect(
+    clippy::significant_drop_tightening,
+    reason = "the metrics belong to one test until it ends"
+)]
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};

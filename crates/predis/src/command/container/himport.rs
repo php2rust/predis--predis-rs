@@ -153,22 +153,17 @@ impl<'a, C: ClientInterface + ?Sized> Himport<'a, C> {
         let retry = parameters
             .as_ref()
             .and_then(|parameters| parameters.retry());
-        let result = match retry {
-            None => self.execute_set(&command, fieldset),
-            Some(retry) => {
-                let class = ExceptionClass::FieldsetNotPrepared;
-                retry.update_catchable_exceptions(&[class.name()]);
-                retry.call_with_retry(
-                    || self.execute_set(&command, fieldset),
-                    |exception| {
-                        if exception.class != class {
-                            return Err(exception.clone());
-                        }
-                        self.reprepare(&command, fieldset)
-                    },
-                )
-            }
-        };
+        let execute = || self.execute_set(&command, fieldset);
+        let result = retry.map_or_else(execute, |retry| {
+            let class = ExceptionClass::FieldsetNotPrepared;
+            retry.update_catchable_exceptions(&[class.name()]);
+            retry.call_with_retry(execute, |exception| {
+                if exception.class != class {
+                    return Err(exception.clone());
+                }
+                self.reprepare(&command, fieldset)
+            })
+        });
         match result {
             Err(exception)
                 if exception.class == ExceptionClass::FieldsetNotPrepared

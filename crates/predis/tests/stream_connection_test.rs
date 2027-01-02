@@ -7,7 +7,7 @@
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::TcpListener;
 use std::sync::MutexGuard;
-use std::thread;
+use std::{iter, thread};
 
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value, ops};
 use php2rs_predis_predis::command::factory::{Factory as _, RedisFactory};
@@ -629,8 +629,8 @@ fn testConnectDoNotThrowsExceptionOnClientCommandError(#[case] answer: &str) {
 fn testConnectWithNoConnectCommands() {
     let stream = Shared::new(MockStream::default());
     mocked(&[], &[&stream]).connect().unwrap();
-    assert_eq!(stream.calls("write"), [] as [std::string::String; 0]);
-    assert_eq!(stream.calls("read"), [] as [std::string::String; 0]);
+    assert_eq!(stream.calls("write"), [] as [String; 0]);
+    assert_eq!(stream.calls("read"), [] as [String; 0]);
 }
 
 /// The commands as they are sent together.
@@ -667,7 +667,7 @@ fn sends_the_connect_commands_together(#[case] commands: Vec<Command>) {
 
 /// The command of a fieldset.
 fn prepare(arguments: &[&str]) -> Command {
-    let arguments = ["PREPARE"].iter().chain(arguments);
+    let arguments = iter::once(&"PREPARE").chain(arguments);
     Command::raw(
         "HIMPORT",
         arguments.map(|argument| Value::from(*argument)).collect(),
@@ -733,7 +733,7 @@ fn testDropsSessionCommandOnErrorReplyWithoutTearingDownConnection() {
     connection.add_session_command("himport:fs1", prepare(&["fs1", "a"]));
     connection.connect().unwrap();
     assert!(connection.is_connected());
-    assert_eq!(connection.session_commands(), [] as [(std::string::String, php2rs_predis_predis::Command); 0]);
+    assert_eq!(connection.session_commands(), [] as [(String, Command); 0]);
 }
 
 #[test]
@@ -1091,7 +1091,7 @@ fn testReplacesDirtyPersistentStream(
     ));
     assert!(fresh.is_read());
     assert_eq!(vec![pipelined(&[select])], fresh.calls("write "));
-    assert_eq!(fresh.calls("close"), [] as [std::string::String; 0]);
+    assert_eq!(fresh.calls("close"), [] as [String; 0]);
 }
 
 #[test]
@@ -1100,7 +1100,7 @@ fn testPersistentFalseStringIsNotPersistent() {
     let connection = mocked(&[("persistent", "false".into())], &[&stream]);
     connection.connect().unwrap();
     drop(connection);
-    assert_eq!(stream.calls("write"), [] as [std::string::String; 0]);
+    assert_eq!(stream.calls("write"), [] as [String; 0]);
     assert_eq!(1, stream.calls("close").len());
 }
 

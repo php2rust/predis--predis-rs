@@ -2,7 +2,6 @@
 //!
 //! Upstream: predis/predis src/Command/Redis/BLESS.php src/Command/Redis/CLIENT.php src/Command/Redis/FUNCTIONS.php src/Command/Redis/HIMPORT.php src/Command/Redis/HOTKEYS.php
 
-#![expect(clippy::doc_markdown, reason = "the upstream paths are not code")]
 #![expect(
     clippy::needless_pass_by_value,
     clippy::unnecessary_wraps,
@@ -151,9 +150,8 @@ pub(in crate::command) fn hotkeys(arguments: PhpArray) -> Arguments {
     let mut processed = php_array!["START"];
     push_counted(&mut processed, "METRICS", &at(&arguments, 1))?;
     let number = at(&arguments, 2);
-    if !number.is_null()
-        && !(ops::less(&Value::Int(9), &number) && ops::less(&number, &Value::Int(65)))
-    {
+    let is_allowed = ops::less(&Value::Int(9), &number) && ops::less(&number, &Value::Int(65));
+    if !number.is_null() && !is_allowed {
         return Err(value_error("Count value should be between 10 and 64"));
     }
     push_value(&mut processed, "COUNT", number);

@@ -142,7 +142,7 @@ fn upstream_driver(value: &OptionValue) -> Result<OptionValue, Exception> {
         OptionValue::Value(Value::Array(names)) => {
             let names = names.values().map(ops::to_string);
             let names = names.collect::<Result<Vec<_>, _>>()?;
-            let names: Vec<&[u8]> = names.iter().map(php2rs_compatibility_tools::value::PhpString::as_bytes).collect();
+            let names: Vec<&[u8]> = names.iter().map(PhpString::as_bytes).collect();
             Value::String(PhpString::from(names.join(&b';')))
         }
         _ => {

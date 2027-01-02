@@ -2,10 +2,8 @@
 //!
 //! Upstream: predis/predis tests/Predis/Pipeline/FireAndForgetTest.php
 
-use std::sync::Arc;
-
 use php2rs_compatibility_tools::value::PhpArray;
-use php2rs_predis_predis::connection::NodeConnection as _;
+use php2rs_predis_predis::connection::{NodeConnection as _, SharedNode};
 use php2rs_predis_predis::pipeline::Pipeline;
 use php2rs_predis_predis::{Client, Options, Response};
 use rstest::rstest;
@@ -57,7 +55,9 @@ fn retries_on_an_aggregate(#[case] kind: Kind) {
     let node = FakeNode::new();
     node.on_send_failures(timeouts(&node));
     let server = node.shared().unwrap();
-    let aggregate = FakeAggregate::routing(kind, three_retries(), move |_| Ok(Arc::clone(&server)));
+    let aggregate = FakeAggregate::routing(kind, three_retries(), move |_| {
+        Ok(SharedNode::clone(&server))
+    });
     let client = Client::from_connection(aggregate.connection(), Options::default());
     let mut pipeline = Pipeline::fire_and_forget(&client);
     pings(&mut pipeline, 3);

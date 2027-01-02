@@ -296,7 +296,7 @@ fn testThrowsServerExceptionOnMultiErrorResponse() {
         (error.class, &*error.message)
     );
     assert_eq!(vec!["MULTI"], node.commands("executeCommand"));
-    assert_eq!(node.writes(), [] as [std::string::String; 0]);
+    assert_eq!(node.writes(), [] as [String; 0]);
     assert!(node.count("disconnect") >= 1);
 }
 

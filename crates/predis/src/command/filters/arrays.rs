@@ -2,7 +2,6 @@
 //!
 //! Upstream: predis/predis src/Command/Redis/ARDEL.php src/Command/Redis/ARDELRANGE.php src/Command/Redis/ARGREP.php src/Command/Redis/ARINFO.php src/Command/Redis/ARINSERT.php src/Command/Redis/ARLASTITEMS.php src/Command/Redis/ARMGET.php src/Command/Redis/ARMSET.php src/Command/Redis/AROP.php src/Command/Redis/ARRING.php src/Command/Redis/ARSCAN.php src/Command/Redis/ARSET.php
 
-#![expect(clippy::doc_markdown, reason = "the upstream paths are not code")]
 #![expect(
     clippy::needless_pass_by_value,
     clippy::unnecessary_wraps,
@@ -14,7 +13,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Value, php_array};
 
 use super::{push_pairs, push_value, truthy};
 use crate::command::traits::{Arguments, in_enum, unexpected};
-use crate::php::{at, exists, push, push_all};
+use crate::php::{at, exists, is, push, push_all};
 
 pub(in crate::command) fn ardelrange(arguments: PhpArray) -> Arguments {
     let Value::Array(ranges) = at(&arguments, 1) else {
@@ -115,7 +114,7 @@ pub(in crate::command) fn arop(arguments: PhpArray) -> Arguments {
         return Ok(arguments);
     }
     let operation = one_of(OPERATIONS, &at(&arguments, 3), "Operation argument")?;
-    let is_match = crate::php::is(&operation, "MATCH");
+    let is_match = is(&operation, "MATCH");
     let mut processed = arguments.slice(0, Some(3), false);
     push(&mut processed, operation);
     if is_match {

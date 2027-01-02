@@ -306,10 +306,9 @@ impl<'c, C: ClientInterface + ?Sized> Consumer<'c, C> {
         let response = self.client.connection().read()?.into_value();
         let item = |index: i64| match &response {
             Value::Array(array) => php::at(array, index),
-            Value::Object(object) => match object.downcast_ref::<PushResponse>() {
-                Some(response) => response.offset_get(index),
-                None => Value::Null,
-            },
+            Value::Object(object) => object
+                .downcast_ref::<PushResponse>()
+                .map_or(Value::Null, |response| response.offset_get(index)),
             _ => Value::Null,
         };
         let kind = string_of(&item(0));

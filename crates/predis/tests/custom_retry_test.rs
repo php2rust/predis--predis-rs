@@ -53,7 +53,7 @@ fn set() -> Command {
 }
 
 #[track_caller]
-fn assert_sent(expected: &str, writes: usize, stream: &MockStream, response: Response) {
+fn assert_sent(expected: &str, writes: usize, stream: &MockStream, response: &Response) {
     let response = response.to_value().to_php_string().unwrap();
     assert_eq!(expected, response.to_string_lossy());
     assert_eq!(writes, stream.calls("write").len());
@@ -64,7 +64,12 @@ fn assert_sent(expected: &str, writes: usize, stream: &MockStream, response: Res
 fn testExecuteCommandRetryCommandOnRetryableException() {
     let (connection, stream) = failing(&[], 0, &["+PONG\r\n"]);
     let client = Client::from_connection(connection, Options::default());
-    assert_sent("PONG", 4, &stream, client.call("ping", Vec::new()).unwrap());
+    assert_sent(
+        "PONG",
+        4,
+        &stream,
+        &client.call("ping", Vec::new()).unwrap(),
+    );
     assert!(stream.calls("close").len() >= 3);
 }
 
@@ -78,7 +83,7 @@ mod cluster {
         let cluster = RedisCluster::new(factory, parameters(&[]), None, None);
         cluster.use_cluster_slots(false);
         cluster.add(connection);
-        assert_sent("OK", 4, &stream, cluster.execute(&set()).unwrap());
+        assert_sent("OK", 4, &stream, &cluster.execute(&set()).unwrap());
     }
 }
 
@@ -90,7 +95,7 @@ mod master_slave {
         let (connection, stream) = failing(&[("role", "master".into())], 0, &["+OK\r\n"]);
         let replication = MasterSlaveReplication::new(ReplicationStrategy::new());
         replication.add(connection);
-        assert_sent("OK", 4, &stream, replication.execute(&set()).unwrap());
+        assert_sent("OK", 4, &stream, &replication.execute(&set()).unwrap());
     }
 }
 
@@ -110,6 +115,6 @@ mod sentinel {
             ReplicationStrategy::new(),
         );
         replication.add(connection);
-        assert_sent("OK", 6, &stream, replication.execute(&set()).unwrap());
+        assert_sent("OK", 6, &stream, &replication.execute(&set()).unwrap());
     }
 }

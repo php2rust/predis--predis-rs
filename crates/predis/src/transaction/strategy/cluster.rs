@@ -22,6 +22,7 @@ use crate::transaction::MultiExecState;
 
 /// What ends with the transaction.
 #[derive(Debug, Default)]
+#[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 struct Transaction {
     slot: Option<i64>,
     queue: VecDeque<Command>,

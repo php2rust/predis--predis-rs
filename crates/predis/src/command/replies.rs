@@ -428,11 +428,8 @@ pub(super) fn zrangebyscore_resp3(arguments: &PhpArray, data: Value) -> Reply {
 
 /// `ZDIFF` with RESP3.
 pub(super) fn with_scores_resp3(arguments: &PhpArray, data: Value) -> Reply {
-    each(
-        arguments,
-        data.as_array().unwrap_or(&PhpArray::new()),
-        with_scores,
-    )
+    let empty = PhpArray::new();
+    each(arguments, data.as_array().unwrap_or(&empty), with_scores)
 }
 
 /// `ZRANGEBYSCORE` and `ZREVRANGEBYSCORE`.
@@ -497,6 +494,10 @@ pub(super) fn tdigest_numbers(arguments: &PhpArray, data: Value) -> Reply {
 }
 
 /// `COMMAND` and `FUNCTION`: a map as the flat list that RESP2 gives.
+#[expect(
+    clippy::only_used_in_recursion,
+    reason = "the function has the signature of the command table"
+)]
 pub(super) fn flat_lists(arguments: &PhpArray, data: Value) -> Reply {
     let Value::Array(array) = data else {
         return Ok(data);

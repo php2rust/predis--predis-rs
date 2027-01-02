@@ -16,7 +16,8 @@ use rstest::rstest;
 use crate::atomic_test::{three_retries, timeouts, with_retry};
 use crate::fake_connection::{FakeAggregate, FakeNode, Kind, Slots};
 use crate::mock_connection::Shared;
-use crate::multi_exec_test::{error, execute_callback, log, mocked_client, queued, strings};
+use crate::multi_exec_cluster_test::mocked_cluster_client;
+use crate::multi_exec_test::{error, execute_callback, ids, log, mocked_client, queued, strings};
 use crate::support::{assert_throws, assoc, list, vals};
 
 const ABORTED: &str = "The transaction has already been aborted";
@@ -80,6 +81,7 @@ fn set_and_execute(tx: &mut Transaction<'_>) -> Result<Replies, Exception> {
 }
 
 /// The replies of `EXEC` for one `SET`.
+#[expect(clippy::unnecessary_wraps, reason = "what a transaction gives")]
 fn one_ok() -> Replies {
     Some(strings(&["OK"]))
 }
@@ -485,7 +487,7 @@ fn testServerErrorEscapingTheBlockUnwatchesTheKeys(#[case] is_cluster: bool) {
     let log = log();
     let callback = wrong_type_callback(execute_callback(Some(list(Vec::new())), &log));
     let client = if is_cluster {
-        crate::multi_exec_cluster_test::mocked_cluster_client(callback, &[])
+        mocked_cluster_client(callback, &[])
     } else {
         mocked_client(callback, &[])
     };
@@ -496,7 +498,7 @@ fn testServerErrorEscapingTheBlockUnwatchesTheKeys(#[case] is_cluster: bool) {
     });
     assert_throws(result, ExceptionClass::Server, "WRONGTYPE");
     let log = log.lock().unwrap();
-    let cas = crate::multi_exec_test::ids(&log.cas);
+    let cas = ids(&log.cas);
     assert_eq!(["WATCH", "GET", "GET", "UNWATCH"], *cas);
     assert_eq!(log.commands, [] as [php2rs_predis_predis::Command; 0]);
 }

@@ -205,6 +205,7 @@ fn silently<T>(function: impl FnOnce() -> Result<Option<T>, Thrown>) -> Option<T
 
 /// The properties of a [`Stream`].
 #[derive(Debug, Default)]
+#[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 struct State {
     handle: Option<Handle>,
     is_seekable: bool,
@@ -316,12 +317,13 @@ impl Stream {
 /// `fgets($stream)` or `fread($stream, $length)` of a socket.
 fn read_socket(resource: &Resource, length: i64) -> Option<Vec<u8>> {
     let mut guard = resource.lock();
-    let socket = guard.as_mut()?;
-    let read = match usize::try_from(length) {
-        Ok(length) => socket.some(length),
-        Err(_) => socket.line(),
-    };
-    read.map(<[u8]>::to_vec)
+    guard.as_mut().and_then(|socket| {
+        let read = match usize::try_from(length) {
+            Ok(length) => socket.some(length),
+            Err(_) => socket.line(),
+        };
+        read.map(<[u8]>::to_vec)
+    })
 }
 
 impl StreamInterface for Stream {

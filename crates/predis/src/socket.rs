@@ -147,6 +147,10 @@ impl Link {
 
 /// An open stream, with what it has read and not given yet.
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "what stream_get_meta_data() tells"
+)]
 pub struct Socket {
     link: Link,
     buffer: Vec<u8>,

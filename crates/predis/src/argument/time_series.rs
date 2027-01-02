@@ -224,7 +224,7 @@ impl MRangeArguments {
         let arguments = self.to_array();
         let mut values = arguments.values();
         let is_aggregation = |value: &&Value| **value == Value::from("AGGREGATION");
-        if let Some(Value::String(names)) = values.find(is_aggregation).and(values.next())
+        if let Some(Value::String(names)) = values.find(is_aggregation).and_then(|_| values.next())
             && names.as_bytes().contains(&b',')
         {
             return Err(unexpected(

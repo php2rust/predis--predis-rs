@@ -8,6 +8,7 @@
 use std::sync::{Condvar, Mutex, MutexGuard};
 use std::thread::{self, ThreadId};
 
+use php2rs_compatibility_tools::value::url::bin2hex;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use crate::exception::{Exception, ExceptionClass};
@@ -96,6 +97,11 @@ pub fn key(value: &Value) -> Result<Key, Exception> {
 /// `$value === $text`.
 pub fn is(value: &Value, text: &str) -> bool {
     matches!(value, Value::String(s) if s.as_bytes() == text.as_bytes())
+}
+
+/// `bin2hex()`.
+pub fn hexadecimal(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(&bin2hex(bytes)).into_owned()
 }
 
 /// Locks, also after a panic of another thread while it had the lock: the

@@ -19,6 +19,7 @@ use super::MultiExecState;
 use crate::command::Command;
 use crate::connection::SharedConnection;
 use crate::exception::{Exception, ExceptionClass};
+use crate::php;
 use crate::response::Response;
 
 /// What a strategy gives for a command.
@@ -132,7 +133,7 @@ fn is_text(response: &Response, text: &str) -> bool {
     match response {
         Response::Status(status) => status.payload() == text,
         Response::Error(error) => error.message() == text,
-        Response::Value(value) => crate::php::is(value, text),
+        Response::Value(value) => php::is(value, text),
     }
 }
 

@@ -20,6 +20,7 @@ pub const DEFAULT_BUCKETS: [f64; 11] = [
 
 /// `Predis\Observability\MetricsConfig`.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 pub struct MetricsConfig {
     is_enabled: bool,
     enabled_metric_groups: Vec<String>,
@@ -36,10 +37,10 @@ pub struct MetricsConfig {
 /// The numbers as PHP has them, whole ones as integers.
 fn buckets(limits: &[f64]) -> PhpArray {
     PhpArray::list(limits.iter().map(|limit| {
-        [1_i64, 5, 10]
+        [1_i32, 5, 10]
             .into_iter()
-            .find(|whole| limit.to_bits() == f64::to_bits(*whole as f64))
-            .map_or(Value::Float(*limit), Value::Int)
+            .find(|whole| limit.to_bits() == f64::from(*whole).to_bits())
+            .map_or(Value::Float(*limit), |whole| Value::Int(whole.into()))
     }))
 }
 

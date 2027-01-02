@@ -10,6 +10,7 @@ use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops, ra
 
 use crate::client::ClientInterface;
 use crate::exception::{Exception, ExceptionClass};
+use crate::php::hexadecimal;
 use crate::response::Response;
 
 /// PHP's default of the setting `session.gc_maxlifetime`, in seconds.
@@ -43,7 +44,7 @@ impl<C: ClientInterface> Handler<C> {
     pub fn create_sid(&self) -> Result<String, Exception> {
         loop {
             let bytes = random::random_bytes(32)?;
-            let id: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+            let id = hexadecimal(&bytes);
             if !self.validate_id(&id)? {
                 return Ok(id);
             }

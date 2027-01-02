@@ -190,7 +190,7 @@ pub const POLICY_ACORN: &str = "ACORN";
 /// What both vector searches have (`BaseVectorSearchConfig`).
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Vector {
-    vector: PhpArray,
+    tokens: PhpArray,
     filter: PhpArray,
     alias: PhpArray,
 }
@@ -203,13 +203,13 @@ impl Vector {
         has_method: bool,
         tokens: &PhpArray,
     ) -> Result<PhpArray, Exception> {
-        if self.vector.is_empty() {
+        if self.tokens.is_empty() {
             return Err(Exception::new(
                 ExceptionClass::ValueError,
                 "Vector configuration not specified.",
             ));
         }
-        let mut arguments = PhpArray::merge(&[&php_array!["VSIM"], &self.vector]);
+        let mut arguments = PhpArray::merge(&[&php_array!["VSIM"], &self.tokens]);
         if has_method {
             push(&mut arguments, method);
         }
@@ -232,8 +232,8 @@ macro_rules! vector_methods {
         /// parameter with the vector.
         #[must_use]
         pub fn vector(mut self, field: impl Into<PhpString>, value: impl Into<PhpString>) -> Self {
-            push(&mut self.base.vector, field.into());
-            push(&mut self.base.vector, value.into());
+            push(&mut self.base.tokens, field.into());
+            push(&mut self.base.tokens, value.into());
             self
         }
 
@@ -440,6 +440,7 @@ impl Combine for LinearCombineConfig {
 /// The query of `FT.HYBRID`. The types `V` and `C` are upstream's
 /// `$vectorSearchMethod` and `$combineMethod`.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(clippy::struct_excessive_bools, reason = "the fields of the PHP class")]
 pub struct HybridSearchQuery<V = KnnVectorSearchConfig, C = RrfCombineConfig> {
     search: SearchConfig,
     vector: V,

@@ -93,8 +93,8 @@ impl Meter {
 
     /// What the instrument `name` recorded, with its amounts.
     pub fn amounts(&self, name: &str) -> Vec<(f64, PhpArray)> {
-        let kept = self.kept.lock().unwrap();
-        let of_name = kept.recorded.iter().filter(|(of, ..)| of == name);
+        let recorded = self.kept.lock().unwrap().recorded.clone();
+        let of_name = recorded.iter().filter(|(of, ..)| of == name);
         of_name
             .map(|(_, amount, attributes)| (*amount, attributes.clone()))
             .collect()
@@ -207,10 +207,12 @@ impl Metrics {
     /// The lock of these tests, without metrics.
     pub fn disabled() -> Self {
         // a test that failed has ended its metrics
-        let guard = LOCK.lock().unwrap_or_else(|poisoned| {
+        let guard = loop {
+            if let Ok(guard) = LOCK.lock() {
+                break guard;
+            }
             LOCK.clear_poison();
-            poisoned.into_inner()
-        });
+        };
         Self {
             meter: Meter::new(Instruments::Recording),
             _guard: guard,

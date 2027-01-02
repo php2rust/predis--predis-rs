@@ -515,6 +515,18 @@ fn number(command: &Command, index: usize) -> usize {
     usize::try_from(number).unwrap_or(0)
 }
 
+/// The first argument, and each one after one of `names` from `start` on.
+fn with_destinations(arguments: &[Vec<u8>], start: usize, names: &[&[u8]]) -> Option<Vec<Vec<u8>>> {
+    let mut keys = vec![arguments.first()?.clone()];
+    let mut rest = arguments.iter().skip(start);
+    while let Some(argument) = rest.next() {
+        if names.iter().any(|name| argument.eq_ignore_ascii_case(name)) {
+            keys.push(rest.next().cloned().unwrap_or_default());
+        }
+    }
+    Some(keys)
+}
+
 /// The key a handler gives for a command, whose keys must be in one slot.
 fn key_of(
     handler: Handler,
@@ -526,31 +538,19 @@ fn key_of(
         |keys: &[Vec<u8>], key: Option<&Vec<u8>>| same_slot(keys).then(|| key.cloned()).flatten();
     match handler {
         Handler::FirstArgument => args.first().cloned(),
-        Handler::AllArguments => same(&args, args.first()),
         Handler::InterleavedArguments => {
             let keys: Vec<Vec<u8>> = args.iter().step_by(2).cloned().collect();
             same(&keys, args.first())
         }
         Handler::SortCommand => {
-            let first = args.first()?;
-            let mut keys = vec![first.clone()];
-            let mut i = 1;
-            while i < args.len() {
-                if args[i].eq_ignore_ascii_case(b"STORE") {
-                    i += 1;
-                    keys.push(args.get(i).cloned().unwrap_or_default());
-                }
-                i += 1;
-            }
-            same(&keys, Some(first))
+            let keys = with_destinations(&args, 1, &[b"STORE"])?;
+            same(&keys, args.first())
         }
         Handler::ObjectCommand | Handler::StreamGroupCommands => {
             command.argument(1).filter(|key| !key.is_null()).map(bytes)
         }
-        Handler::FirstTwoKeys => match args.get(..2) {
-            Some(keys) => same(keys, args.first()),
-            None => args.first().cloned(),
-        },
+        Handler::FirstTwoKeys if args.len() < 2 => args.first().cloned(),
+        Handler::FirstTwoKeys => same(&args[..2], args.first()),
         Handler::NumkeysCommands => {
             let is_after_timeout = ["BLMPOP", "BZMPOP"].contains(&command.id());
             let position = usize::from(is_after_timeout);
@@ -580,7 +580,7 @@ fn key_of(
                 .then(|| args.get(1).cloned())?
         }
         Handler::SUnsubscribeCommand if args.is_empty() => Some(b"fake".to_vec()),
-        Handler::SUnsubscribeCommand => same(&args, args.first()),
+        Handler::AllArguments | Handler::SUnsubscribeCommand => same(&args, args.first()),
         Handler::StreamReadCommands => {
             let start = if command.id() == "XREADGROUP" { 3 } else { 0 };
             let after = args.get(start..)?;
@@ -600,25 +600,13 @@ fn key_of(
         }
         Handler::BitOp => same(args.get(1..).unwrap_or_default(), args.get(1)),
         Handler::GeoradiusCommands => {
-            let first = args.first()?;
             let start = if command.id() == "GEORADIUS" { 5 } else { 4 };
+            let keys = with_destinations(&args, start, &[b"STORE", b"STOREDIST"])?;
             if args.len() > start {
-                let mut keys = vec![first.clone()];
-                let mut i = start;
-                while i < args.len() {
-                    if args[i].eq_ignore_ascii_case(b"STORE")
-                        || args[i].eq_ignore_ascii_case(b"STOREDIST")
-                    {
-                        i += 1;
-                        keys.push(args.get(i).cloned().unwrap_or_default());
-                    }
-                    i += 1;
-                }
-                if !same_slot(&keys) {
-                    return None;
-                }
+                same(&keys, args.first())
+            } else {
+                args.first().cloned()
             }
-            Some(first.clone())
         }
         Handler::ZsetAggregationCommands => {
             let first = args.first()?;

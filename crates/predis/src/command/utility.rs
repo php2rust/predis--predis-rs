@@ -89,6 +89,10 @@ pub fn to_array(vector: &[u8]) -> PhpArray {
 }
 
 /// `[$name, (float) $value]`.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback of array_to_dictionary()"
+)]
 pub(super) fn float_pair(name: Value, value: Value) -> (Value, Value) {
     (name, Value::Float(ops::to_float(&value)))
 }

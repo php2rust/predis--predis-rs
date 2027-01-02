@@ -76,7 +76,7 @@ impl MockStream {
 
     /// The calls that start with `name`, without it.
     pub fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.calls.lock().unwrap();
+        let calls = self.calls.lock().unwrap().clone();
         let calls = calls.iter().filter_map(|call| call.strip_prefix(name));
         calls.map(|call| call.trim_start().to_owned()).collect()
     }

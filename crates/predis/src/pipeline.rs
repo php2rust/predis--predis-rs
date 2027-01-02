@@ -409,6 +409,10 @@ fn write(connection: &SharedConnection, commands: &VecDeque<Command>) -> Result<
 }
 
 /// `executePipelineInternal($connection, $commands)`.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "two properties of the PHP pipeline"
+)]
 fn execute_once(
     connection: &SharedConnection,
     commands: &mut VecDeque<Command>,

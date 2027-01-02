@@ -2,6 +2,11 @@
 //!
 //! Upstream: predis/predis tests/Predis/Observability/OperationDurationTest.php
 
+#![expect(
+    clippy::significant_drop_tightening,
+    reason = "the metrics belong to one test until it ends"
+)]
+
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_predis_predis::command::Definition;
 use php2rs_predis_predis::observability::{MetricsCollector, MetricsConfig, metric_group};
@@ -242,7 +247,7 @@ fn testHonorsCommandFilters() {
 fn testDoesNotRecordWhenInstrumentIsDisabled() {
     let metrics = Metrics::enable_with(Instruments::Disabled, &[metric_group::COMMAND], &[]);
     assert_eq!(Value::from("bar"), get(&client_returning("bar")).unwrap());
-    assert_eq!(metrics.recorded(DURATION), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(DURATION), [] as [PhpArray; 0]);
 }
 
 #[test]

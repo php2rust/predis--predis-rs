@@ -183,9 +183,12 @@ impl Definition {
         };
         COMMANDS
             .iter()
-            .find(|command| match command.class {
-                Some(class) => class.ends_with(&format!("\\{name}")),
-                None => command.id.bytes().filter(|&c| c != b'.').eq(name.bytes()),
+            .find(|command| {
+                let mut id = command.id.bytes().filter(|&byte| byte != b'.');
+                command.class.map_or_else(
+                    || id.by_ref().eq(name.bytes()),
+                    |class| class.ends_with(&format!("\\{name}")),
+                )
             })
             .copied()
     }

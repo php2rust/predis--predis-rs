@@ -8,6 +8,8 @@
 //! Upstream: predis/predis tests/Predis/Pipeline/PipelineTest.php
 //! Upstream: predis/predis tests/Predis/Transaction/MultiExecTest.php
 
+use std::slice;
+
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_predis_predis::command::utility::array_to_dictionary;
 use php2rs_predis_predis::connection::{ReplicationConnection as _, SharedNode};
@@ -127,7 +129,7 @@ fn testClusterRetryCommandExecutionOnTimeoutException() {
 #[case::slot_15495("chan:{a}")]
 fn testShardedPubSubLoopReadsFromTheNodeWithData(#[case] channel: &str) {
     let timeout = ("read_write_timeout", 2.into());
-    let Some((_lock, publisher, server)) = cluster_client(std::slice::from_ref(&timeout)) else {
+    let Some((_lock, publisher, server)) = cluster_client(slice::from_ref(&timeout)) else {
         return;
     };
     let client = server.client(&assoc(&[timeout]));
@@ -296,7 +298,7 @@ fn testSentinelReplicationDiscoversReplicasReportedBySentinel() {
     let mut discovered: Vec<String> = replicas.iter().map(|node| node.id()).collect();
     reported.sort();
     discovered.sort();
-    assert_ne!(reported, [] as [std::string::String; 0]);
+    assert_ne!(reported, [] as [String; 0]);
     assert_eq!(reported, discovered);
 }
 

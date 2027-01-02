@@ -186,9 +186,9 @@ impl MasterSlaveReplication {
     }
 
     /// What a new server takes from the one that named it.
-    fn with_inherited(parameters: PhpArray, connection: &SharedNode) -> Value {
+    fn with_inherited(parameters: &PhpArray, connection: &SharedNode) -> Value {
         let inherited = aggregate::inherited(connection.parameters(), &["role"]);
-        Value::Array(union(&parameters, &inherited))
+        Value::Array(union(parameters, &inherited))
     }
 
     /// `discover()`: asks the master for its replicas, or a replica for the
@@ -234,7 +234,7 @@ impl MasterSlaveReplication {
                 && let Some((host, port)) = slave_address(value)
             {
                 let parameters = address(Value::from(host), Value::from(port), "slave");
-                self.add(factory.create(&Self::with_inherited(parameters, connection))?);
+                self.add(factory.create(&Self::with_inherited(&parameters, connection))?);
             }
         }
         Ok(())
@@ -248,7 +248,7 @@ impl MasterSlaveReplication {
         let info = Info::of(connection, "slave")?;
         let (host, port) = (info.get("master_host"), info.get("master_port"));
         let parameters = address(Value::from(host), Value::from(port), "master");
-        let master = factory.create(&Self::with_inherited(parameters, connection))?;
+        let master = factory.create(&Self::with_inherited(&parameters, connection))?;
         self.add(SharedNode::clone(&master));
         self.discover_from_master(&master, factory)
     }

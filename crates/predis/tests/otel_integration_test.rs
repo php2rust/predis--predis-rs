@@ -7,6 +7,7 @@
 //! Upstream: predis/predis tests/Predis/Observability/OTelIntegrationTest.php
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_predis_predis::connection::StreamConnection;
 use php2rs_predis_predis::consumer::pub_sub::Consumer;
 use php2rs_predis_predis::observability::{MetricsConfig, OTelConfig, metric_group};
 use php2rs_predis_predis::options::OptionValue;
@@ -186,7 +187,7 @@ fn testExportsCustomAttributesOfClientThroughCollector() {
             let config = Shared::new(OTelConfig::new(Some(config.unwrap()), None));
             options = options.with("otel_config", OptionValue::OTelConfig(config));
         }
-        let node = php2rs_predis_predis::connection::StreamConnection::new(parameters.clone());
+        let node = StreamConnection::new(parameters.clone());
         let client = Client::from_connection(node.unwrap(), options);
         reply(client.call("flushdb", Vec::new()));
         client

@@ -20,8 +20,8 @@ use crate::consumer::push::{Consumer as PushConsumer, PreLoopCallback};
 use crate::exception::{Exception, ExceptionClass};
 use crate::monitor::Consumer as MonitorConsumer;
 use crate::observability::{self, MetricsCollector};
-use crate::options::{Options, SharedOptions};
 use crate::options::option::Aggregate;
+use crate::options::{Options, SharedOptions};
 use crate::pipeline::Pipeline;
 use crate::response::{Error as ErrorResponse, Response};
 use crate::transaction::MultiExec;
@@ -209,7 +209,10 @@ impl Client {
 
     /// `new Client($connection, $options)`: a client over an existing
     /// connection.
-    pub fn from_connection(connection: SharedConnection, options: impl Into<SharedOptions>) -> Self {
+    pub fn from_connection(
+        connection: SharedConnection,
+        options: impl Into<SharedOptions>,
+    ) -> Self {
         Self {
             options: options.into(),
             connection,
@@ -446,10 +449,9 @@ impl Client {
         let command = Command::raw(&id, rest.to_vec());
         let response = observability::as_client(&self.options, |collector| {
             let operation = || self.connection.execute(&command);
-            match collector {
-                Some(collector) => self.measured(collector, &command, operation),
-                None => operation(),
-            }
+            collector.map_or_else(operation, |collector| {
+                self.measured(collector, &command, operation)
+            })
         })?;
         Ok(match response {
             Response::Value(v) => (v, false),

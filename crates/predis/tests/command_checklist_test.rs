@@ -329,6 +329,7 @@ fn testCommandsWithKeysArePrefixable() {
 }
 
 /// What the server knows about a command.
+#[expect(clippy::struct_excessive_bools, reason = "the answers are independent")]
 struct Info {
     has_keys: bool,
     is_read_only: bool,

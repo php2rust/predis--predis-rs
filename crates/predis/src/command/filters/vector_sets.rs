@@ -2,7 +2,6 @@
 //!
 //! Upstream: predis/predis src/Command/Redis/VADD.php src/Command/Redis/VEMB.php src/Command/Redis/VGETATTR.php src/Command/Redis/VLINKS.php src/Command/Redis/VRANDMEMBER.php src/Command/Redis/VSETATTR.php src/Command/Redis/VSIM.php
 
-#![expect(clippy::doc_markdown, reason = "the upstream paths are not code")]
 #![expect(
     clippy::needless_pass_by_value,
     clippy::unnecessary_wraps,

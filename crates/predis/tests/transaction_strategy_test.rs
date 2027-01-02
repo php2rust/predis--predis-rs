@@ -447,6 +447,7 @@ fn two_nodes(
 }
 
 /// The reply of `CLUSTER SLOTS` that gives all slots to the second node.
+#[expect(clippy::unnecessary_wraps, reason = "what a node gives")]
 fn slots_of_other() -> Result<Response, Exception> {
     let node = list(vec!["127.0.0.1".into(), 6380.into()]);
     let range = list(vec![0.into(), 16383.into(), node]);

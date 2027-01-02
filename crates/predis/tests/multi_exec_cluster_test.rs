@@ -114,7 +114,10 @@ fn testClusterSlotErrorCaughtInsideBlockAbortsExec() {
         Ok(())
     });
     assert_throws(result, ExceptionClass::Server, PREVIOUS_ERRORS);
-    assert_eq!(log.lock().unwrap().commands, [] as [php2rs_predis_predis::Command; 0]);
+    assert_eq!(
+        log.lock().unwrap().commands,
+        [] as [php2rs_predis_predis::Command; 0]
+    );
 }
 
 #[rstest]
@@ -415,14 +418,14 @@ fn cluster_of(nodes: &[&Shared<FakeNode>], made: Option<&Shared<FakeNode>>) -> (
     let counter = Counter::default();
     let mut factory = Factory::new();
     let (creations, made) = (counter.clone(), made.map(Shared::clone));
-    let make = move |parameters: Parameters, _: &Factory| {
+    let create = move |parameters: Parameters, _: &Factory| {
         creations.add();
         let port = parameters.get("port").and_then(Value::to_php_string);
         assert_eq!("6380", port.unwrap().to_string_lossy());
         let node = made.as_ref().expect("no node is made");
         Ok(node.shared().unwrap())
     };
-    factory.define("tcp", Initializer::Callable(Shared::new(make)));
+    factory.define("tcp", Initializer::Callable(Shared::new(create)));
     let cluster = RedisCluster::new(Shared::new(factory), Parameters::default(), None, None);
     for node in nodes {
         cluster.add(node.shared().unwrap());
@@ -485,7 +488,7 @@ fn testClusterDoesNotFollowAskRedirectionOfTheFirstCommand() {
     let result = client.transaction_with(Some(&options), |tx| set(tx, "foo"));
     assert_throws(result, ExceptionClass::Server, &message);
     assert_eq!(["WATCH", "UNWATCH"], *sent(&source_commands));
-    assert_eq!(sent(&target_commands), [] as [std::string::String; 0]);
+    assert_eq!(sent(&target_commands), [] as [String; 0]);
 }
 
 /// A node whose connection is lost at the command `stage`.

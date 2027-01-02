@@ -80,7 +80,7 @@ fn testIgnoresConnectionsWhenGroupIsDisabled() {
     let metrics = Metrics::enable(&[metric_group::RESILIENCY], &[]);
     let connection = stream_connection("tcp://127.0.0.1:6379", 1);
     connection.connect().unwrap();
-    assert_eq!(metrics.recorded(CREATE_TIME), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(CREATE_TIME), [] as [PhpArray; 0]);
 }
 
 #[test]

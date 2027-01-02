@@ -3,7 +3,7 @@
 //!
 //! Upstream: predis/predis tests/Predis/Observability/MetricsConfigTest.php tests/Predis/Observability/MetricsCollectorTest.php tests/Predis/Observability/ObservabilityInstanceTest.php
 
-use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value, ops};
 use php2rs_predis_predis::ExceptionClass;
 use php2rs_predis_predis::observability::{
     self, DEFAULT_BUCKETS, DEFAULT_BUCKETS_OPERATION_DURATION, MetricsCollector, MetricsConfig,
@@ -20,10 +20,7 @@ fn config(options: &[(&str, Value)]) -> MetricsConfig {
 }
 
 fn assert_buckets(expected: &[f64], actual: &PhpArray) {
-    let actual: Vec<f64> = actual
-        .values()
-        .map(php2rs_compatibility_tools::value::ops::to_float)
-        .collect();
+    let actual: Vec<f64> = actual.values().map(ops::to_float).collect();
     assert_eq!(expected, actual);
 }
 

@@ -16,7 +16,7 @@ mod config;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{self, RwLock};
-use std::{fmt, result};
+use std::{fmt, mem, result};
 
 use php2rs_compatibility_tools::value::{PhpArray, Thrown};
 
@@ -165,7 +165,7 @@ fn replace(active: Option<Active>) -> Option<Active> {
     IS_ENABLED.store(active.is_some(), Ordering::Release);
     loop {
         if let Ok(mut place) = ACTIVE.write() {
-            return std::mem::replace(&mut *place, active);
+            return mem::replace(&mut *place, active);
         }
         ACTIVE.clear_poison();
     }

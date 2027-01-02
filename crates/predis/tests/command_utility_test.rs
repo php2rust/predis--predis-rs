@@ -14,6 +14,7 @@ use crate::recording::array;
 use crate::support::{assert_same, assert_throws, assoc, vals};
 
 /// The callback of the provider: `[$key, (float) $value]`.
+#[expect(clippy::needless_pass_by_value, reason = "the type of the callback")]
 fn float(key: Value, value: Value) -> (Value, Value) {
     (key, Value::Float(ops::to_float(&value)))
 }

@@ -2,6 +2,11 @@
 //!
 //! Upstream: predis/predis tests/Predis/Observability/PubSubMetricsTest.php
 
+#![expect(
+    clippy::significant_drop_tightening,
+    reason = "the metrics belong to one test until it ends"
+)]
+
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_predis_predis::consumer::{pub_sub, push};
 use php2rs_predis_predis::observability::{MetricsConfig, metric_group};
@@ -70,7 +75,7 @@ fn testIgnoresPublishThatFailed() {
     client
         .call("publish", vals!["channel:foo", "hello"])
         .unwrap();
-    assert_eq!(metrics.recorded(MESSAGES), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(MESSAGES), [] as [PhpArray; 0]);
 }
 
 #[test]
@@ -147,7 +152,7 @@ fn testIgnoresMessagesWhenGroupIsDisabled() {
     client_returning(1)
         .call("publish", vals!["channel:foo", "hello"])
         .unwrap();
-    assert_eq!(metrics.recorded(MESSAGES), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(MESSAGES), [] as [PhpArray; 0]);
 }
 
 #[test]

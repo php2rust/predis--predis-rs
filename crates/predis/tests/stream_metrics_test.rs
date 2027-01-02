@@ -2,6 +2,11 @@
 //!
 //! Upstream: predis/predis tests/Predis/Observability/StreamMetricsTest.php
 
+#![expect(
+    clippy::significant_drop_tightening,
+    reason = "the metrics belong to one test until it ends"
+)]
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
@@ -166,7 +171,7 @@ fn testIgnoresReadThatReturnedNothing() {
     let metrics = enable(&[]);
     xread(&client_returning(Value::Null), &["stream:foo"], &["$"]);
     xreadgroup(&client_returning(Value::Null), &["stream:foo", ">"]);
-    assert_eq!(metrics.recorded(LAG), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(LAG), [] as [PhpArray; 0]);
 }
 
 #[test]
@@ -182,7 +187,7 @@ fn testIgnoresStreamsWhenGroupIsDisabled() {
     let metrics = Metrics::enable(&[metric_group::RESILIENCY], &[]);
     let response = list(vec![stream("stream:foo", vec![entry(entry_id(1))])]);
     xread(&client_returning(response), &["stream:foo"], &["0"]);
-    assert_eq!(metrics.recorded(LAG), [] as [php2rs_compatibility_tools::value::PhpArray; 0]);
+    assert_eq!(metrics.recorded(LAG), [] as [PhpArray; 0]);
 }
 
 #[test]
